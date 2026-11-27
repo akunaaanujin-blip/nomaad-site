@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ажилтан</title>
+<link rel="manifest" href="manifest-meat.json">
+<link rel="apple-touch-icon" href="icons/meat-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/meat-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мах">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261119z">
+<link rel="stylesheet" href="ui2.css?v=20261123c">
+<link rel="stylesheet" href="staff2.css?v=20261125p3">
+</head>
+<body class="pos10 biz-meat">
+<div class="demo" id="demo" style="display:none">Туршилтын горим — мэдээлэл зөвхөн энэ төхөөрөмжид хадгалагдаж байна</div>
+
+<!-- Нэвтрэх -->
+<div class="login" id="login" style="display:none">
+  <div class="ico mono" id="loginIcon"></div>
+  <h1 id="loginBiz"></h1>
+  <p class="muted">Ажилтны хуудас</p>
+  <div class="card" style="text-align:left">
+    <label for="userInput">Нэвтрэх нэр</label>
+    <input id="userInput" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="жишээ: bold.b" onkeydown="if(event.key==='Enter')$('codeInput').focus()">
+    <label for="codeInput">Нууц код</label>
+    <input id="codeInput" class="code-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="••••" oninput="onCodeInput()" onkeydown="if(event.key==='Enter')doLogin()">
+    <p class="muted" id="loginMsg" style="margin-top:8px;min-height:20px;color:var(--red)"></p>
+    <button class="btn" onclick="doLogin()">Нэвтрэх</button>
+    <p class="muted" style="margin-top:10px;font-size:13px">Шинэ ажилтан уу? <a href="register.html?biz=meat">Энд бүртгүүлнэ үү</a></p>
+  </div>
+</div>
+
+<!-- Үндсэн -->
+<div id="main" style="display:none">
+  <div class="top">
+    <div class="ico mono" id="bizIcon"></div>
+    <div><h1 id="bizName"></h1><small id="today"></small></div>
+    <div class="right"><div id="who"></div><button onclick="logout()">Гарах</button></div>
+  </div>
+  <button class="eb-badge" id="ebBadge" onclick="openEbSettings()"></button>
+  <div class="wrap">
+    <div class="big-btns">
+      <button class="big sale" onclick="openSale()"><span>＋</span>Борлуулалт</button>
+      <button class="big exp" onclick="openExpense()"><span>₮</span>Зардал</button>
+      <button class="big close" onclick="openClose()"><span></span>Өдрийн касс хаах</button>
+    </div>
+    <div class="card">
+      <h2>Өнөөдрийн дүн</h2>
+      <div class="sum sum4">
+        <div><span class="muted">Дэлгүүрийн борлуулалт</span><b class="g" id="sumShop">₮0</b></div>
+        <div><span class="muted">Буухиад өгсөн (өнөөдөр)</span><b class="g" id="sumOrd">₮0</b></div>
+        <div><span class="muted">Шинэ захиалга (өнөөдөр)</span><b class="g" id="sumNew">₮0</b></div>
+        <div><span class="muted">Зарлага</span><b class="r" id="sumExp">₮0</b></div>
+        <div><span class="muted">Цэвэр (дэлгүүр)</span><b class="k" id="sumNet">₮0</b></div>
+      </div>
+    </div>
+    <div class="card"><h2>Өнөөдрийн борлуулалтын баримт <small class="muted" style="font-weight:400">дэлгүүрээр зарсан</small></h2><ul class="list" id="todayList"></ul></div>
+    <div class="card" data-view="orders">
+      <div class="ord-bar"><button class="btn sm" onclick="openSale('dlv')">＋ Захиалга</button><button class="btn sm ghost2" onclick="showView('dlv')" title="Буухиа руу зөвхөн «Хүргэлт» хуудаснаас илгээнэ">Хүргэлт → илгээх</button><div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px"><button class="link" onclick="loadOrders()">Шинэчлэх</button><button class="btn sm ghost2 lbl-conn" onclick="niimOn()?niimDisconnect():niimConnect()">Принтер холбох</button></div></div>
+      <div class="tabs ord-tabs" id="orderTabs" style="margin-top:8px"></div>
+      <input id="ordSearch" type="search" placeholder="Утас, нэр, хаяг, бараагаар хайх…" oninput="ordQ=this.value;renderOrders()" style="margin-top:8px">
+      <div id="orderList" style="margin-top:8px"></div>
+    </div>
+    <div data-view="stock" id="stockView" style="display:none">
+      <div class="card">
+        <input type="search" placeholder="Бараагаар хайх…" oninput="stkQ=this.value;renderStockPage()">
+        <div id="stockList" style="margin-top:8px;overflow-x:auto"></div>
+        <p class="muted" style="margin-top:8px">«Захиалгад» — «Шинэ» захиалгад байгаа тоо; «Буухиад өгсөн» болоход борлуулалт бичигдэж нөөцөөс хасагдана. Захиалгад нөөцөөс их байвал мөр улаанаар харагдана.</p>
+      </div>
+    </div>
+    <div data-view="boost" id="boostView" style="display:none">
+      <div id="bbList"></div>
+      <div class="card" id="bbForm" style="display:none"></div>
+    </div>
+    <div class="pending" id="pending"></div>
+    <div class="pending" id="ebWarn"></div>
+
+  </div>
+</div>
+
+<!-- Буухиа руу шилжүүлэх -->
+<div class="sheet" id="buuSheet" onclick="if(event.target===this)closeSheet('buuSheet')">
+  <div class="panel">
+    <h2>Буухиа руу шилжүүлэх</h2>
+    <div class="bar-row"><label class="bu-date">Өдөр <input type="date" id="buDate" onchange="buRender()"></label></div>
+    <div class="bar-row"><label class="bu-all"><input type="checkbox" id="buAll" checked onchange="buToggleAll(this.checked)"> Бүгдийг сонгох</label><span class="muted">Сонгосон: <b id="buN">0</b></span></div>
+    <div class="bu-list" id="buList"></div>
+    <button class="btn" onclick="buSend()">Сонгосныг буухиа руу илгээх</button>
+    <p class="muted" style="font-size:13px;margin-top:6px">Буухиад хүргэлт шууд үүснэ. Төлбөр ороогүй захиалгын дүнг буухиа хүлээн авагчаас авч шилжүүлнэ.</p>
+    <button class="btn sm ghost2" style="width:100%;margin-top:8px" onclick="var ids=buChecked();if(!ids.length){toast('Захиалгаа сонгоно уу');return;}closeSheet('buuSheet');openLabels(ids)">Сонгосныг шошгоор хэвлэх</button>
+    <button class="btn ghost" onclick="closeSheet('buuSheet')">Болих</button>
+  </div>
+</div>
+
+<!-- Захиалга -->
+<div class="sheet" id="orderSheet" onclick="if(event.target===this)closeSheet('orderSheet')">
+  <div class="panel">
+    <h2 id="orTitle">＋ Шинэ захиалга</h2>
+    <div class="row2">
+      <div><label for="orPhone">Утас *</label><input id="orPhone" inputmode="tel" placeholder="99112233" oninput="ordPhoneHint()"></div>
+      <div><label for="orPhone2">Нэмэлт утас</label><input id="orPhone2" inputmode="tel"></div>
+    </div>
+    <small id="orPhoneHint" class="muted" style="display:block;margin-top:-4px;min-height:16px"></small>
+    <label for="orCustomer">Захиалагч (Facebook нэр)</label><input id="orCustomer">
+    <label>Бараа</label>
+    <div class="chips" id="orChips"></div>
+    <ul class="list cart" id="orCart"></ul>
+    <div class="fee-row"><label for="orFee">Хүргэлтийн төлбөр (₮)</label><input id="orFee" type="number" inputmode="numeric" min="0" value="7000" oninput="renderOrdCart()"></div>
+    <label class="or-print" style="margin:4px 0 0"><input type="checkbox" id="orFeeFree" onchange="ordFeeFree()"> Хүргэлтийн төлбөргүй</label>
+    <label for="orCourier">Хүргэлтийн компани</label><select id="orCourier"><option value="Буухиа">Буухиа</option><option value="Бусад">Бусад (өөрсдөө / өөр хүргэлт)</option></select>
+    <p style="text-align:right;margin-top:6px">Нийт (хүргэлттэй): <b id="orTotal">₮0</b></p>
+    <label for="orAddress">Хаяг * <span class="muted" style="font-weight:400">(хороолол, байр, тоот, орц, код)</span></label>
+    <textarea id="orAddress" rows="2" oninput="ordAddrInput()"></textarea>
+    <p class="muted" id="orProvince" style="display:none;font-size:13px">Орон нутаг руу унаанд тавих захиалга — тайлбарт унааны мэдээллээ бичнэ үү.</p>
+    <div class="row2">
+      <div><label for="orDistrict">Дүүрэг / сум</label><input id="orDistrict" list="distList" autocomplete="off"></div>
+      <div><label for="orKhoroo">Хороо</label><input id="orKhoroo" inputmode="numeric" placeholder="Хороо № (11)"></div>
+    </div>
+    <div class="row2">
+      <div><label for="orCity">Хот / аймаг</label><input id="orCity" value="Улаанбаатар"></div>
+      <div><label for="orDate">Хүргэх өдөр</label><input id="orDate" type="date"></div>
+    </div>
+    <div class="row2">
+      <div><label for="orPayType">Төлбөрийн хэлбэр</label><select id="orPayType"><option>Шилжүүлэг</option><option>Хүргэлтээр бэлэн</option><option>Дансаар дараа</option></select></div>
+      <div><label for="orPaid">Төлбөр <span id="orPaidHint" class="muted" style="font-weight:400"></span></label><select id="orPaid"><option>Ороогүй</option><option>Орсон</option></select></div>
+    </div>
+    <div id="orStatusWrap"><label for="orStatus">Хүргэлтийн төлөв</label><select id="orStatus"><option>Шинэ</option><option>Буухиад өгсөн</option><option>Хүргэгдсэн</option><option>Буцаасан</option><option>Цуцалсан</option></select></div>
+    <label for="orNote">Тэмдэглэл (хүргэлтийн тайлбар)</label><input id="orNote" placeholder="Жишээ: ажлын цагаар залгаад хүргэх">
+    <label class="or-print"><input type="checkbox" id="orPrint" onchange="lblWarn()"> Хадгалаад шошго хэвлэх <small class="muted lbl-warn"></small></label>
+    <button class="btn" onclick="submitOrder()">Хадгалах</button>
+    <button class="btn ghost" onclick="closeSheet('orderSheet')">Болих</button>
+  </div>
+</div>
+
+<!-- Борлуулалт -->
+<div class="sheet pos-sheet" id="saleSheet" onclick="if(event.target===this)closeSheet('saleSheet')">
+  <div class="panel pos">
+    <div class="pos-head">
+      <h2>Борлуулалт</h2>
+      <div class="pos-head-acts"><button class="btn sm ghost2" onclick="parkSale()">Түр хадгалах</button><button class="btn sm ghost2" id="parkBtn" onclick="openParked()" style="display:none">Хадгалсан</button></div>
+      <button class="pos-x" onclick="closeSheet('saleSheet')" aria-label="Хаах">✕</button>
+    </div>
+    <div class="sp-wait" id="spWait" style="display:none"></div>
+    <div class="pos-grid">
+      <!-- Бараа -->
+      <section class="pos-left">
+        <div class="pos-search" id="saleSearchWrap">
+          <input id="saleSearch" type="search" placeholder="Бараа хайх…" oninput="renderChips()" autocomplete="off">
+        </div>
+        <div class="pos-cats" id="saleCats" style="display:none"></div>
+        <div class="pos-tiles" id="saleChips"></div>
+      </section>
+      <!-- Сагс, төлбөр -->
+      <section class="pos-right">
+        <div class="pos-cart-h"><b>Сагс</b><span class="muted" id="saleCount"></span></div>
+        <ul class="list cart pos-cart" id="cartList"></ul>
+        <div class="pos-extra">
+          <div class="pe-row"><label for="saleDisc">Хөнгөлөлт</label><div class="pe-disc"><input id="saleDisc" type="number" inputmode="numeric" min="0" placeholder="0" oninput="calcSale()"><div class="pe-u" id="discU"><button data-u="%" onclick="setDiscU('%')">%</button><button data-u="₮" onclick="setDiscU('₮')">₮</button></div></div></div>
+          <div class="pe-row"><label for="salePhone">Хэрэглэгчийн утас</label><input id="salePhone" inputmode="tel" maxlength="12" placeholder="заавал биш" oninput="salePhoneHint()"></div>
+          <small id="salePhoneHint" class="pe-hint"></small>
+        </div>
+        <div class="pos-pay">
+          <div class="pos-lbl">Төлбөрийн хэлбэр</div>
+          <div class="seg seg4" id="paySeg">
+            <button data-v="Бэлэн" onclick="setPay('Бэлэн')">Бэлэн</button>
+            <button data-v="Карт" onclick="setPay('Карт')">Карт</button>
+            <button data-v="Шилжүүлэг" onclick="setPay('Шилжүүлэг')">Шилжүүлэг</button>
+            <button data-v="Зээлээр" onclick="setPay('Зээлээр')">Зээлээр</button>
+            <button data-v="StorePay" onclick="setPay('StorePay')" style="display:none">StorePay</button>
+          </div>
+          <label class="pe-split" id="saleSplitLbl"><input type="checkbox" id="saleSplitOn" onchange="splitToggle()"> Хуваан төлөх</label>
+          <div id="saleSplitWrap" class="pe-split-w" style="display:none"><select id="saleSplitP1" onchange="setPay(this.value)"><option>Бэлэн</option><option>Карт</option><option>Шилжүүлэг</option></select><input id="saleSplitAmt" type="number" inputmode="numeric" min="0" placeholder="Дүн" oninput="calcSale()"><select id="saleSplitPay" onchange="calcSale()"><option>Карт</option><option>Шилжүүлэг</option><option>Бэлэн</option></select><b id="saleSplitA2" class="sp-a2">₮0</b><small id="saleSplitInfo" class="pe-hint"></small></div>
+          <div id="saleSpWrap" class="pos-sp" style="display:none">
+            <label for="saleSpPhone">Хэрэглэгчийн StorePay утас *</label>
+            <div class="sp-row"><input id="saleSpPhone" inputmode="tel" maxlength="12" placeholder="99112233"><button class="btn sm ghost2" onclick="spLimit()">Лимит шалгах</button></div>
+            <small id="saleSpInfo" class="sp-info"></small>
+          </div>
+          <div id="saleCashWrap" class="pos-cash">
+            <label for="saleCash">Авсан мөнгө</label>
+            <input id="saleCash" type="number" inputmode="numeric" min="0" placeholder="0" oninput="calcChange()">
+            <div class="pos-change">Хариулт <b id="saleChange">₮0</b></div>
+          </div>
+          <div id="saleCustWrap" style="display:none">
+            <label for="saleCust">Хэнд зээлээр өгсөн (нэр, утас) *</label>
+            <input id="saleCust" placeholder="Жишээ: Бат-Эрдэнэ 99112233 / ХХК-ийн нэр">
+          </div>
+          <div id="saleTinWrap" style="display:none">
+            <label for="saleTin">Байгууллагын ТТД (байгууллагад баримт өгөх бол)</label>
+            <input id="saleTin" inputmode="numeric" placeholder="Регистр (7 орон) эсвэл ТТД — хувь хүн бол хоосон" oninput="saleTinInput()">
+            <small id="saleTinName" class="muted" style="display:block;margin-top:4px;min-height:16px"></small>
+            <input id="saleBuyer" placeholder="Байгууллагын нэр (баримтад хэвлэгдэнэ)" style="display:none;margin-top:6px">
+          </div>
+        </div>
+        <div class="sale-foot pos-foot">
+          <div class="pos-items" id="saleItems"></div><div class="pos-sub" id="saleSub"></div>
+          <div class="pos-total" onclick="var r=document.querySelector('.pos-right');if(r&&innerWidth<=820)r.scrollIntoView({behavior:'smooth'})"><span>Нийт</span><b class="total" id="saleTotal">₮0</b></div>
+          <button class="btn" id="saleSubmit" onclick="submitSale()">Төлбөр авах</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Зардал: кассаас төлсөн / мөнгөний хүсэлт (staff.js openExpense дүүргэнэ) -->
+<div class="sheet" id="expSheet" onclick="if(event.target===this)closeSheet('expSheet')">
+  <div class="panel">
+    <h2>Мөнгөний хүсэлт</h2>
+    <label>Юунд хэрэгтэй вэ?</label>
+    <div class="chips" id="expChips"></div>
+    <label for="expAmount">Дүн (₮)</label>
+    <input id="expAmount" type="number" inputmode="numeric" min="0">
+    <label for="expTo">Хэнд шилжүүлэх (нэр, банк, дансны дугаар)</label>
+    <input id="expTo" placeholder="Жишээ: Бат-Эрдэнэ · Хаан банк 5000123456">
+    <label for="expNote">Тайлбар (заавал биш)</label>
+    <input id="expNote" placeholder="Жишээ: 20кг үхрийн мах">
+    <p class="muted" style="margin-top:8px">Удирдлага баталж, мөнгийг шилжүүлнэ. Кассын бэлэн мөнгөнөөс гаргахгүй.</p>
+    <button class="btn" onclick="submitExpense()">Хүсэлт илгээх</button>
+    <button class="btn ghost" onclick="closeSheet('expSheet')">Болих</button>
+  </div>
+</div>
+
+<!-- Касс хаах -->
+<div class="sheet" id="closeSheet" onclick="if(event.target===this)closeSheet('closeSheet')">
+  <div class="panel">
+    <h2>Өдрийн касс хаах</h2>
+    <p class="muted">Өнөөдрийн бичлэгээр тооцоолсон дүн:</p>
+    <ul class="list card" id="closeSys" style="margin-top:8px"></ul>
+    <label for="closeCash">Касст байгаа бэлэн мөнгийг тоолоод бичнэ үү (₮)</label>
+    <input id="closeCash" type="number" inputmode="numeric" min="0" oninput="calcClose()">
+    <div class="total" id="closeDiff" style="font-size:20px"></div>
+    <label for="closeNote">Тайлбар (заавал биш)</label>
+    <input id="closeNote">
+    <button class="btn" onclick="submitClose()">Касс хаах</button>
+    <button class="btn ghost" onclick="closeSheet('closeSheet')">Болих</button>
+  </div>
+</div>
+
+<!-- И-баримт -->
+<div class="sheet" id="receiptSheet">
+  <div class="panel">
+    <div class="receipt" id="rcBody"></div>
+    <button class="btn no-print" onclick="ebPrint()">Хэвлэх</button>
+    <button class="btn ghost no-print" onclick="ebCloseReceipt()">Хаах</button>
+  </div>
+</div>
+
+<!-- И-баримтын тохиргоо (компьютер бүрт) -->
+<div class="sheet" id="ebSheet" onclick="if(event.target===this)closeSheet('ebSheet')">
+  <div class="panel">
+    <h2>И-баримтын тохиргоо</h2>
+    <p class="muted" id="ebInfo"></p>
+    <label class="check"><input type="checkbox" id="ebOn"> Борлуулалт бүрт И-баримт гаргах</label>
+    <label for="ebUrl">PosAPI хаяг</label>
+    <input id="ebUrl" placeholder="http://localhost:7080">
+    <label>Дэлгүүрийн байршил (баримтад заавал)</label>
+    <div class="row2">
+      <select id="ebDistrict">
+        <option value="">Дүүрэг сонгох</option>
+        <option value="24">Баянзүрх</option>
+        <option value="25">Сүхбаатар</option>
+        <option value="23">Хан-Уул</option>
+        <option value="26">Баянгол</option>
+        <option value="34">Сонгинохайрхан</option>
+        <option value="35">Чингэлтэй</option>
+        <option value="29">Налайх</option>
+        <option value="27">Багануур</option>
+        <option value="28">Багахангай</option>
+      </select>
+      <input id="ebKhoroo" type="number" inputmode="numeric" min="1" max="45" placeholder="Хороо (жишээ: 12)">
+    </div>
+    <label class="check"><input type="checkbox" id="ebTest"> Туршилтын горим (туршилтын мерчант)</label>
+    <div class="row2">
+      <button class="btn ghost" style="color:var(--accent)" onclick="testEbConnection()">Холболт шалгах</button>
+      <button class="btn ghost" style="color:var(--accent)" onclick="ebSendNow()">Одоо илгээх</button>
+    </div>
+    <p class="muted" id="ebTestResult"></p>
+    <button class="btn" onclick="saveEbSettings()">Хадгалах</button>
+    <button class="btn ghost" onclick="closeSheet('ebSheet')">Болих</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="products.js?v=20261105f"></script>
+<script src="config.js?v=20261125p1c2"></script>
+<script src="common.js?v=20261125p1b"></script>
+<script>var BIZ_KEY = 'meat';</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="staff.js?v=20261125p3"></script>
+<script src="ebarimt.js?v=20261023d"></script>
+<script src="orders.js?v=20261123x"></script>
+<script src="label.js?v=20261102e"></script>
+<script src="paystep.js?v=20261125p3"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+/* NOMAAD Premium — ажилтны хуудас Phase 2 (2026-11-25). Design token + нүүр, доод навигаци, наалттай «Төлөх», «яг дүн», 44px.
+   Хуучин style.css / ui2.css-ийн ДАРАА ачаална; зөвхөн body.pos10 (ажилтны хуудас) дотор үйлчилнэ. Удирдлагын хуудсанд хамаарахгүй. */
+body.pos10 {
+  --n-bg: #F4F5F7; --n-surface: #FFFFFF; --n-surface-2: #F8F9FB; --n-line: #E4E7EC; --n-line-2: #CDD3DB;
+  --n-fg: #101828; --n-fg-2: #4A5568; --n-fg-3: #7A8494;
+  --n-primary: #1D3557; --n-on-primary: #FFFFFF; --n-primary-soft: #E8EEF6; --n-accent: #127A52; --n-accent-soft: #E3F3EC;
+  --n-warn: #9A5B00; --n-warn-soft: #FDF3E1; --n-bad: #B42318; --n-bad-soft: #FDECEA;
+  --n-r: 12px; --n-r-lg: 16px; --n-tap: 44px; --n-bnav: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  body.pos10 { --n-bg: #0D1117; --n-surface: #161B22; --n-surface-2: #1C222B; --n-line: #2A313C; --n-line-2: #3A4350; --n-fg: #E8ECF1; --n-fg-2: #B3BCC8; --n-fg-3: #8590A0;
+    --n-primary: #7FA7DB; --n-on-primary: #0D1117; --n-primary-soft: #1D2A3D; --n-accent: #45C08A; --n-accent-soft: #15302A; --n-warn: #E7B04F; --n-warn-soft: #392C14; --n-bad: #F2766B; --n-bad-soft: #3A1D1C; }
+}
+body.pos10 .n-num, body.pos10 .home .v { font-variant-numeric: tabular-nums; }
+
+/* ── Нүүр хуудас ── */
+body.pos10 .home { display: grid; gap: 14px; }
+body.pos10 .home-hello small { display: block; color: var(--n-fg-3); font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+body.pos10 .home-hello b { font-size: 20px; color: var(--n-fg); }
+body.pos10 .home-sell { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 0 20px; border: 0; border-radius: var(--n-r-lg); background: var(--n-primary); color: var(--n-on-primary); font: inherit; font-size: 17px; font-weight: 650; cursor: pointer; }
+body.pos10 .home-sell svg { width: 26px; height: 26px; }
+body.pos10 .home-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+body.pos10 .home-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 84px; padding: 8px 4px; border: 1px solid var(--n-line); border-radius: var(--n-r); background: var(--n-surface); color: var(--n-fg); font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+body.pos10 .home-tile svg { width: 24px; height: 24px; color: var(--n-primary); }
+body.pos10 .home-tile i, body.pos10 .bnav i { position: absolute; top: 6px; right: 6px; min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--n-bad); color: #fff; font-style: normal; font-size: 11px; line-height: 18px; text-align: center; }
+body.pos10 .home-card { background: var(--n-surface); border: 1px solid var(--n-line); border-radius: var(--n-r-lg); padding: 16px; }
+body.pos10 .home-card h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+body.pos10 .home-card .home-amt { font-size: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+body.pos10 .home-split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+body.pos10 .home-split small { display: block; color: var(--n-fg-3); font-size: 12px; }
+body.pos10 .home-split .v { font-weight: 650; }
+body.pos10 .home-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--n-line); background: none; color: var(--n-fg); font: inherit; text-align: left; cursor: pointer; }
+body.pos10 .home-row:last-child { border-bottom: 0; }
+body.pos10 .home-row .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--n-primary-soft); color: var(--n-primary); flex: none; }
+body.pos10 .home-row .ic svg { width: 20px; height: 20px; }
+body.pos10 .home-row .g { flex: 1; min-width: 0; }
+body.pos10 .home-row .g small { display: block; color: var(--n-fg-3); font-size: 13px; }
+body.pos10 .n-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--n-surface-2); color: var(--n-fg-2); }
+body.pos10 .n-badge.ok { background: var(--n-accent-soft); color: var(--n-accent); }
+body.pos10 .n-badge.warn { background: var(--n-warn-soft); color: var(--n-warn); }
+body.pos10 .n-note { padding: 12px 14px; border-radius: var(--n-r); background: var(--n-warn-soft); color: var(--n-warn); font-size: 14px; }
+body.pos10 .home-link { min-height: var(--n-tap); padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--n-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+@media (min-width: 901px) { body.pos10 .home { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } body.pos10 .home > .home-col { display: grid; gap: 14px; } body.pos10 .home-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 370px) { body.pos10 .home-tile { font-size: 11.5px; min-height: 80px; } body.pos10 .home-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body.pos10 .ep-app .big-btns { display: none !important; }   /* «Зардал», «Касс хаах» → нүүрний хавтан */
+
+/* ── «Бусад», Барааны таб ── */
+body.pos10 .more-list { background: var(--n-surface); border: 1px solid var(--n-line); border-radius: var(--n-r-lg); padding: 4px 14px; }
+body.pos10 .n-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; margin: 0 0 12px; border-radius: var(--n-r); background: var(--n-surface-2); border: 1px solid var(--n-line); }
+body.pos10 .n-tabs button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--n-fg-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-width: 0; }
+body.pos10 .n-tabs button.on { background: var(--n-surface); color: var(--n-fg); box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+
+/* ── Дээд мөр: интернэтийн төлөв, AI товч ── */
+body.pos10 .netp { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--n-line); background: var(--n-surface); color: var(--n-accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+body.pos10 .netp.off { color: var(--n-warn); background: var(--n-warn-soft); }
+body.pos10 .netp b { background: var(--n-warn); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; line-height: 18px; }
+body.pos10 .top .ai-fab { position: static !important; inset: auto !important; transform: none !important; box-shadow: none !important; min-height: 40px; height: 40px; padding: 0 10px !important; margin: 0; }
+body.pos10 .ai-panel { bottom: calc(var(--n-bnav) + 12px + env(safe-area-inset-bottom, 0px)) !important; }
+
+/* ── Доод навигаци (утас, tablet ≤900px) ── */
+body.pos10 .bnav { display: none; }
+@media (max-width: 900px) {
+  body.pos10 .bnav { display: grid; grid-template-columns: repeat(var(--bn, 5), minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; height: calc(var(--n-bnav) + env(safe-area-inset-bottom, 0px)); padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px)); background: var(--n-surface); border-top: 1px solid var(--n-line); }
+  body.pos10 .bnav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; border: 0; background: none; color: var(--n-fg-3); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  body.pos10 .bnav button.on { color: var(--n-primary); }
+  body.pos10 .bnav svg { width: 24px; height: 24px; }
+  body.pos10 .bnav i { top: 4px; right: calc(50% - 22px); }
+  body.pos10 .ep-app .ep-burger { display: none !important; }
+  body.pos10 .ep-app .ep-body { padding-bottom: calc(var(--n-bnav) + 16px + env(safe-area-inset-bottom, 0px)); }
+  body.pos10 .toast { bottom: calc(var(--n-bnav) + 16px + env(safe-area-inset-bottom, 0px)) !important; }
+  body.pos10 .sheet.show ~ .bnav, body.pos10.sheet-open .bnav { display: none; }
+}
+
+/* ── Борлуулалт: «Төлөх» мөр утас/tablet дээр үргэлж харагдана (style.css-ийн sticky давхцлыг засна) ── */
+@media (max-width: 820px) {
+  body.pos10 #saleSheet .pos-grid { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body.pos10 #saleSheet .pos-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body.pos10 #saleSheet .pos-foot .pos-items, body.pos10 #saleSheet .pos-foot .pos-sub { display: none; }
+  body.pos10 #saleSheet .pos-foot .pos-total { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; }
+  body.pos10 #saleSheet .pos-foot .pos-total .total { font-size: 22px; }
+  body.pos10 #saleSheet .pos-foot .btn { width: auto; height: 52px; padding: 0 22px; margin: 0; white-space: nowrap; }
+}
+
+/* ── Төлбөр: хөнгөлөлтийн chip, «яг дүн» товч ── */
+body.pos10 .pv-dchips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+body.pos10 .pv-dchips button.on { background: var(--n-accent); border-color: var(--n-accent); color: #fff; }
+body.pos10 .pv-dchips button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--n-line-2); background: var(--n-surface); color: var(--n-fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+body.pos10 #saleSheet .pv-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 16px; }
+body.pos10 #saleSheet .pv-quick:empty { display: none; }
+body.pos10 #saleSheet .pvq { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 64px; padding: 8px 14px; border: 1px solid var(--n-line-2); border-radius: var(--n-r); background: var(--n-surface); color: var(--n-fg); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+body.pos10 #saleSheet .pvq b { font-size: 16px; font-variant-numeric: tabular-nums; }
+body.pos10 #saleSheet .pvq.main { background: var(--n-primary); border-color: var(--n-primary); color: var(--n-on-primary); }
+body.pos10 #saleSheet .pvq:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 420px) { body.pos10 #saleSheet .pv-quick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } body.pos10 #saleSheet .pvq.main { grid-column: 1 / -1; } }
+
+/* ── 44px хүрэх талбай (ажилтны хуудасны гол товч, оролт) ── */
+body.pos10 .btn.sm, body.pos10 .mini, body.pos10 button.link, body.pos10 .chip, body.pos10 .tabs button, body.pos10 .seg button, body.pos10 .pos-cat,
+body.pos10 .top button, body.pos10 .ep-burger, body.pos10 .pv-back, body.pos10 .cl-del, body.pos10 .pos-x, body.pos10 .pe-u button { min-height: 44px; min-width: 44px; }
+body.pos10 .pv-paid button { min-width: 44px; min-height: 44px; }
+body.pos10 .cl-qty button { min-width: 44px; min-height: 44px; }
+body.pos10 .sheet input:not([type=checkbox]):not([type=radio]), body.pos10 .sheet select, body.pos10 .wrap input:not([type=checkbox]):not([type=radio]), body.pos10 .wrap select { min-height: 44px; }
+body.pos10 .task-card .mini, body.pos10 .tk-ans button { min-height: 44px; padding: 0 14px; }
+/* Утсан дээр дээд мөрийг цэгцлэх: нэр нүүрэнд, «Гарах» — «Бусад» цэсэнд */
+@media (max-width: 900px) { body.pos10 .top .right #who, body.pos10 .top .right > button[onclick="logout()"] { display: none; } }
+/* Дээд мөр — жижиг дэлгэцэд нягт (360px-д хуудас өргөсөхгүй), 44px */
+body.pos10 .netp { min-height: 44px; }
+body.pos10 .netp .d { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+body.pos10 .top .ai-fab { min-height: 44px !important; height: 44px !important; }
+body.pos10 .top select.biz-pick { min-height: 44px; }
+body.pos10 .top .right { min-width: 0; }
+@media (max-width: 420px) {
+  body.pos10 .netp { padding: 0 12px; } body.pos10 .netp .t { display: none; }
+  body.pos10 .top .ai-fab > span:not(.ai-av) { display: none; }
+  body.pos10 .top select.biz-pick { max-width: 42vw; }
+}
+/* Компьютер: зүүн цэс, касс горимын товч, тоо оруулах талбар — 44px */
+body.pos10 .ep-it { min-height: 44px; display: flex; align-items: center; }
+body.pos10 .pos-mode button { min-height: 44px; }
+body.pos10 .cl-qty input, body.pos10 .cart-line input { min-height: 44px; }
+/* Дүрсний хэмжээ (хуучин svg дүрэмтэй давхцахгүй) */
+body.pos10 .home svg, body.pos10 .more-list svg { flex: none; }
+body.pos10 .home-row > svg, body.pos10 .more-list .home-row > svg { width: 18px; height: 18px; color: var(--n-fg-3); }
+body.pos10 .home-sell > svg { width: 22px; height: 22px; }
+body.pos10 .top .netp { color: var(--n-accent); background: var(--n-surface); border: 1px solid var(--n-line); }
+body.pos10 .top .netp.off { color: var(--n-warn); background: var(--n-warn-soft); }

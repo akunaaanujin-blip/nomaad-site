@@ -1,0 +1,421 @@
+// ── Нийтлэг туслах функцүүд (ажилтан + удирдагч) ──
+
+// Захиалгын хүргэлтийн төлбөр — борлуулалтын тусдаа мөр (орлого), бараа биш тул үлдэгдэл/өртөгт орохгүй
+var FEE_ITEM = 'Хүргэлтийн төлбөр', FEE_DEFAULT = 7000;
+// Захиалгын төлвийн нэр: буухиад өгөөгүй (өөрсдөө / бусад хүргэлтээр) гаргасныг «Буухиад өгсөн» гэж харуулахгүй
+function ordStLabel(o) { return o && o.status === 'Буухиад өгсөн' && o.ebCode === 'бусад' ? 'Бусад хүргэлтэд' : (o && o.status) || ''; }
+function isFee(name) { return String(name || '').replace(/ \(буцаалт\)$/, '') === FEE_ITEM; }
+// Баримтын тусгай мөрүүд: хөнгөлөлт (хасах дүн) ба төлбөр хуваалт (нэг хэлбэрээс нөгөө рүү) — бараа биш, тайлангийн «бараа»-нд орохгүй
+var DISC_ITEM = 'Хөнгөлөлт', SPLIT_ITEM = 'Төлбөр хуваалт';
+function baseItem(name) { return String(name || '').replace(/ \(буцаалт\)$/, ''); }
+function isAdj(name) { var b = baseItem(name); return b === DISC_ITEM || b === SPLIT_ITEM; }
+// Үйлчилгээ (Барааны бүртгэлд ангилал «Үйлчилгээ»), хүргэлтийн төлбөр, хөнгөлөлт — бараа биш: үлдэгдэл, тооллого, хөдөлгөөн, өртөгт орохгүй
+var _svc = null, _svcN = -1;
+function isService(name) {
+  var n = 0, B = typeof BUSINESSES !== 'undefined' ? BUSINESSES : {}; Object.keys(B).forEach(function (k) { n += (B[k].products || []).length; });
+  if (_svcN !== n) { _svc = {}; _svcN = n; Object.keys(B).forEach(function (k) { (B[k].products || []).forEach(function (p) { if (/^үйлчилгээ$/i.test(String(p.cat || '').trim())) _svc[p.name] = 1; }); }); }
+  return !!_svc[baseItem(name)];
+}
+function isNonGoods(name) { return isFee(name) || isAdj(name) || isService(name); }   // үлдэгдэл, өртөгт орохгүй
+// Баримтын түлхүүр: bill → ДДТД → мөрийн ID
+function billKey(x) { return x.bill || (String(x.note || '').match(/ДДТД (\d+)/) || [])[1] || x.id; }
+// Цуцалсан (буухиад өгөхөөс өмнө) ба Буцаасан (хүргэлтээс буцсан) — аль аль нь идэвхгүй захиалга
+function ordDead(o) { return o.status === 'Цуцалсан' || o.status === 'Буцаасан'; }
+// Буухиа цуцалсан/буцаасан (сервер тэмдэглэлд «буухиа цуцалсан YYYY-MM-DD: шалтгаан») → { date, why } эсвэл null
+function ordEbCancel(o) {
+  if (!o || !ordDead(o)) return null;
+  var m = String(o.note || '').match(/буухиа (цуцалсан|буцаасан) (\d{4}-\d{2}-\d{2})(?:: ([^(·]*))?/);
+  return m ? { date: m[2], kind: m[1], why: (m[3] || '').trim() } : null;
+}
+
+// Ажилтны «Бизнес»: 'cozy' · 'cozy,meat' (нэг эрхээр хэд хэдэн дэлгүүрт) · 'all' (бүх дэлгүүр)
+var STAFF_BIZ = ['meat', 'cozy', 'travel'];
+function staffBizes(b) { b = String(b || '').trim(); return b === 'all' ? STAFF_BIZ.slice() : b.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return STAFF_BIZ.indexOf(x) >= 0; }); }
+function staffIn(s, b) { return staffBizes(s.biz).indexOf(b) >= 0; }
+
+function fmt(n) {
+  n = Math.round(Number(n) || 0);
+  return (n < 0 ? '−₮' + (-n).toLocaleString('en-US') : '₮' + n.toLocaleString('en-US'));   // сөрөг: «−₮12,000»
+}
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function todayStr(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function timeStr(d) {
+  d = d || new Date();
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function $(id) { return document.getElementById(id); }
+
+function load(key, def) {
+  try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+var toastTimer;
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+
+// Apps Script-ээс унших: эхлээд fetch (CORS), бүтэлгүйтвэл JSONP-оор дахин оролдоно.
+// (Зарим компьютерт реклам хаагч / хамгаалалт JSONP <script>-ийг хаадаг)
+function jsonp(params, cb) {
+  var q = Object.keys(params).map(function (k) {
+    return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+  }).join('&');
+  var done = false;
+  var finish = function (err, data) { if (!done) { done = true; cb(err, data); } };
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+  fetch(API_URL + '?' + q, { signal: ctrl ? ctrl.signal : undefined })
+    .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+    .then(function (data) { clearTimeout(timer); finish(null, data); })
+    .catch(function () { clearTimeout(timer); jsonpScript(q, finish); });
+}
+// ТТД / регистр → байгууллагын нэр (сервер ebarimt.mn-ээс лавлана). cb(err, { found, tin, name, vatPayer })
+// ebarimt.mn нь Google-ийн серверийг хаадаг, хөтчөөс шууд дуудахыг CORS хаадаг — тиймээс одоохондоо гараар шалгах холбоос гаргана
+var TIN_REMOTE = false;
+function tinLookup(q, cb) {
+  q = String(q || '').trim().replace(/\s/g, '');
+  if (!TIN_REMOTE) { cb('blocked'); return; }
+  if (!API_URL) { cb('demo'); return; }
+  jsonp({ action: 'tin', q: q }, function (err, d) {
+    if (err || !d) { cb('network'); return; }
+    if (d.status !== 'ok') { cb(d.error || 'error'); return; }
+    if (d.found === undefined) { cb('notready'); return; }   // сервер хараахан шинэчлэгдээгүй
+    cb(null, d);
+  });
+}
+// ebarimt.mn-ийн албан лавлагааг шинэ таб-д нээнэ (нэр, НӨАТ төлөгч эсэх; регистрээс ТТД)
+function tinLinks(q) {
+  q = String(q || '').replace(/\D/g, '');
+  var name = /^\d{7}$/.test(q) ? 'https://info.ebarimt.mn/rest/merchant/info?regno=' + q : 'https://api.ebarimt.mn/api/info/check/getInfo?tin=' + q;
+  return '<a href="' + name + '" target="_blank" rel="noopener">Нэрийг ebarimt.mn-ээс шалгах ↗</a>' +
+    (/^\d{7}$/.test(q) ? ' · <a href="https://api.ebarimt.mn/api/info/check/getTinInfo?regNo=' + q + '" target="_blank" rel="noopener">ТТД-г олох ↗</a>' : '');
+}
+function tinErrText(err) {
+  return err === 'demo' ? 'Туршилтын горимд шалгахгүй' : err === 'perm' ? 'Удирдлага ТТД шалгах зөвшөөрлийг (Apps Script) хараахан өгөөгүй байна' :
+    err === 'format' ? 'Регистр 7 оронтой эсвэл ТТД 11–12 оронтой' : err === 'notready' ? 'ТТД шалгах үйлчилгээ хараахан идэвхжээгүй' : 'Шалгаж чадсангүй — интернэтээ шалгана уу';
+}
+// POST (нэвтрэх код зэрэг нууц мэдээлэл URL-д гарахгүй)
+function postJSON(body, cb) {
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); }).then(function (d) { cb(null, d); }).catch(function (e) { cb(e || new Error('network')); });
+}
+function jsonpScript(q, cb) {
+  var name = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  var s = document.createElement('script');
+  var done = false;
+  window[name] = function (data) { done = true; cb(null, data); cleanup(); };
+  function cleanup() { delete window[name]; s.remove(); }
+  s.onerror = function () { if (!done) { cb(new Error('network')); cleanup(); } };
+  s.src = API_URL + '?' + q + '&callback=' + name;
+  document.body.appendChild(s);
+  setTimeout(function () { if (!done) { cb(new Error('timeout')); cleanup(); } }, 20000);
+}
+
+// ── Хурд: том сангуудыг хуудас нээгдсэний дараа ард нь ачаална; файлуудыг төхөөрөмжид хадгална (service worker) ──
+var XLSX_SRC = 'lib/xlsx-0.20.3.full.min.js';   // Phase 1A (M-3): хуучин хувилбарын эмзэг байдал засагдсан 0.20.3, өөрийн хостонд
+var LIB_SRI = { 'lib/xlsx-0.20.3.full.min.js': 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT' };
+function loadLib(src, cb) {
+  if (loadLib.done[src]) { cb && cb(); return; }
+  (loadLib.wait[src] = loadLib.wait[src] || []).push(cb || function () {});
+  if (loadLib.wait[src].length > 1) return;
+  var s = document.createElement('script'); s.src = src; s.async = true; if (LIB_SRI[src]) { s.integrity = LIB_SRI[src]; s.crossOrigin = 'anonymous'; }
+  s.onload = function () { loadLib.done[src] = 1; loadLib.wait[src].forEach(function (f) { f(); }); loadLib.wait[src] = []; };
+  s.onerror = function () { loadLib.wait[src] = []; };
+  document.head.appendChild(s);
+}
+loadLib.done = {}; loadLib.wait = {};
+function ensureXlsx(cb) { if (window.XLSX) cb(); else loadLib(XLSX_SRC, cb); }
+(function () {
+  var needX = /(admin|cozy)\.html$/.test(location.pathname);
+  window.addEventListener('load', function () {
+    if (needX) (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(function () { loadLib(XLSX_SRC); });
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+})();
+
+// Хайлт, бичих талбарт хөтчийн хуучин бичсэн үгийн жагсаалт гаргахгүй (нууц үг, нэвтрэх талбараас бусад)
+document.addEventListener('focusin', function (e) {
+  var t = e.target;
+  if (t && t.tagName === 'INPUT' && !t.hasAttribute('autocomplete') && !/password|email|tel/.test(t.type) && !/user|login|name/i.test(t.id || '')) t.setAttribute('autocomplete', 'off');
+}, true);
+
+// ═══ Буухиа (ebuuhia) — хүргэлтийн жагсаалт: ажилтны «Хүргэлт», удирдлагын «Буухиа» хуудас хоёулаа ашиглана ═══
+// list — серверийн ebNorm хэлбэр. ebF — шүүлтүүр (төлөв, хайлт, нээсэн мөр). Дахин зурахдаа window.ebRedraw()-г дуудна.
+// Захиалга, Хүргэлт хоёр хуудсанд нэг нэр томьёо: Шинэ → Буухиад өгсөн → Жолоочид → Хүргэгдсэн / Цуцалсан / Буцаасан
+var EB_UNI = { 1: 'Буухиад өгсөн', 2: 'Буухиад өгсөн', 3: 'Жолоочид', 5: 'Жолоочид', 10: 'Хүргэгдсэн', 11: 'Цуцалсан', 12: 'Буцаасан' };
+var EB_TABS = [['all', 'Бүгд'], ['sent', 'Буухиад өгсөн'], ['drv', 'Жолоочид'], ['other', 'Бусад хүргэлтээр гарсан'], [10, 'Хүргэгдсэн'], ['back', 'Цуцалсан, буцаасан']];
+function ebIn(x, t) { return t === 'all' || (t === 'back' ? x.st === 11 || x.st === 12 : t === 'sent' ? x.st === 1 || x.st === 2 : t === 'drv' ? x.st === 3 || x.st === 5 : String(x.st) === String(t)); }
+// Буцаасан/цуцалсан хүргэлтийн бараа: буухиад өгөхөд борлуулалт бичигдэж үлдэгдлээс хасагдсан тул гарт ирэхэд «Хүлээн авсан» дарж л үлдэгдэлд буцаана.
+// window.ebRecv байвал (ажилтны хуудас) товч, үгүй бол (удирдлага) зөвхөн төлөв.
+function ebBack(x) {
+  if (x.st === 1 && window.ebDel) return '<br><button class="mini" onclick="event.stopPropagation();ebDel(\'' + esc(x.code) + '\')">Устгах</button>';   // буухиа зөвхөн «Бүртгэгдсэн»-ийг устгана
+  if (x.st !== 11 && x.st !== 12) return '';
+  if (!x.id) return '<br><small class="muted">захиалга холбогдоогүй</small>';
+  if (x.sd === 'returned') return '<br><small style="color:#15803D">Бараа хүлээн авсан</small>';
+  if (!/^yes:/.test(x.sd || '')) return '<br><small class="muted">үлдэгдлээс хасаагүй</small>';
+  return window.ebRecv ? '<br><button class="mini" onclick="event.stopPropagation();ebRecv(\'' + esc(x.id) + '\')">Хүлээн авсан</button>' : '<br><small style="color:#B45309">Бараа ирээгүй</small>';
+}
+// Буухиагийн сайтаас устгасан хүргэлт: манай захиалга кодтой хэвээр тул дахин илгээгдэхгүй — кодыг арилгаж илгээх жагсаалтад оруулна
+function ebGoneHtml(L, cls) {
+  if (!L || !L.length) return '';
+  return '<div class="' + cls + '"><div><b>Буухиа дээр олдсонгүй ' + L.length + '</b> — буухиагийн сайтаас устгагдсан.<br>' + L.map(function (x) {
+    return esc((x.cust ? x.cust + ' ' : '') + x.phone + ' · ' + x.date + ' · ' + fmt(x.amount) + ' · ' + x.code) + ' <button class="mini" onclick="ebUnlink(\'' + esc(x.id) + '\')">Дахин илгээх</button>';
+  }).join('<br>') + '</div></div>';
+}
+function ebUnlinkAsk(x) { return confirm('Захиалга ' + x.phone + ' буухиа дээр олдсонгүй (' + x.code + ').\n\nДахин илгээх жагсаалтад оруулах уу? Борлуулалт, үлдэгдэл өөрчлөгдөхгүй.'); }
+function ebUnlinkErr(err) { return err === 'still_there' ? 'Энэ хүргэлт буухиа дээр байна — «Шинэчлэх» дарна уу' : err === 'state' ? 'Энэ захиалгыг дахин илгээх боломжгүй' : 'Алдаа: ' + err; }
+var EB_CLS = { 1: 'n', 2: 'b', 3: 'b', 5: 'y', 10: 'g', 11: 'c', 12: 'r' };
+var EB_LBL = { code: 'Код', external_order_id: 'Манай захиалгын №', status: 'Төлөв', status_name: 'Төлөвийн нэр', created_at: 'Бүртгэсэн', updated_at: 'Шинэчилсэн', delivered_at: 'Хүргэсэн',
+  'customer.name': 'Хүлээн авагч', 'customer.phone': 'Утас', 'customer.phone2': 'Утас 2', 'address.city': 'Хот', 'address.district': 'Дүүрэг', 'address.committee': 'Хороо', 'address.addition': 'Дэлгэрэнгүй хаяг',
+  'delivery.item_name': 'Бараа', 'delivery.quantity': 'Тоо', 'delivery.description': 'Тайлбар', 'delivery.total_price': 'Авах дүн', 'delivery.item_type': 'Барааны төрөл', received_money: 'Авсан мөнгө',
+  item_name: 'Бараа', quantity: 'Тоо', total_price: 'Авах дүн', verified: 'Баталгаажсан', driver_desc: 'Жолоочийн тайлбар', closed_at: 'Хаагдсан', delivery_fee: 'Хүргэлтийн хөлс', delivery_price: 'Хүргэлтийн хөлс', 'driver.name': 'Жолооч', 'driver.phone': 'Жолоочийн утас', driver_name: 'Жолооч', driver_phone: 'Жолоочийн утас', return_reason: 'Буцаасан шалтгаан', cancel_reason: 'Цуцалсан шалтгаан', comment: 'Тэмдэглэл' };
+var ebF = { st: 'all', q: '', open: '' };
+function ebHay(x) { return [x.code, x.ext, x.cust, x.phone, x.phone2, x.addr, x.item, x.driver, x.dphone, x.name, x.created, x.at, x.note, x.our, x._pw && EB_PAY[x._pw] ? EB_PAY[x._pw][1] : '', x._note || ''].join(' ').toLowerCase(); }
+function ebOtherTable(L) {
+  L = L.slice().sort(function (a, b) { return (b.date + (b.time || '')) < (a.date + (a.time || '')) ? -1 : 1; });
+  if (!L.length) return '<p class="muted" style="margin:14px 0">Бусад хүргэлтээр гарсан захиалга алга.</p>';
+  var dead = function (o) { return o.status === 'Цуцалсан' || o.status === 'Буцаасан'; };
+  var st = function (o) { return o.status === 'Буухиад өгсөн' ? ['Бусад хүргэлтэд', 'y'] : o.status === 'Хүргэгдсэн' ? ['Хүргэгдсэн', 'g'] : [o.status, dead(o) ? 'r' : 'n']; };
+  var items = function (o) { return typeof ordItemsText === 'function' ? ordItemsText(o) : typeof admOrdItems === 'function' ? admOrdItems(o) : ''; };
+  return '<div class="eb-wrap"><table class="tbl eb-t"><tr><th>Огноо</th><th>Хүлээн авагч</th><th>Бараа</th><th class="n">Дүн</th><th>Төлөв</th><th></th></tr>' + L.map(function (o) {
+    var s2 = st(o), act = o.status === 'Буухиад өгсөн' && typeof quickOrd === 'function' ? '<button class="mini" onclick="quickOrd(\'' + o.id + '\',\'status\',\'Хүргэгдсэн\')">Хүргэгдсэн</button> <button class="mini" onclick="quickOrd(\'' + o.id + '\',\'status\',\'Буцаасан\')">Буцаасан</button>' : '';
+    return '<tr><td>' + esc(o.date) + '</td><td><b>' + esc(o.phone) + '</b>' + (o.customer ? '<br><small class="muted">' + esc(o.customer) + '</small>' : '') + '</td><td>' + esc(items(o)) + '</td><td class="n">' + fmt(o.amount) + '</td>' +
+      '<td><span class="st ' + s2[1] + '">' + esc(s2[0]) + '</span></td><td>' + act + '</td></tr>';
+  }).join('') + '</table></div>';
+}
+// Cozy-ийн өөрийн утас: Буухиа буцаалтын барааг авчрахдаа дүнгүй «хүргэлт» үүсгэж хөлс авдаг (захиалгагүй хүргэлтийн хөлс) —
+// хэрэглэгчийн хүргэлттэй андуурахгүйн тулд Буухиагийн жагсаалт, тооцоонд шаргал дэвсгэр + «Өөрийн утас · буцаалт» шошготой (эзэн 2026-11-23)
+var EB_OWN_PHONES = ['85001780'];
+function ebOwnPh(p) { return EB_OWN_PHONES.indexOf(String(p || '').replace(/\D/g, '').slice(-8)) >= 0; }
+var EB_OWN_ROW = ' style="background:var(--warning-soft,#FBF1E2)"';
+function ebOwnTag() { return '<br><small style="display:inline-block;margin-top:2px;padding:0 6px;border-radius:8px;border:1px solid var(--warning,#9A5B13);color:var(--warning,#9A5B13);font-weight:600;white-space:nowrap">Өөрийн утас · буцаалт</small>'; }
+// Хүргэлтийн мөнгө ХААНА орсон (эзэн 2026-11-23: «Буухиа руу орсон, шууд манай дансанд орсон нь ялгагдахгүй»):
+// eb — Буухиа хураасан (сайтын «авсан» > 0) · bank — захиалга банкны гүйлгээгээр баталгаажсан · paid — захиалга «Төлбөр орсон» боловч банкаар тулгаагүй ·
+// none — хүргэгдсэн ч Буухиа хураагаагүй, манай дансанд ч ороогүй (хэрэглэгчээс авах). Өөрийн утас (буцаалт) — тооцохгүй.
+// sp/card/cash — борлуулалтын баримтын төлбөрийн хэлбэр (StorePay, пос карт, бэлэн): мөнгө Буухиа, манай данс аль алинаар ороогүй ч төлөгдсөн
+var EB_PAY = { eb: ['g', 'Буухиа хураасан'], bank: ['b', 'Манай дансанд'], paid: ['b', 'Манай дансанд · банкаар шалгаагүй'], sp: ['sp', 'StorePay'], card: ['card', 'Карт (пос)'], cash: ['n', 'Бэлэн'], none: ['r', 'Төлбөр олдоогүй'] };
+var EB_PAY_REC = { StorePay: 'sp', 'Карт': 'card', 'Бэлэн': 'cash' };
+// StorePay (нил ягаан), карт (ногоон-цэнхэр) — «Манай дансанд» (цэнхэр)-аас ялгарах өнгө; хуудас бүрт CSS-гүйгээр, гэрэл/хар горимд (эзэн 2026-11-23: «storepay ялгагдахгүй»)
+(function () {
+  if (typeof document === 'undefined' || document.getElementById('ebPayCss')) return;
+  var L = '{background:#F1ECFE;color:#6D28D9}', LC = '{background:#E3F4F1;color:#0F766E}', D = '{background:#2A2140;color:#C4B5FD}', DC = '{background:#14302D;color:#5EEAD4}';
+  var sel = function (c, pre) { return [pre + '.st.' + c, pre + 'body.pos10 .eb-t .st.' + c].join(','); };
+  var st = document.createElement('style'); st.id = 'ebPayCss';
+  st.textContent = sel('sp', '') + L + sel('card', '') + LC +
+    '@media (prefers-color-scheme:dark){' + sel('sp', ':root:not([data-theme="light"]) ') + D + sel('card', ':root:not([data-theme="light"]) ') + DC + '}' +
+    sel('sp', ':root[data-theme="dark"] ') + D + sel('card', ':root[data-theme="dark"] ') + DC;
+  (document.head || document.documentElement).appendChild(st);
+})();
+function ebPayWhere(x, o, rp) {
+  if (ebOwnPh(x.phone)) return '';
+  if (Number(x.got) > 0) return 'eb';
+  if (x.st !== 10 || !o) return '';
+  if (/^(Цуцалсан|Буцаасан)$/.test(o.status)) return '';   // цуцалсан/буцаасан захиалгаас төлбөр хүлээхгүй (эзэн 2026-11-23: 99126632)
+  if (EB_PAY_REC[rp]) return EB_PAY_REC[rp];
+  var cf = String(o.confirmed || '');
+  if (/буухиа/i.test(cf) && o.paid === 'Орсон') return 'eb';   // удирдлага «Буухиа хураасан» гэж баталгаажуулсан
+  if (/банк/i.test(cf)) return 'bank';
+  if (o.paid === 'Орсон' && !/буухиа/i.test(cf)) return 'paid';
+  return 'none';
+}
+// Мөнгө хаана орсны нийт (хүргэгдсэн): товшвол тэр төрлөөр шүүнэ
+function ebPaySum(L) {
+  var out = ['eb', 'bank', 'paid', 'sp', 'card', 'cash', 'none'].map(function (k) {
+    var a = L.filter(function (x) { return x._pw === k; }); if (!a.length) return '';
+    var v = a.reduce(function (s, x) { return s + (Number(k === 'eb' ? x.got : x._amt) || 0); }, 0);   // бусад төрөлд захиалгын дүн (Буухиа руу дүнгүй илгээсэн ч)
+    return '<button type="button" class="st ' + EB_PAY[k][0] + '" style="border:0;cursor:pointer;font-size:12px;padding:2px 8px;border-radius:8px" title="Зөвхөн эдгээрийг харах" onclick="ebF.q=\'' + EB_PAY[k][1].toLowerCase() + '\';ebRedraw()">' + EB_PAY[k][1] + ' · ' + a.length + ' · ' + fmt(v) + '</button>';
+  }).filter(Boolean);
+  return out.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%">' + out.join('') + '</div>' : '';
+}
+// «Бүгд» табад бусад хүргэлтээр гарсан захиалгыг Буухиагийн мөртэй хамт, огноогоор нь харуулна (эзэн 2026-11-23: «бүгд хэсэгт бусад хүргэлт гарахгүй байна»)
+function ebOthSt(o) { var dead = o.status === 'Цуцалсан' || o.status === 'Буцаасан'; return o.status === 'Буухиад өгсөн' ? ['Бусад хүргэлтэд', 'y'] : o.status === 'Хүргэгдсэн' ? ['Хүргэгдсэн', 'g'] : [o.status, dead ? 'r' : 'n']; }
+function ebOthRow(o, rp) {
+  var items = typeof ordItemsText === 'function' ? ordItemsText(o) : typeof admOrdItems === 'function' ? admOrdItems(o) : '';
+  var s = ebOthSt(o), x = { _oth: o, code: '', created: String(o.date || '').replace(/-/g, '/') + (o.time ? ' ' + o.time : ''), phone: o.phone, cust: o.customer || '', item: items,
+    addr: [o.city, o.district, o.khoroo ? o.khoroo + '-р хороо' : '', o.address].filter(function (v) { return v !== '' && v != null; }).join(', '),
+    price: Number(o.amount) || 0, got: 0, st: o.status === 'Хүргэгдсэн' ? 10 : 0, id: o.id, name: s[0], our: o.status,
+    driver: 'Бусад хүргэлт' + (o.courier && o.courier !== 'Бусад' && o.courier !== 'Буухиа' ? ' · ' + o.courier : '') };
+  x._pw = ebPayWhere(x, o, rp); x._amt = x.price; return x;
+}
+function ebOthTr(x) {
+  var o = x._oth, s = ebOthSt(o), act = o.status === 'Буухиад өгсөн' && typeof quickOrd === 'function' ? '<br><button class="mini" onclick="quickOrd(\'' + o.id + '\',\'status\',\'Хүргэгдсэн\')">Хүргэгдсэн</button> <button class="mini" onclick="quickOrd(\'' + o.id + '\',\'status\',\'Буцаасан\')">Буцаасан</button>' : '';
+  return '<tr class="eb-r eb-oth"><td><small class="st n" style="white-space:nowrap">Бусад хүргэлт</small><br><small class="muted">' + esc(x.created) + '</small></td>' +
+    '<td><b>' + esc(x.phone) + '</b>' + (x.cust ? '<br><small class="muted">' + esc(x.cust) + '</small>' : '') + (ordUserNote(o) ? '<br><small style="color:#B45309">📝 ' + esc(ordUserNote(o)) + '</small>' : '') + '</td><td class="eb-addr">' + esc(x.addr) + '</td><td>' + esc(x.item) + '</td>' +
+    '<td class="n">' + fmt(x.price) + '</td><td class="n">' + (x._pw ? '<small class="st ' + EB_PAY[x._pw][0] + '" style="white-space:nowrap">' + EB_PAY[x._pw][1] + '</small>' : '') + '</td>' +
+    '<td><span class="st ' + s[1] + '">' + esc(s[0]) + '</span>' + act + '</td><td>' + esc(x.driver) + '</td><td></td></tr>';
+}
+// Захиалгын тайлбар (эзэн 2026-11-23: «асуудал гарсан захиалга дээр тайлбар бичих»): тэмдэглэлийн «Тайлбар: …» хэсэг — системийн бичсэнээс тусдаа
+function ordUserNote(o) { var m = String(o && o.note || '').match(/Тайлбар: ([^·]*)/); return m ? m[1].trim() : ''; }
+function ordNoteSet(o, t) { var base = String(o && o.note || '').replace(/\s*·?\s*Тайлбар: [^·]*/, '').trim(); t = String(t || '').replace(/·/g, ',').trim().slice(0, 150); return (base + (t ? (base ? ' · ' : '') + 'Тайлбар: ' + t : '')).slice(0, 300); }
+function ebBoard(list, at) {
+  var OM = {}; (window.adminOrders || (typeof orders !== 'undefined' && Array.isArray(orders) ? orders : [])).forEach(function (o) { OM[o.id] = o; });
+  list = (list || []).filter(function (x) { return x.id || (x.st !== 11 && x.st !== 12); })   // захиалгатай холбогдоогүй буцаасан/цуцалсныг харуулахгүй
+    .sort(function (a, b) { return (b.created || '') < (a.created || '') ? -1 : 1; });
+  var recSrc = typeof records !== 'undefined' && Array.isArray(records) ? records : typeof LS_REC !== 'undefined' && typeof load === 'function' ? load(LS_REC, []) : [];   // ажилтны хуудас: төхөөрөмжийн бичлэг (StorePay г.м танина)
+  var RP = {}; recSrc.forEach(function (r) { if (r.type === 'sale' && r.bill && OM[r.bill] && r.pay && !RP[r.bill]) RP[r.bill] = r.pay; });   // захиалгын борлуулалтын төлбөрийн хэлбэр
+  list.forEach(function (x) { var o = x.id ? OM[x.id] : null; x._pw = ebPayWhere(x, o, x.id ? RP[x.id] : ''); x._amt = o && Number(o.amount) ? Number(o.amount) : Number(x.price) || 0; x._note = o ? ordUserNote(o) : ''; });   // _note — захиалгын тайлбар (📝)
+  var cnt = {}; list.forEach(function (x) { cnt[x.st] = (cnt[x.st] || 0) + 1; ['back', 'sent', 'drv'].forEach(function (t) { if (ebIn(x, t)) cnt[t] = (cnt[t] || 0) + 1; }); });
+  if (ebF.st === '11' || ebF.st === '12') ebF.st = 'back'; if (ebF.st === '1' || ebF.st === '2') ebF.st = 'sent'; if (ebF.st === '3' || ebF.st === '5') ebF.st = 'drv';
+  if (ebF.st === 'rec' && !window.ebRecPanel) ebF.st = 'all';
+  var oth = typeof window.ebOtherSrc === 'function' ? window.ebOtherSrc() : []; cnt.other = oth.length;   // буухиагүй, бусад хүргэлтээр гарсан захиалга
+  var othX = ebF.st === 'all' ? oth.map(function (o) { return ebOthRow(o, RP[o.id] || ''); }) : [];
+  var q = ebF.q.toLowerCase().trim();
+  var L = list.filter(function (x) { return ebIn(x, ebF.st) && (!q || ebHay(x).indexOf(q) >= 0); })
+    .concat(othX.filter(function (x) { return !q || ebHay(x).indexOf(q) >= 0; }));
+  if (othX.length) L.sort(function (a, b) { return (b.created || '') < (a.created || '') ? -1 : 1; });
+  var sum = function (k) { return L.reduce(function (a, x) { return a + (Number(x[k]) || 0); }, 0); };
+  var tabs = '<div class="eb-tabs">' + EB_TABS.map(function (t) {
+    var n = t[0] === 'all' ? list.length + oth.length : cnt[t[0]] || 0;
+    if (t[0] !== 'all' && !n && String(ebF.st) !== String(t[0])) return '';
+    var wait = t[0] === 'back' ? list.filter(function (x) { return (x.st === 11 || x.st === 12) && x.id && /^yes:/.test(x.sd || ''); }).length : 0;   // буцсан ч бараа нь хүлээн аваагүй
+    return '<button class="' + (String(ebF.st) === String(t[0]) ? 'on' : '') + '" onclick="ebF.st=\'' + t[0] + '\';ebF.open=\'\';ebRedraw()">' + t[1] + ' <small>' + n + '</small>' + (wait ? ' <b class="eb-wait">' + wait + ' бараа ирээгүй</b>' : '') + '</button>';
+  }).join('') + (window.ebRecPanel ? '<button class="' + (ebF.st === 'rec' ? 'on' : '') + '" title="Манай захиалгатай холбогдоогүй, эсвэл мөнгө нь буухиатай тооцоо нийлээгүй хүргэлт" onclick="ebF.st=\'rec\';ebF.open=\'\';ebRedraw()">Нийлээгүй' + (window.ebRecCount ? ' <small>' + window.ebRecCount() + '</small>' : '') + '</button>' : '') + '</div>';
+  if (ebF.st === 'rec') return tabs + window.ebRecPanel();
+  if (ebF.st === 'other') return tabs + ebOtherTable(oth);
+  var tool = '<div class="eb-tool"><input type="search" id="ebQ" placeholder="Код, утас, нэр, хаяг, бараа, огноогоор хайх…" value="' + esc(ebF.q) + '" oninput="ebF.q=this.value;ebRedraw(1)">' +
+    '<small class="muted">' + L.length + ' хүргэлт · авах ' + fmt(sum('price')) + ' · авсан ' + fmt(sum('got')) + (at ? ' · ' + esc(at) + '-д шинэчилсэн' : '') + '</small>' + ebPaySum(L) + '</div>';
+  if (!L.length) return tabs + tool + '<p class="muted" style="margin:14px 0">' + (list.length ? 'Илэрц алга.' : 'Сүүлийн 31 хоногт буухиад хүргэлт алга.') + '</p>';
+  var rows = L.map(function (x) {
+    if (x._oth) return ebOthTr(x);
+    var k = x.code || x.ext, open = ebF.open === k, own = ebOwnPh(x.phone);
+    var tr = '<tr class="eb-r' + (open ? ' on' : '') + (own ? ' eb-own' : '') + '"' + (own ? EB_OWN_ROW : '') + ' onclick="ebF.open=ebF.open===\'' + esc(k) + '\'?\'\':\'' + esc(k) + '\';ebRedraw()">' +
+      '<td><b class="mono2">' + esc(x.code || '—') + '</b><br><small class="muted">' + esc(x.created || '') + '</small></td>' +
+      '<td><b>' + esc(x.phone) + '</b>' + (own ? ebOwnTag() : x.cust && x.cust !== x.phone ? '<br><small class="muted">' + esc(x.cust) + '</small>' : '') + (x._note ? '<br><small style="color:#B45309">📝 ' + esc(x._note) + '</small>' : '') + '</td>' +
+      '<td class="eb-addr">' + esc(x.addr) + '</td><td>' + esc(x.item) + (x.qty ? ' <small class="muted">· ' + x.qty + 'ш</small>' : '') + '</td>' +
+      '<td class="n">' + (x.price ? fmt(x.price) : '<small class="muted">0</small>') + '</td><td class="n">' + (x.got ? fmt(x.got) : '') + (x._pw ? (x.got ? '<br>' : '') + '<small class="st ' + EB_PAY[x._pw][0] + '" style="white-space:nowrap">' + EB_PAY[x._pw][1] + '</small>' : '') + '</td>' +
+      '<td><span class="st ' + (EB_CLS[x.st] || 'y') + '" title="Буухиа: ' + esc(x.name || '') + '">' + esc(EB_UNI[x.st] || x.name || '—') + '</span>' + (x.at && x.at !== x.created ? '<br><small class="muted">' + esc(x.at) + '</small>' : '') + ebBack(x) + '</td>' +
+      '<td>' + esc(x.driver) + (x.dphone ? '<br><small class="muted">' + esc(x.dphone) + '</small>' : '') + '</td><td>' + (x.ok === 'Тийм' ? 'Тийм' : x.ok ? '<small class="muted">' + esc(x.ok) + '</small>' : '') + '</td></tr>';
+    if (open) tr += '<tr class="eb-d"><td colspan="9"><div class="eb-kv">' + (x.raw || []).map(function (p) {
+      return '<div><small>' + esc(EB_LBL[p[0]] || p[0]) + '</small><span>' + esc(p[0] === 'status' ? x.name : p[1]) + '</span></div>';
+    }).join('') + (x.id ? '<div><small>Манай систем</small><span>' + esc(x.our || '') + '</span></div>' : '<div><small>Манай систем</small><span class="muted">захиалгатай холбогдоогүй</span></div>') + '</div></td></tr>';
+    return tr;
+  }).join('');
+  return tabs + tool + '<div class="eb-wrap"><table class="tbl eb-t"><tr><th>Код · огноо</th><th>Хүлээн авагч</th><th>Хаяг</th><th>Бараа</th><th class="n">Авах</th><th class="n">Авсан</th><th>Төлөв</th><th>Жолооч</th><th>Баталгаажсан</th></tr>' + rows + '</table></div>';
+}
+
+// ═══════════ ХАЯГ: хот/аймаг, дүүрэг/сум, хороо (Буухиа руу явах эцсийн хаяг) ═══════════
+// Хороо — зөвхөн дугаар («15»), харуулахдаа нэг удаа «-р хороо». «10р хороолол» нь хороо биш.
+// Хот/аймаг хоосон бол хаягаас аймаг/сумыг хайна; олдохгүй бол Улаанбаатар гэж АВТОМАТААР тавихгүй (илгээхийг хориглоно).
+var UB_DISTRICTS = ['Баянзүрх', 'Баянгол', 'Сүхбаатар', 'Чингэлтэй', 'Хан-Уул', 'Сонгинохайрхан', 'Налайх', 'Багануур', 'Багахангай'];
+// аймаг: [төв, ...сумд] — олон аймагт давхардах сумын нэрийг (Жаргалант, Эрдэнэ, Баянгол г.м) оруулаагүй
+var AIMAGS = {
+  'Архангай': ['Цэцэрлэг', 'Батцэнгэл', 'Тариат', 'Хашаат', 'Өгийнуур', 'Хотонт', 'Эрдэнэбулган'],
+  'Баян-Өлгий': ['Өлгий', 'Цэнгэл', 'Сагсай', 'Толбо', 'Улаанхус', 'Буянт'],
+  'Баянхонгор': ['Баянхонгор', 'Бууцагаан', 'Галуут', 'Эрдэнэцогт', 'Баянлиг'],
+  'Булган': ['Булган', 'Хутаг-Өндөр', 'Тэшиг', 'Рашаант'],
+  'Говь-Алтай': ['Алтай', 'Есөнбулаг', 'Тайшир', 'Халиун', 'Бигэр'],
+  'Говьсүмбэр': ['Чойр', 'Сүмбэр', 'Шивээговь'],
+  'Дархан-Уул': ['Дархан', 'Шарын гол', 'Хонгор'],
+  'Дорноговь': ['Сайншанд', 'Замын-Үүд', 'Хатанбулаг', 'Даланжаргалан'],
+  'Дорнод': ['Чойбалсан', 'Баяндун', 'Матад', 'Халхгол'],
+  'Дундговь': ['Мандалговь', 'Сайнцагаан', 'Гурвансайхан', 'Дэлгэрцогт', 'Луус'],
+  'Завхан': ['Улиастай', 'Тэлмэн', 'Их-Уул', 'Отгон'],
+  'Орхон': ['Эрдэнэт', 'Баян-Өндөр'],
+  'Өвөрхангай': ['Арвайхээр', 'Хархорин', 'Хужирт', 'Бат-Өлзий', 'Уянга'],
+  'Өмнөговь': ['Даланзадгад', 'Ханбогд', 'Цогтцэций', 'Гурвантэс', 'Ханхонгор', 'Баяндалай'],
+  'Сүхбаатар': ['Баруун-Урт', 'Эрдэнэцагаан', 'Онгон', 'Мөнххаан'],
+  'Сэлэнгэ': ['Мандал', 'Зүүнхараа', 'Ерөө', 'Шаамар', 'Алтанбулаг'],
+  'Төв': ['Зуунмод', 'Баянчандмань', 'Борнуур', 'Батсүмбэр', 'Сэргэлэн', 'Эрдэнэсант', 'Лүн'],
+  'Увс': ['Улаангом', 'Тэс', 'Наранбулаг', 'Малчин'],
+  'Ховд': ['Ховд', 'Мөст', 'Мянгад'],
+  'Хөвсгөл': ['Мөрөн', 'Хатгал', 'Ханх', 'Тариалан', 'Цагаан-Үүр'],
+  'Хэнтий': ['Чингис', 'Өндөрхаан', 'Бэрх', 'Баян-Адарга', 'Дадал'],
+};
+var CITIES = ['Улаанбаатар'].concat(Object.keys(AIMAGS));
+function addrWord(t, w) { return new RegExp('(^|[^а-яёөүa-z])' + w.replace(/[-\s]/g, '[-\\s]?') + '([^а-яёөүa-z]|$)', 'i').test(String(t || '')); }
+// Хаягаас аймаг / сум: { city, sum } (сум олдвол аймаг нь). «Сүхбаатар» ганцаараа бол УБ-ын дүүрэг байж болох тул «аймаг» үгтэй үед л
+function provinceOf(t) {
+  t = String(t || '');
+  for (var a in AIMAGS) { var s = AIMAGS[a].filter(function (x) { return addrWord(t, x); })[0]; if (s && !(a === 'Сүхбаатар' && s === 'Сүхбаатар')) return { city: a, sum: s }; }
+  for (var b in AIMAGS) if (b === 'Сүхбаатар' ? /сүхбаатар\s*аймаг/i.test(t) : addrWord(t, b)) return { city: b, sum: '' };
+  if (/[a-z]/i.test(t)) {   // латинаар бичсэн хаяг: «Umnugovi», «Omnogobi aimag», «Dalanzadgad»
+    var T = ' ' + addrSkel(t) + ' ', hit = function (w) { return T.indexOf(' ' + addrSkel(w) + ' ') >= 0; };
+    for (var c in AIMAGS) { var s2 = AIMAGS[c].filter(hit)[0]; if (s2 && !(c === 'Сүхбаатар' && s2 === 'Сүхбаатар')) return { city: c, sum: s2 }; }
+    for (var d in AIMAGS) if (d === 'Сүхбаатар' ? / suhvaatar a/.test(T) : hit(d)) return { city: d, sum: '' };
+  }
+  return { city: '', sum: '' };
+}
+// Кирилл/латин хаягийг нэг хэлбэрт: «Өмнөговь» ≈ «Umnugovi» ≈ «Omnogobi» → «umnuguvi»
+function addrSkel(t) {
+  var M = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: 'i', э: 'e', ю: 'yu', я: 'ya' };
+  return String(t || '').toLowerCase().replace(/[а-яёөү]/g, function (ch) { return M[ch] != null ? M[ch] : ch; })
+    .replace(/kh/g, 'h').replace(/w/g, 'v').replace(/b/g, 'v').replace(/[ou]/g, 'u').replace(/(ii|iy|y)(?=[^aeiu]|$)/g, 'i').replace(/i+$/g, 'i').replace(/[^a-z]+/g, ' ').replace(/i\b/g, 'i').trim();
+}
+// Шинэ захиалгын хаяг бичихэд: эхлээд аймаг/сумын нэр (олдвол хот = тэр аймаг), олдохгүй бол л УБ-ын дүүрэг
+function addrGuess(t) {
+  var p = provinceOf(t); if (p.city) return { city: p.city, district: p.sum, khoroo: '' };
+  var d = typeof guessDistrict === 'function' ? guessDistrict(t) : '';
+  return { city: d ? 'Улаанбаатар' : '', district: d, khoroo: khorooOf(t) };
+}
+function khorooNum(k) {   // «15», «15-р хороо», «15 р хороо» → «15»; «10р хороолол» → ''
+  k = String(k || ''); if (/хороолол|horoolol/i.test(k)) return '';
+  var m = k.match(/(\d{1,2})/); return m ? String(Number(m[1])) : '';
+}
+function khorooOf(t) { var m = String(t || '').match(/(\d{1,2})\s*-?\s*(р|r|дүгээр|дугаар)?\s*(хороо|horoo)(?!лол|lol)/i); return m ? String(Number(m[1])) : ''; }
+function khorooTxt(k) { k = khorooNum(k); return k ? k + '-р хороо' : ''; }
+function addrClean(t) { return String(t || '').replace(/\s*дүүрэг хоосон\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim(); }
+// Буухиа руу явах эцсийн хаяг: { city, district, khoroo, address, ok, why, auto }
+function addrFinal(o) {
+  var addr = addrClean(o.address), city = String(o.city || '').trim(), dist = String(o.district || '').trim(), kh = khorooNum(o.khoroo) || khorooOf(addr), auto = {};
+  if (!city && UB_DISTRICTS.indexOf(dist) < 0) { var p0 = provinceOf(addr + ' ' + dist); if (p0.city) { city = p0.city; auto.city = 1; if (!dist && p0.sum) { dist = p0.sum; auto.district = 1; } } }   // эхлээд аймаг/сум
+  if (!dist && (!city || city === 'Улаанбаатар') && typeof guessDistrict === 'function') { var g = guessDistrict(addr); if (g) { dist = g; auto.district = 1; } }
+  if (!city && UB_DISTRICTS.indexOf(dist) >= 0) { city = 'Улаанбаатар'; auto.city = 1; }
+  if (!city || (city !== 'Улаанбаатар' && !dist)) { var p = provinceOf(addr + ' ' + dist + ' ' + city); if (!city && p.city) { city = p.city; auto.city = 1; } if (!dist && p.sum && p.city === city) { dist = p.sum; auto.district = 1; } }
+  var why = !city ? 'Хот/аймаг сонгоно уу' : '';   // дүүрэг/сум заавал биш — буухиа хоосон дүүрэгтэй ч хүлээж авдаг (2026-11-02)
+  return { city: city, district: dist, khoroo: city === 'Улаанбаатар' ? kh : '', address: addr, ok: !why, why: why, auto: auto };
+}
+function addrText(f) { return [f.city, f.district, khorooTxt(f.khoroo), f.address].filter(Boolean).join(', '); }
+function citySelect(id, v, extra) {
+  return '<select id="' + id + '"' + (extra || '') + '><option value="">Хот / аймаг сонгох</option>' + CITIES.map(function (c) { return '<option' + (c === v ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>';
+}
+// Дүүрэг / сумын санал (datalist) — нэг удаа
+function distListEnsure() {
+  if (document.getElementById('distList')) return;
+  var d = document.createElement('datalist'); d.id = 'distList';
+  d.innerHTML = UB_DISTRICTS.concat([].concat.apply([], Object.keys(AIMAGS).map(function (a) { return AIMAGS[a]; }))).map(function (x) { return '<option value="' + x + '">'; }).join('');
+  document.body.appendChild(d);
+}
+
+// Жижиг товчны доор гарах цэс: items = [[нэр, js]] — дэлгэцийн баруун ирмэгээс хэтрэхгүй, гадуур дарах / Esc хаана
+function ddMenu(btn, items) {
+  var old = document.getElementById('ddMenu'); if (old) { old.remove(); if (old._btn === btn) return; }
+  var m = document.createElement('div'); m.id = 'ddMenu'; m.className = 'dd-menu'; m.setAttribute('role', 'menu'); m._btn = btn;
+  m.innerHTML = items.map(function (it) { return '<button role="menuitem" onclick="document.getElementById(\'ddMenu\').remove();' + esc(it[1]) + '">' + esc(it[0]) + '</button>'; }).join('');
+  document.body.appendChild(m);
+  var r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)), top = r.bottom + 4 + h > window.innerHeight ? r.top - h - 4 : r.bottom + 4;
+  m.style.left = left + 'px'; m.style.top = Math.max(8, top) + 'px';
+  var b = m.querySelector('button'); if (b) b.focus();
+}
+document.addEventListener('mousedown', function (e) { var m = document.getElementById('ddMenu'); if (m && !m.contains(e.target) && e.target !== m._btn) m.remove(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var m = document.getElementById('ddMenu'); if (m) { m.remove(); if (m._btn) m._btn.focus(); } } });
+window.addEventListener('scroll', function () { var m = document.getElementById('ddMenu'); if (m) m.remove(); }, true);
+
+// Нэгж: «ширхэг» → «ш» (бүх хуудсанд ижил); кг, литр г.м хэвээр
+function unitShort(u) { u = String(u || '').trim(); return !u || /^(ширхэг|ширх\.?|шир\.?|ш\.?|pcs)$/i.test(u) ? 'ш' : u; }
+// Буухиа руу илгээхэд: Үнийн дүнтэй (буухиа хэрэглэгчээс мөнгө авна) эсвэл Үнийн дүнгүй (мөнгийг өөрсдөө авна). Төлбөр орсон захиалгаас аль ч үед авахгүй.
+function ebAmtAsk(n, cod, list, cb) {
+  var w = document.createElement('div');
+  w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  w.innerHTML = '<div style="background:#fff;color:#111;border-radius:10px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow:auto"><h3 style="margin:0 0 8px">' + n + ' захиалгыг буухиа руу илгээх</h3>' +
+    '<p style="margin:0 0 6px;font-size:14px"><b>Үнийн дүнтэй</b> — буухиа хэрэглэгчээс ' + fmt(cod) + ' авна.</p><p style="margin:0 0 10px;font-size:14px"><b>Үнийн дүнгүй</b> — буухиа мөнгө авахгүй, хүргэгдмэгц захиалагчийн авлага үүснэ.</p>' +
+    (list ? '<p style="margin:0 0 10px;font-size:12.5px;color:#555;white-space:pre-line">' + esc(list) + '</p>' : '') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" data-a="x" style="padding:8px 12px">Болих</button><button type="button" data-a="0" style="padding:8px 12px">Үнийн дүнгүй</button><button type="button" data-a="1" style="padding:8px 12px;font-weight:600">Үнийн дүнтэй</button></div></div>';
+  w.addEventListener('click', function (e) { var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return; document.body.removeChild(w); if (a !== 'x') cb(a === '0'); });
+  document.body.appendChild(w);
+}

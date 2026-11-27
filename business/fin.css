@@ -1,0 +1,498 @@
+/* ═══════════ Санхүүгийн програм — удирдлагын загвар (style.css-ийн дараа, зөвхөн body.bz-admin) ═══════════
+   Өнгө зөвхөн утга илэрхийлнэ: орлого ногоон, зардал улаан, анхааруулга шар, бусад саарал / брэнд. */
+:root{
+  --bg:#F6F7F9;--surface:#FFFFFF;--surface-alt:#F9FAFB;--border:#E5E7EB;--border-strong:#D1D5DB;
+  --text:#111827;--text-2:#4B5563;--text-3:#9CA3AF;
+  --primary:#1F3A5F;--primary-hover:#162B47;--primary-soft:#E8EDF4;--sidebar:#1F3A5F;--row-l1:#1F3A5F;--row-l2:#D5DEEA;--row-tot:#E1E7F0;--sub-line:#A3B4CA;
+  --income:#15803D;--income-soft:#E8F5EC;--expense:#B91C1C;--expense-soft:#FDECEC;
+  --warning:#B45309;--warning-soft:#FEF3E2;--info:#1F3A5F;--info-soft:#E8EDF4;--neutral-soft:#F3F4F6;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body.bz-admin{
+    --bg:#0F141A;--surface:#161C24;--surface-alt:#1C232D;--border:#2A3340;--border-strong:#364152;
+    --text:#E5E7EB;--text-2:#A3ADBB;--text-3:#6B7685;
+    --primary:#8FB0D9;--on-primary:#0F141A;--primary-hover:#A9C4E6;--primary-soft:#1B2838;--sidebar:#24436C;--row-l1:#24436C;--row-l2:#263648;--row-tot:#212E3F;--sub-line:#5F7C9F;
+    --income:#4ADE80;--income-soft:#13261B;--expense:#F87171;--expense-soft:#2A1616;
+    --warning:#FBBF24;--warning-soft:#2A2112;--info:#A9C4E6;--info-soft:#1B2838;--neutral-soft:#1C232D;
+  }
+}
+:root[data-theme="dark"] body.bz-admin{
+  --bg:#0F141A;--surface:#161C24;--surface-alt:#1C232D;--border:#2A3340;--border-strong:#364152;
+  --text:#E5E7EB;--text-2:#A3ADBB;--text-3:#6B7685;
+  --primary:#8FB0D9;--on-primary:#0F141A;--primary-hover:#A9C4E6;--primary-soft:#1B2838;--sidebar:#24436C;--row-l1:#24436C;--row-l2:#263648;--row-tot:#212E3F;--sub-line:#5F7C9F;
+  --income:#4ADE80;--income-soft:#13261B;--expense:#F87171;--expense-soft:#2A1616;
+  --warning:#FBBF24;--warning-soft:#2A2112;--info:#A9C4E6;--info-soft:#1B2838;--neutral-soft:#1C232D;
+}
+/* хуучин хувьсагчдыг шинэ утгад холбоно */
+body.bz-admin{--b-blue:var(--primary);--b-blue-d:var(--primary-hover);--b-bg:var(--bg);--b-line:var(--border);--b-ink:var(--text);--b-mut:var(--text-2);
+  --accent:var(--primary);--ink:var(--text);--muted:var(--text-2);--line:var(--border);--green:var(--income);--red:var(--expense);
+  background:var(--bg);color:var(--text);font-family:"Inter","Noto Sans",system-ui,sans-serif;font-size:14px}
+.bz-admin b,.bz-admin strong,.bz-admin th,.bz-admin h1,.bz-admin h2,.bz-admin h3{font-weight:600}
+.bz-admin .muted{color:var(--text-2)}
+.bz-admin .hint,.bz-admin .rep-help{display:none}
+
+/* ── Байршил: нэг цэс (icon rail-гүй) ── */
+.bz-admin .rail{display:none!important}
+.bz-admin .bz,.bz-admin .bz.has-sub{grid-template-columns:248px 1fr}
+.bz-admin .subnav{display:block;background:var(--surface);border-right:1px solid var(--border);padding:0 0 24px}
+.fn-brand{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--border);cursor:pointer;position:sticky;top:0;background:var(--surface);z-index:1}
+.fn-brand b{font-size:14px;letter-spacing:.04em;color:var(--text)}
+.fn-logo{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--sidebar);color:#fff;font-weight:600;font-size:14px}
+.fn-g{padding:6px 8px 2px}
+.fn-g ul{list-style:none;margin:0;padding:0 0 4px}
+.fn-g.closed ul{display:none}
+.fn-h,.fn-top{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--text);padding:8px 8px;border-radius:6px;cursor:pointer;text-align:left}
+.fn-h:hover,.fn-top:hover{background:var(--surface-alt)}
+.fn-h .fn-car{margin-left:auto;color:var(--text-3);transition:transform .15s}
+.fn-g.closed .fn-car{transform:rotate(-90deg)}
+.fn-i{display:grid;place-items:center;width:20px;color:var(--text-2)}
+.fn-i svg{width:18px;height:18px}
+.fn-top.on{background:var(--primary-soft);color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.fn-top.on .fn-i{color:var(--primary)}
+.fn-g li button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;font-size:13px;color:var(--text-2);padding:6px 8px 6px 38px;border-radius:6px;cursor:pointer;text-align:left}
+.fn-g li button:hover{background:var(--surface-alt);color:var(--text)}
+.fn-g li button.on{background:var(--primary-soft);color:var(--primary);font-weight:500;box-shadow:inset 3px 0 0 var(--primary)}
+.fn-g li.fn-sub{font-size:11.5px;color:var(--text-3);padding:8px 8px 2px 38px}
+.fn-badge{margin-left:auto;font-style:normal;background:var(--expense);color:#fff;font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;min-width:18px;text-align:center}
+
+/* ── Дээд мөр ── */
+.bz-admin .bz-head{height:52px;gap:10px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:none!important}
+.bz-admin .bz-crumb{flex:none;overflow:visible}
+.fn-co{height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:500;padding:0 30px 0 10px;max-width:240px}
+.fn-per{display:flex;align-items:center;gap:6px}
+.fn-per select,.fn-per input{height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;padding:0 8px}
+.fn-per input{width:136px}
+.bz-admin .gs{margin-left:auto;flex:0 1 300px}
+.bz-admin .gs input{height:34px;border-radius:8px;background:var(--surface-alt);border-color:var(--border);color:var(--text)}
+.bz-admin .gs-res{background:var(--surface);border-color:var(--border)}
+.bz-admin .gs-i{color:var(--text)}
+.bz-admin .gs-i.on,.bz-admin .gs-i:hover{background:var(--primary-soft)}
+.fn-bellw{position:relative}
+.fn-bell,.fn-ib{position:relative;display:grid;place-items:center;width:34px;height:34px;border:0;background:none;border-radius:8px;color:var(--text-2);cursor:pointer}
+.fn-bell:hover,.fn-ib:hover{background:var(--surface-alt);color:var(--text)}
+.fn-bell svg{width:20px;height:20px}
+.fn-bell .fn-badge{position:absolute;top:2px;right:0;margin:0;padding:0 5px;font-size:10px}
+.fn-pop{position:absolute;right:0;top:40px;width:340px;max-width:92vw;max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.12);z-index:60;padding:6px}
+.fn-al{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;font:inherit;font-size:13px;color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer}
+.fn-al:hover{background:var(--surface-alt)}
+.fn-al span{flex:1}
+.fn-al b{font-weight:500;color:var(--primary);white-space:nowrap;font-size:12px}
+.fn-al.bad span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--expense);margin-right:8px;vertical-align:middle}
+.bz-admin .bz-user{margin-left:4px;gap:2px;font-weight:500}
+.bz-admin .bz-user #ownerName{margin:0 6px;color:var(--text-2);font-size:13px}
+.bz-admin .bz-content{background:var(--bg)}
+
+/* ── Хуудасны дээд хэсэг ── */
+.bz-admin .pg-head{align-items:flex-start;margin-bottom:14px}
+.bz-admin .pg-head h1{font-size:20px;font-weight:600;color:var(--text);margin:0}
+.pg-desc{margin:4px 0 0;font-size:13px;color:var(--text-2);max-width:720px}
+.fn-tabs{margin:-4px 0 12px}
+
+/* ── Карт, KPI ── */
+.bz-admin .card,.bz-admin .co-card,.bz-admin .st-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:none}
+.bz-admin .card h2{font-size:16px;font-weight:600;color:var(--text);margin:0 0 10px}
+.bz-admin .kpis{border:0;background:none;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.bz-admin .kpis .biz{background:var(--surface);border:1px solid var(--border)!important;border-radius:12px;padding:14px 16px}
+.bz-admin .kpis .biz .muted:first-child{font-size:12px;text-transform:none;letter-spacing:0}
+.bz-admin .kpis .biz .rev{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.fn-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.fn-kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.fn-kpi small{display:block;font-size:12px;color:var(--text-2);margin-bottom:6px}
+.fn-kpi b{display:block;white-space:nowrap;font-size:clamp(18px,2.2vw,28px);font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.fn-kpi b.pos{color:var(--income)}.fn-kpi b.neg{color:var(--expense)}
+.fn-todo{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;margin-bottom:6px;font-size:14px}
+.fn-todo span:nth-child(2){flex:1}
+.fn-todo.warn{background:var(--warning-soft)}
+.fn-todo.bad{background:var(--expense-soft)}
+.fn-todo.ok{color:var(--text-2)}
+.fn-ck{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:600;flex:none;background:var(--warning);color:#fff}
+.fn-todo.bad .fn-ck{background:var(--expense)}
+.fn-todo.ok .fn-ck{background:var(--income-soft);color:var(--income)}
+.fn-chart{width:100%;height:170px;display:block}
+.fn-chart text{font-size:10px;fill:var(--text-3)}
+.fn-leg{display:flex;gap:14px;font-size:12px;color:var(--text-2);margin:-4px 0 8px}
+.fn-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.fn-ell{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nw{white-space:nowrap}
+
+/* ── Хүснэгт ── */
+.bz-admin table{font-size:13px}
+.bz-admin th{background:var(--surface-alt);color:var(--text-2);font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--border);height:36px;padding:0 10px}
+.bz-admin td{height:44px;padding:4px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+.bz-admin tr:hover td{background:var(--surface-alt)}
+.bz-admin th.n,.bz-admin td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bz-admin td.neg,.bz-admin .neg{color:var(--expense)}
+.bz-admin tr.tot td,.bz-admin tr.b td{font-weight:600;border-top:1px solid var(--border-strong)}
+
+/* ── Товч, оролт ── */
+.bz-admin .b-btn,.bz-admin .btn{height:36px;border-radius:8px;font:inherit;font-size:14px;font-weight:500;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.bz-admin .b-btn:hover{background:var(--surface-alt)}
+.bz-admin .b-btn.primary,.bz-admin .btn{background:var(--primary);border-color:var(--primary);color:var(--on-primary,#fff)}
+.bz-admin .b-btn.primary:hover,.bz-admin .btn:hover{background:var(--primary-hover)}
+.bz-admin .btn.ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+.bz-admin .b-btn.danger,.bz-admin .btn.danger{background:var(--expense);border-color:var(--expense);color:#fff}
+.bz-admin .mini{border-radius:6px;border-color:var(--border);color:var(--text);background:var(--surface)}
+.bz-admin input,.bz-admin select,.bz-admin textarea{border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.bz-admin input:not([type=checkbox]):not([type=radio]),.bz-admin select{min-height:36px}
+.bz-admin input:focus,.bz-admin select:focus,.bz-admin textarea:focus{outline:none;border-color:var(--primary)}
+.bz-admin .filter{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.bz-admin .tabs button{height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:13px;font-weight:500}
+.bz-admin .tabs button.on{background:var(--primary-soft);border-color:var(--primary-soft);color:var(--primary)}
+
+/* ── Шошго, төлөв ── */
+.bz-admin .tag,.bz-admin .st{background:var(--neutral-soft);color:var(--text-2);border-radius:6px;font-size:12px;font-weight:500;padding:2px 8px}
+.bz-admin .tag.g,.bz-admin .st.g{background:var(--income-soft);color:var(--income)}
+.bz-admin .tag.r,.bz-admin .st.r{background:var(--expense-soft);color:var(--expense)}
+.bz-admin .tag.y,.bz-admin .st.y{background:var(--warning-soft);color:var(--warning)}
+.bz-admin .tag.b,.bz-admin .st.b{background:var(--info-soft);color:var(--info)}
+.bz-admin .alert{background:var(--warning-soft);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:8px;color:var(--text)}
+.bz-admin .alert.bad{background:var(--expense-soft);border-left-color:var(--expense)}
+.bz-admin .sheet .panel{background:var(--surface);color:var(--text)}
+
+/* ── Утас ── */
+@media(max-width:760px){
+  .bz-admin .bz,.bz-admin .bz.has-sub{grid-template-columns:1fr}
+  .bz-admin .subnav{position:fixed;left:0;top:0;bottom:0;width:280px;z-index:30;transform:translateX(-100%);transition:transform .2s}
+  .bz-admin .nav-open .subnav{transform:none}
+  .bz-admin .bz-menu{display:inline-block}
+  .bz-admin .bz-content{padding:14px 12px 40px}
+  .bz-admin .bz-head{flex-wrap:wrap;height:auto;min-height:52px;padding:8px 12px;row-gap:8px}
+  .fn-per{order:9;width:100%}.fn-per input{flex:1;width:auto;min-width:0}.fn-per select{flex:none;width:auto;max-width:60%}
+  .bz-admin .gs{order:8;flex:1 1 100%}
+  .bz-admin .bz-head .bz-user{display:flex;margin-left:auto}.bz-admin .bz-user #ownerName,.bz-admin .bz-user small{display:none}
+  .fn-co{max-width:150px}
+  .fn-kpis{grid-template-columns:1fr 1fr}
+  .fn-kpi b{font-size:22px}
+}
+.fn-num{display:block;font-size:12px;color:var(--text-2);margin:2px 0 0;font-variant-numeric:tabular-nums;min-height:0}
+/* Гар утсанд: тайлангийн хүснэгт → карт жагсаалт (мөр бүр карт, багана бүр «нэр: утга») */
+@media(max-width:760px){
+  .bz-admin .card.rep .rep-t,.bz-admin .card.rep .rep-t tbody{display:block}
+  .bz-admin .card.rep .rep-t tr:first-child:has(th){display:none}
+  .bz-admin .card.rep .rep-t tr{display:block;border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:8px;background:var(--surface)}
+  .bz-admin .card.rep .rep-t td{display:flex;justify-content:space-between;gap:12px;height:auto;min-height:0;padding:4px 0;border:0;text-align:right}
+  .bz-admin .card.rep .rep-t td::before{content:attr(data-l);color:var(--text-2);font-size:12px;text-align:left;flex:none;max-width:45%}
+  .bz-admin .card.rep .rep-t td:empty,.bz-admin .card.rep .rep-t td[data-l=""]::before{display:none}
+  .bz-admin .card.rep .rep-t tr.tot{background:var(--surface-alt)}
+  .bz-admin .card.rep .scroll{overflow:visible;max-height:none}
+}
+.fn-pre{margin:0;padding:10px;background:var(--surface-alt);border-radius:8px;font-size:12px;white-space:pre-wrap;max-height:300px;overflow:auto}
+/* Цэс v2: бүлгийн багана + сонгосон бүлгийн хуудсуудын самбар */
+.bz-admin .bz,.bz-admin .bz.has-sub{grid-template-columns:304px 1fr}
+.bz-admin .subnav{display:flex;flex-direction:column;padding:0}
+.fn-2{display:flex;flex:1;min-height:0}
+.fn-col{width:84px;flex:none;background:var(--sidebar);display:flex;flex-direction:column;gap:2px;padding:8px 6px;overflow-y:auto}
+.fn-gb{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#AFC0D4;font:inherit;font-size:11.5px;font-weight:500;padding:9px 2px;border-radius:8px;cursor:pointer;text-align:center;line-height:1.2}
+.fn-gb .fn-i{color:inherit;width:auto}.fn-gb .fn-i svg{width:20px;height:20px}
+.fn-gb:hover{background:rgba(255,255,255,.08);color:#fff}
+.fn-gb.on{color:#fff}
+.fn-gb.sel{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 3px 0 0 #8FB8E0}
+.fn-gb .fn-badge{position:absolute;top:4px;right:8px;margin:0;padding:0 5px;font-size:10px}
+.fn-panel{flex:1;min-width:0;overflow-y:auto;padding:6px 8px 24px;background:var(--surface);border-right:1px solid var(--border)}
+.fn-ph{font-size:16px;font-weight:600;color:var(--text);padding:10px 8px 8px}
+.fn-panel ul{list-style:none;margin:0;padding:0}
+.fn-panel li button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;font-size:13.5px;color:var(--text-2);padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left}
+.fn-panel li button:hover{background:var(--surface-alt);color:var(--text)}
+.fn-panel li button.on{background:var(--primary-soft);color:var(--primary);font-weight:500;box-shadow:inset 3px 0 0 var(--primary)}
+.fn-panel li.fn-sub{font-size:11.5px;color:var(--text-3);padding:12px 10px 4px;text-transform:none}
+.bz-admin .subnav{border-right:0}
+.fn-brand{background:var(--sidebar);border-bottom:1px solid rgba(255,255,255,.08)}
+.fn-brand b{color:#fff}
+.fn-logo{background:rgba(255,255,255,.12)}
+@media(max-width:760px){.bz-admin .bz,.bz-admin .bz.has-sub{grid-template-columns:1fr}.bz-admin .subnav{width:304px}}
+/* Хуудас доторх шүүлтүүр: «Төлөв: [Төлөөгүй (5)] [Шалгах (2)] …» + хайлт нэг мөрөнд */
+.fn-flt{display:inline-flex;align-items:center;gap:8px;margin:0 12px 12px 0;vertical-align:middle;flex-wrap:wrap}
+.fn-fl{font-size:12px;color:var(--text-2);font-weight:500}
+.fn-seg{display:inline-flex;background:var(--neutral-soft);border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.fn-seg button{height:30px;border:0;background:none;border-radius:6px;padding:0 12px;font:inherit;font-size:13px;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.fn-seg button:hover{color:var(--text)}
+.fn-seg button.on{background:var(--surface);color:var(--text);font-weight:500;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.fn-n{color:var(--text-3);font-weight:400}
+.fn-seg button.on .fn-n{color:var(--text-2)}
+.fn-q input{width:300px;max-width:100%;height:36px}
+.fn-q small{font-size:12px}
+.fn-fr{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.fn-fr .fn-flt{margin-bottom:8px}
+.bz-admin .bar-row .fn-flt{margin-bottom:0}
+@media(max-width:760px){.fn-q,.fn-q input{width:100%}.fn-flt{display:flex}}
+.fn-subh{cursor:pointer;display:flex;justify-content:space-between;user-select:none}.fn-subh:hover{color:var(--text-2)}.fn-ck.fn-o{background:var(--neutral-soft);color:var(--text-3)}
+.bz-admin .rep-note.warn{background:var(--warning-soft);color:var(--warning)}
+/* Тайлангийн дэд бүлгийн гарчиг — бүтэн мөр товч */
+.fn-panel li button.fn-subh{justify-content:space-between;font-size:12px;font-weight:600;color:var(--text-2);padding:10px 10px 4px;margin-top:4px;text-transform:none;box-shadow:none;background:none}
+.fn-panel li button.fn-subh:hover{color:var(--text)}
+.fn-panel li button.fn-subh:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.fn-car2{font-size:11px;color:var(--text-2)}
+/* Ачаалах үеийн skeleton */
+.sk{display:flex;flex-direction:column;gap:12px}
+.sk i,.sk-row i{display:block;height:16px;border-radius:12px;background:linear-gradient(90deg,var(--neutral-soft) 25%,var(--surface-alt) 50%,var(--neutral-soft) 75%);background-size:200% 100%;animation:skm 1.2s infinite}
+.sk-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.sk-row i{height:80px}
+@keyframes skm{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Цуцалсан захиалга — саарал, зураастай */
+.rep-t tr.ord-canc td{color:var(--text-3,#9CA3AF)}
+.rep-t tr.ord-canc td:not(:last-child){text-decoration:line-through}
+.bz-admin .mini.dd-btn{width:32px;padding:3px 0;text-align:center;font-weight:600}
+.dd-menu{position:fixed;z-index:9000;min-width:120px;background:var(--surface,#fff);border:1px solid var(--border,#E3E5E9);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.12);padding:4px 0}
+.dd-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 12px;font:inherit;font-size:13px;color:var(--text,#111827);cursor:pointer}
+.dd-menu button:hover,.dd-menu button:focus{background:var(--neutral-soft,#F3F4F6);outline:none}
+.fn-panel li.fn-sg>ul{list-style:none;margin:0;padding:0}.fn-panel li.fn-sg>ul[hidden]{display:none!important}
+.fn-per select{flex:none;width:auto;min-width:10.5em;padding-right:26px}
+.bst-t td.nw,.bst-t td.n{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+.bst-t th{white-space:normal;vertical-align:bottom}.bst-t .bst-sub{width:auto;min-width:420px}.bst-t .bst-sub td,.bst-t .bst-sub th{padding:4px 10px}
+
+/* Тайлангийн гарчиг хуудасны гарчигтай давхардахгүй — зөвхөн хэвлэхэд */
+.rep-tt{display:none}
+@media print{.rep-tt{display:inline}.rep-cap span{display:inline}}
+.mr-s{font-size:14px;line-height:1.7;margin:0}
+.mr-more{margin-top:8px}
+.st-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.st-pick select{min-width:240px}
+/* Хүснэгтийн түвшин: бүлэг — цул тод, дэд гарчиг — дунд өнгө bold, задарсан мөр — цагаан бүдэг, нийт — саарал */
+.bz-admin #view tr.dcat td{background:var(--row-l1);color:#fff;font-weight:700;border-top:0}
+.bz-admin #view tr.dcat a.dl,.bz-admin #view tr.dcat .muted{color:#fff}
+.bz-admin #view table.rep-t tr.b td,.bz-admin #view .fd-t tr.fd-g td{background:var(--row-l2);color:var(--text);font-weight:700}
+.bz-admin #view tr.ddoc td{background:var(--surface);color:var(--text-2);font-weight:600;font-size:12.5px}
+.bz-admin #view tr.ddoc td:first-child{padding-left:28px}
+.bz-admin #view tr.ddoc a.dl{color:var(--text-2)}
+.bz-admin #view table.rep-t tr.tot td,.bz-admin #view .fd-t tr.tot td{background:var(--row-tot);color:var(--text);font-weight:700;border-top:2px solid var(--text-2)}
+/* Нэг өнгө: үндсэн — тод хөх (--primary), дэд сэдэв — бүдэг хөх (--primary-soft, --row-l2). Өнгө солих бол дээрх :root-оос */
+body.bz-admin{--b-blue:var(--primary);--b-blue-d:var(--primary-hover);--accent:var(--primary)}
+.bz-admin .seg button.on,.bz-admin #view .seg button.on{background:var(--primary)!important;border-color:var(--primary)!important;color:var(--on-primary,#fff)!important}
+.bz-admin .fn-seg button.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary,#fff)}
+.bz-admin .pg-head h1,.bz-admin .sub-title,.bz-admin .sec-title,.bz-admin .card h2,.bz-admin .rep-cap b,.bz-admin .kpis .biz .rev{color:var(--primary)}
+.bz-admin .card h2{border-left-color:var(--sub-line)}
+.bz-admin .tabs button.on{background:var(--row-l2);border-color:var(--sub-line);color:var(--primary)}
+.bz-admin .tag.b,.bz-admin .ev.tax{background:var(--primary-soft);color:var(--info)}
+.bz-admin #view tr.bk-boost td{background:var(--primary-soft)}
+.bz-admin #view tr.bk-boost td:first-child{box-shadow:inset 3px 0 0 var(--sub-line)}
+.fn-brand{background:var(--sidebar);border-bottom-color:rgba(255,255,255,.16)}
+.fn-gb{color:#E4EDFD}
+.fn-gb.sel{box-shadow:inset 3px 0 0 var(--sub-line)}
+.fn-panel{background:var(--primary-soft)}
+.fn-panel li button:hover{background:var(--row-l2)}
+.fn-panel li button.on,.fn-panel li button.on:hover{background:var(--row-l2);color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+
+/* Сарын тайлан: дэлгэцэнд карт, хэвлэхэд цаасан тайлан (A4 хэвтээ) */
+.mr-h{text-align:center;font-size:17px;margin:2px 0 14px}
+.mr-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px;align-items:start;margin-bottom:16px}
+.mr-g.one{grid-template-columns:minmax(0,1fr)}
+.mr-b h3{font-size:13.5px;margin:0 0 6px}
+.bz-admin #view table.mr-t td,.bz-admin #view table.mr-t th{padding:5px 8px;height:auto;overflow-wrap:normal;word-break:normal}
+.bz-admin #view table.mr-t td.n{white-space:nowrap}
+.bz-admin #view table.mr-t tr.mr-hd td{background:var(--row-l2);font-weight:600}
+.bz-admin #view table.mr-t tr.mr-sub td{font-weight:600;background:var(--surface-alt)}
+.bz-admin #view table.mr-t tr.mr-tot td{font-weight:700;background:var(--row-tot)}
+.mr-note{font-size:12.5px;margin:-4px 0 10px}
+.mr-chk{font-size:12.5px;color:var(--text-2);margin:0 0 10px}.mr-chk.bad{color:var(--warning)}.mr-chk ul{margin:4px 0 0 18px}
+.mr-sign{display:flex;flex-direction:column;gap:14px;max-width:620px;margin:34px auto 6px;break-inside:avoid}
+.mr-sign div{display:flex;align-items:flex-end;gap:8px;font-size:13px}
+.mr-sign span{flex:none}.mr-sign i{flex:1;border-bottom:1px dotted currentColor}.mr-sign b{flex:none;min-width:110px;font-weight:500}
+@media print{
+  .no-print,.bz-admin .pg-head{display:none!important}
+  .card.mr{border:0;box-shadow:none;padding:0;background:#fff;color:#000}
+  .mr-pb{break-after:page}
+  .bz-admin .mr-h{font-size:14px;color:#000}.mr-b{break-inside:avoid}.mr-b h3{font-size:11px;margin-bottom:3px}
+  .mr-g{gap:12px;margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.mr-g.one{grid-template-columns:minmax(0,1fr)}
+  .bz-admin #view table.mr-t{font-size:9.5px;border-collapse:collapse;color:#000}
+  .bz-admin #view table.mr-t td,.bz-admin #view table.mr-t th{border:1px solid #555;padding:2px 5px;color:#000;background:#fff}
+  .bz-admin #view table.mr-t tr.mr-hd td,.bz-admin #view table.mr-t tr.mr-sub td,.bz-admin #view table.mr-t tr.mr-tot td{background:#E6E6E6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bz-admin #view table.mr-t th{background:#F0F0F0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ═══ Загвар 2 «Бараан цэстэй» (2026-11-12): Roboto, бараан цэс, ногоон хөх үндсэн өнгө ═══ */
+:root{
+  --primary:#0F766E;--primary-hover:#0B5E58;--primary-soft:#E6F4F2;--sidebar:#1E293B;--row-l1:#0F766E;--row-l2:#E6F4F2;--row-tot:#EEF2F6;--sub-line:#5EB3A9;
+  --bg:#F4F6F8;--surface-alt:#F8FAFC;--border:#E5E7EB;--text:#1F2933;--text-2:#475569;--text-3:#94A3B8;--info:#0F766E;--info-soft:#E6F4F2;
+  --nav-2:#273449;--nav-ink:#CBD5E1;--nav-ink-2:#94A3B8;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body.bz-admin{--primary:#5EEAD4;--on-primary:#0F141A;--primary-hover:#99F6E4;--primary-soft:#123331;--sidebar:#0B1220;--row-l1:#134E4A;--row-l2:#163B39;--row-tot:#1C2733;--sub-line:#2DD4BF;--info:#5EEAD4;--info-soft:#123331;--nav-2:#111A2B}
+}
+:root[data-theme="dark"] body.bz-admin{--primary:#5EEAD4;--on-primary:#0F141A;--primary-hover:#99F6E4;--primary-soft:#123331;--sidebar:#0B1220;--row-l1:#134E4A;--row-l2:#163B39;--row-tot:#1C2733;--sub-line:#2DD4BF;--info:#5EEAD4;--info-soft:#123331;--nav-2:#111A2B}
+body.bz-admin,.bz-admin button,.bz-admin input,.bz-admin select,.bz-admin textarea{font-family:"Roboto","Noto Sans",system-ui,sans-serif}
+.bz-admin b,.bz-admin strong,.bz-admin th,.bz-admin h1,.bz-admin h2,.bz-admin h3{font-weight:500}
+.fn-brand{background:var(--sidebar);border-bottom-color:rgba(255,255,255,.08)}
+.fn-brand b{color:#fff}.fn-logo{background:var(--primary);color:#fff}
+.fn-col{background:var(--sidebar)}
+.fn-gb{color:var(--nav-ink-2)}.fn-gb:hover{background:rgba(255,255,255,.06);color:#fff}.fn-gb.on{color:#fff}
+.fn-gb.sel{background:rgba(255,255,255,.10);color:#fff;box-shadow:inset 3px 0 0 var(--sub-line)}
+.fn-panel{background:var(--nav-2);border-right:0}
+.fn-panel li button{color:var(--nav-ink)}
+.fn-panel li button:hover{background:rgba(255,255,255,.06);color:#fff}
+.fn-panel li button.on,.fn-panel li button.on:hover{background:#0F766E;color:#fff;box-shadow:none}
+.fn-panel li.fn-sub,.fn-panel li button.fn-subh{color:var(--nav-ink-2)}.fn-panel li button.fn-subh:hover{color:#fff}
+.fn-panel h2,.fn-panel h3,.fn-panel b{color:#fff}
+.bz-admin #view table.rep-t th,.bz-admin #view .fd-t th{background:#F1F5F9;color:#475569;font-weight:500}
+.fn-ph{color:#fff;font-weight:500}
+.bz-admin .subnav{background:var(--nav-2);border-right:0;color:var(--nav-ink)}
+.bz-admin .subnav .fn-h,.bz-admin .subnav .fn-top{color:#fff}.bz-admin .subnav .fn-h:hover,.bz-admin .subnav .fn-top:hover{background:rgba(255,255,255,.06)}
+.bz-admin .subnav .fn-g li button{color:var(--nav-ink)}.bz-admin .subnav .fn-g li button:hover{background:rgba(255,255,255,.06);color:#fff}
+.bz-admin .subnav .fn-g li button.on,.bz-admin .subnav .fn-top.on{background:#0F766E;color:#fff;box-shadow:none}
+.bz-admin .subnav .fn-i{color:var(--nav-ink-2)}
+/* Хүснэгт (загвар 2): бүлгийн мөр цайвар, зүүн талд нарийн өнгөт зураас; мөрүүд нам, огноо нэг мөрөнд */
+.bz-admin #view tr.dcat td{background:#F1F5F9;color:var(--text);font-weight:500;border-top:1px solid var(--border);padding-top:9px;padding-bottom:9px}
+.bz-admin #view tr.dcat td:first-child{box-shadow:inset 3px 0 0 var(--primary)}
+.bz-admin #view tr.dcat td:nth-child(n+4){color:var(--text)}
+.bz-admin #view tr.dcat a.dl,.bz-admin #view tr.dcat .muted{color:var(--text-2)}
+.bz-admin #view tr.dcat td:nth-child(3){color:var(--text-2);font-weight:400}
+.bz-admin #view table.rep-t tr.b td,.bz-admin #view .fd-t tr.fd-g td{background:#F8FAFC;font-weight:500}
+.bz-admin #view tr.ddoc td{font-weight:400;font-size:13px;color:var(--text);padding-top:7px;padding-bottom:7px}
+.bz-admin #view tr.ddoc td:nth-child(3){color:var(--text-2)}
+.bz-admin #view table.rep-t td,.bz-admin #view table.rep-t th{white-space:normal}
+.bz-admin #view table.rep-t td:nth-child(2),.bz-admin #view table.rep-t th:nth-child(2),.bz-admin #view table.rep-t td.n,.bz-admin #view table.rep-t th.n{white-space:nowrap}
+.bz-admin #view table.rep-t tr.tot td{font-weight:500}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bz-admin #view tr.dcat td{background:#1C2733}}
+:root[data-theme="dark"] .bz-admin #view tr.dcat td{background:#1C2733}
+
+/* ═══ v10 «Том, цэвэрхэн» (2026-11-12): том үсэг, илүү зай, тайлбар хураагдсан, хүснэгт уншихад хялбар ═══ */
+body.bz-admin{font-size:15px;line-height:1.5}
+.bz-admin #view{padding:24px 28px 48px}
+.bz-admin .pg-head{margin-bottom:18px}
+.bz-admin .pg-head h1{font-size:24px;font-weight:500;color:var(--text);letter-spacing:0}
+.bz-admin .card{border:1px solid var(--border);border-radius:10px;box-shadow:none}
+.bz-admin .rep-cap{padding:14px 18px}.bz-admin .rep-cap b{font-size:16px;font-weight:500}.bz-admin .rep-cap span{font-size:13px}
+/* Товч үзүүлэлт */
+.bz-admin .dk2-row{gap:14px;margin:0 0 18px}
+.bz-admin .dk2{border:1px solid var(--border);border-radius:10px;padding:16px 18px;background:var(--surface)}
+.bz-admin .dk2 small{font-size:13px;color:var(--text-2)}
+.bz-admin .dk2 b{font-size:26px;font-weight:500;color:var(--text);margin-top:6px}
+.bz-admin .dk2:first-child{background:var(--primary);border-color:var(--primary)}
+.bz-admin .dk2:first-child small{color:#CCFBF1}.bz-admin .dk2:first-child b{color:#fff}
+/* Хүснэгт */
+.bz-admin #view table.rep-t,.bz-admin #view .fd-t{font-size:14.5px}
+.bz-admin #view table.rep-t th,.bz-admin #view .fd-t th{font-size:13px;padding:10px 12px;background:#F8FAFC;color:var(--text-2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1}
+.bz-admin #view table.rep-t td,.bz-admin #view .fd-t td{padding:10px 12px;border-bottom:1px solid #EEF2F6;vertical-align:middle}
+.bz-admin #view table.rep-t td.n{font-variant-numeric:tabular-nums}
+.bz-admin #view table.rep-t tbody tr:hover td,.bz-admin #view table.rep-t tr:hover td{background:#F8FAFC}
+.bz-admin #view tr.dcat td{background:var(--surface);font-size:15px;font-weight:500;padding-top:14px;padding-bottom:14px;cursor:pointer;border-top:1px solid var(--border)}
+.bz-admin #view tr.dcat:hover td{background:#F1F5F9}
+.bz-admin #view tr.ddoc td{font-size:14px;background:#FBFCFD}
+.bz-admin #view table.rep-t tr.tot td{font-size:15px;background:#F1F5F9;border-top:2px solid var(--border-strong)}
+.bz-admin #view .mini,.bz-admin #view button.mini{font-size:13px;padding:5px 10px}
+/* Тайлбар бичвэр: нэг мөр, дарахад бүтэн */
+.bz-admin .rep-note:not(.bad):not(.warn){font-size:13px;color:var(--text-2);background:none;padding:4px 2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.bz-admin .rep-note:not(.bad):not(.warn).open{-webkit-line-clamp:unset}
+/* Товч, шүүлтүүр */
+.bz-admin .b-btn,.bz-admin .btn{font-size:14px;min-height:38px;border-radius:8px}
+.bz-admin .seg button,.bz-admin .fn-seg button{font-size:14px;padding:8px 14px}
+.bz-admin input.search,.bz-admin .fn-q input{font-size:14px;height:38px}
+/* Цэс */
+.fn-panel li button{font-size:14.5px;padding:9px 12px}
+.fn-ph{font-size:18px}
+.fn-gb{font-size:12px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bz-admin #view table.rep-t th,:root:not([data-theme="light"]) .bz-admin #view tr.ddoc td,:root:not([data-theme="light"]) .bz-admin #view table.rep-t tr.tot td{background:var(--surface-alt)}}
+.bz-admin #view table.rep-t td,.bz-admin #view table.rep-t th{overflow-wrap:normal;word-break:normal;hyphens:none}
+.bz-admin #view table.rep-t th{white-space:nowrap}
+.bz-admin #view table.rep-t td{min-width:64px}
+.bz-admin #view table.rep-t td:nth-child(3){min-width:180px}
+.bz-admin #view table.rep-t tr.b td{font-weight:400;padding-top:10px;padding-bottom:10px;background:var(--surface)}
+.bz-admin #view table.rep-t tr.b td:first-child{font-weight:500}
+.bz-admin #view tr.dcat td:first-child{white-space:nowrap}
+/* KPI картууд — олон өнгийн зураасгүй, нэг загвар */
+.bz-admin #view .kpi,.bz-admin #view .kc,.bz-admin #view [class*="kpi"] > div{border-left-width:1px!important;border-left-color:var(--border)!important}
+
+/* ═══ Хар горим — тайван өнгө (2026-11-19): тод неон ногоон-цэнхэрийг зөөллөж, хатуу бичсэн цайвар өнгийг (цагаан зураас, цагаан товч, шар мөр) хар горимд тохируулна ═══ */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body.bz-admin{--primary:#7DB8AF;--on-primary:#0F141A;--primary-hover:#9CCBC4;--primary-soft:#1A2B2A;--row-l1:#1F3B38;--row-l2:#1A2B2A;--sub-line:#5E9890;--info:#9CCBC4;--info-soft:#1A2B2A;--income:#6DBE8A;--income-soft:#16261C;--expense:#E08A84;--expense-soft:#2A1A19;--warning:#D9B45A;--warning-soft:#2A2416;}
+  :root:not([data-theme="light"]) .bz-admin #view table.rep-t td,:root:not([data-theme="light"]) .bz-admin #view .fd-t td{border-bottom-color:var(--border)}
+  :root:not([data-theme="light"]) .bz-admin th{background:var(--surface-alt);color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin label{color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin .seg,:root:not([data-theme="light"]) .bz-admin .seg button{background:var(--surface);color:var(--text)}
+  :root:not([data-theme="light"]) .bz-admin .b-btn,:root:not([data-theme="light"]) .bz-admin .mini{border-color:var(--border-strong);color:var(--text)!important;background:var(--surface)}
+  :root:not([data-theme="light"]) .bz-admin .b-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)!important}
+  :root:not([data-theme="light"]) .bz-admin tr.st-low td{background:var(--warning-soft)}
+  :root:not([data-theme="light"]) .bz-admin .alert,:root:not([data-theme="light"]) .bz-admin .demo,:root:not([data-theme="light"]) .bz-admin .pending{background:var(--warning-soft);border-color:#4A3B1A;color:var(--warning)}
+  :root:not([data-theme="light"]) .bz-admin .pg-head h1,:root:not([data-theme="light"]) .bz-admin .sub-title,:root:not([data-theme="light"]) .bz-admin .sec-title,:root:not([data-theme="light"]) .bz-admin .card h2,:root:not([data-theme="light"]) .bz-admin .rep-cap b,:root:not([data-theme="light"]) .bz-admin .kpis .biz .rev{color:var(--text)}
+  :root:not([data-theme="light"]) .fn-panel li button.on,:root:not([data-theme="light"]) .fn-panel li button.on:hover{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 3px 0 0 var(--primary)}
+  :root:not([data-theme="light"]) .bz-admin .sg .sub-list button,:root:not([data-theme="light"]) .bz-admin .dc-l .dc-d{color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin .dk2:first-child{background:var(--row-l1);border-color:var(--row-l1)}
+  :root:not([data-theme="light"]) .bz-admin .dk2:first-child small{color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin .dk2.warn{background:var(--expense-soft);border-color:#4A2422}
+}
+:root[data-theme="dark"] body.bz-admin{--primary:#7DB8AF;--on-primary:#0F141A;--primary-hover:#9CCBC4;--primary-soft:#1A2B2A;--row-l1:#1F3B38;--row-l2:#1A2B2A;--sub-line:#5E9890;--info:#9CCBC4;--info-soft:#1A2B2A;--income:#6DBE8A;--income-soft:#16261C;--expense:#E08A84;--expense-soft:#2A1A19;--warning:#D9B45A;--warning-soft:#2A2416;}
+:root[data-theme="dark"] .bz-admin #view table.rep-t td,:root[data-theme="dark"] .bz-admin #view .fd-t td{border-bottom-color:var(--border)}
+:root[data-theme="dark"] .bz-admin th{background:var(--surface-alt);color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin label{color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin .seg,:root[data-theme="dark"] .bz-admin .seg button{background:var(--surface);color:var(--text)}
+:root[data-theme="dark"] .bz-admin .b-btn,:root[data-theme="dark"] .bz-admin .mini{border-color:var(--border-strong);color:var(--text)!important;background:var(--surface)}
+:root[data-theme="dark"] .bz-admin .b-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)!important}
+:root[data-theme="dark"] .bz-admin tr.st-low td{background:var(--warning-soft)}
+:root[data-theme="dark"] .bz-admin .alert,:root[data-theme="dark"] .bz-admin .demo,:root[data-theme="dark"] .bz-admin .pending{background:var(--warning-soft);border-color:#4A3B1A;color:var(--warning)}
+:root[data-theme="dark"] .bz-admin .pg-head h1,:root[data-theme="dark"] .bz-admin .sub-title,:root[data-theme="dark"] .bz-admin .sec-title,:root[data-theme="dark"] .bz-admin .card h2,:root[data-theme="dark"] .bz-admin .rep-cap b,:root[data-theme="dark"] .bz-admin .kpis .biz .rev{color:var(--text)}
+:root[data-theme="dark"] .fn-panel li button.on,:root[data-theme="dark"] .fn-panel li button.on:hover{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 3px 0 0 var(--primary)}
+:root[data-theme="dark"] .bz-admin .sg .sub-list button,:root[data-theme="dark"] .bz-admin .dc-l .dc-d{color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin .dk2:first-child{background:var(--row-l1);border-color:var(--row-l1)}
+:root[data-theme="dark"] .bz-admin .dk2:first-child small{color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin .dk2.warn{background:var(--expense-soft);border-color:#4A2422}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bz-admin table.rep-t tr.tot td,:root:not([data-theme="light"]) .bz-admin #view table.rep-t tr.tot td,:root:not([data-theme="light"]) .bz-admin .card.rep .rep-t tr.tot{background:var(--row-tot);color:var(--text);border-top-color:var(--border-strong)}}
+:root[data-theme="dark"] .bz-admin table.rep-t tr.tot td,:root[data-theme="dark"] .bz-admin #view table.rep-t tr.tot td,:root[data-theme="dark"] .bz-admin .card.rep .rep-t tr.tot{background:var(--row-tot);color:var(--text);border-top-color:var(--border-strong)}
+/* Урт тайлбар — «Тайлбар» товчны ард (nav.js tidyHints) */
+.bz-admin details.hint-d{margin:2px 0 10px}
+.bz-admin details.hint-d>summary{display:inline-block;cursor:pointer;list-style:none;font-size:12.5px;color:var(--text-3);padding:2px 0;user-select:none}
+.bz-admin details.hint-d>summary::-webkit-details-marker{display:none}
+.bz-admin details.hint-d>summary::before{content:'ⓘ ';}
+.bz-admin details.hint-d>summary:hover{color:var(--text-2)}
+.bz-admin details.hint-d[open]>summary{color:var(--text-2)}
+.bz-admin details.hint-d>*:not(summary){margin-top:4px;font-size:12.5px;color:var(--text-2);max-width:760px;line-height:1.55}
+/* Хар горим 2: санхүүгийн самбар (fd-*), дансны жагсаалт (lp-i), шалгалтын тэмдэг, жагсаалтын зураас */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .bz-admin #view .fd-t th,:root:not([data-theme="light"]) .bz-admin #view table.rep-t th,:root:not([data-theme="light"]) .bz-admin .fd-t th{background:var(--surface-alt);color:var(--text-2);border-bottom-color:var(--border)}
+  :root:not([data-theme="light"]) .bz-admin .fd-t td,:root:not([data-theme="light"]) .bz-admin #view .fd-t td,:root:not([data-theme="light"]) .bz-admin table.rep-t td{border-color:var(--border)}
+  :root:not([data-theme="light"]) .bz-admin .fd-c,:root:not([data-theme="light"]) .bz-admin #view .fd-c{background:var(--surface)!important;box-shadow:none;border:1px solid var(--border)}
+  :root:not([data-theme="light"]) .bz-admin .fd-c h3{color:var(--text)}
+  :root:not([data-theme="light"]) .bz-admin .fd-k{background:var(--surface);box-shadow:none;border:1px solid var(--border)}
+  :root:not([data-theme="light"]) .bz-admin .fd-k small{color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin .fd-k b{color:var(--text)}
+  :root:not([data-theme="light"]) .bz-admin .fd-bar{background:var(--surface-alt)}
+  :root:not([data-theme="light"]) .bz-admin .fd-t td,:root:not([data-theme="light"]) .bz-admin .fd-t td.n{background:transparent}
+  :root:not([data-theme="light"]) .bz-admin a.dl{text-decoration-color:var(--text-3)}
+  :root:not([data-theme="light"]) .bz-admin .neg,:root:not([data-theme="light"]) .bz-admin a.dl.neg,:root:not([data-theme="light"]) .bz-admin td.neg{color:var(--expense)}
+  :root:not([data-theme="light"]) .bz-admin .seg{border-color:var(--border)}
+  :root:not([data-theme="light"]) .bz-admin li{border-color:var(--border)}
+  :root:not([data-theme="light"]) .bz-admin .ck.bad{background:var(--surface-alt);border-color:var(--border-strong);color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin .rep-note.ok,:root:not([data-theme="light"]) .bz-admin .rep-note.bad{background:var(--surface-alt)}
+  :root:not([data-theme="light"]) .bz-admin .rep-note.bad{color:var(--expense)}
+  :root:not([data-theme="light"]) .bz-admin .lp-i{background:var(--surface);border-color:var(--border);color:var(--text)}
+  :root:not([data-theme="light"]) .bz-admin .lp-i:hover{background:var(--surface-alt)}
+  :root:not([data-theme="light"]) .bz-admin .lp-i.on{background:var(--primary-soft);border-color:var(--primary)}
+  :root:not([data-theme="light"]) .bz-admin .lp-i em,:root:not([data-theme="light"]) .bz-admin .lp-i span,:root:not([data-theme="light"]) .bz-admin .lp-i b{color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin .lp-i em.neg{color:var(--expense)}
+  :root:not([data-theme="light"]) .bz-admin .fn-ck{filter:saturate(.7)}
+}
+:root[data-theme="dark"] .bz-admin #view .fd-t th,:root[data-theme="dark"] .bz-admin #view table.rep-t th,:root[data-theme="dark"] .bz-admin .fd-t th{background:var(--surface-alt);color:var(--text-2);border-bottom-color:var(--border)}
+:root[data-theme="dark"] .bz-admin .fd-t td,:root[data-theme="dark"] .bz-admin #view .fd-t td,:root[data-theme="dark"] .bz-admin table.rep-t td{border-color:var(--border)}
+:root[data-theme="dark"] .bz-admin .fd-c,:root[data-theme="dark"] .bz-admin #view .fd-c{background:var(--surface)!important;box-shadow:none;border:1px solid var(--border)}
+:root[data-theme="dark"] .bz-admin .fd-c h3{color:var(--text)}
+:root[data-theme="dark"] .bz-admin .fd-k{background:var(--surface);box-shadow:none;border:1px solid var(--border)}
+:root[data-theme="dark"] .bz-admin .fd-k small{color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin .fd-k b{color:var(--text)}
+:root[data-theme="dark"] .bz-admin .fd-bar{background:var(--surface-alt)}
+:root[data-theme="dark"] .bz-admin .fd-t td,:root[data-theme="dark"] .bz-admin .fd-t td.n{background:transparent}
+:root[data-theme="dark"] .bz-admin a.dl{text-decoration-color:var(--text-3)}
+:root[data-theme="dark"] .bz-admin .neg,:root[data-theme="dark"] .bz-admin a.dl.neg,:root[data-theme="dark"] .bz-admin td.neg{color:var(--expense)}
+:root[data-theme="dark"] .bz-admin .seg{border-color:var(--border)}
+:root[data-theme="dark"] .bz-admin li{border-color:var(--border)}
+:root[data-theme="dark"] .bz-admin .ck.bad{background:var(--surface-alt);border-color:var(--border-strong);color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin .rep-note.ok,:root[data-theme="dark"] .bz-admin .rep-note.bad{background:var(--surface-alt)}
+:root[data-theme="dark"] .bz-admin .rep-note.bad{color:var(--expense)}
+:root[data-theme="dark"] .bz-admin .lp-i{background:var(--surface);border-color:var(--border);color:var(--text)}
+:root[data-theme="dark"] .bz-admin .lp-i:hover{background:var(--surface-alt)}
+:root[data-theme="dark"] .bz-admin .lp-i.on{background:var(--primary-soft);border-color:var(--primary)}
+:root[data-theme="dark"] .bz-admin .lp-i em,:root[data-theme="dark"] .bz-admin .lp-i span,:root[data-theme="dark"] .bz-admin .lp-i b{color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin .lp-i em.neg{color:var(--expense)}
+:root[data-theme="dark"] .bz-admin .fn-ck{filter:saturate(.7)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .bz-admin #view .fd-t tr.fd-g td,:root:not([data-theme="light"]) .bz-admin .fd-t tr.fd-g td{background:var(--surface-alt);color:var(--text)}
+  :root:not([data-theme="light"]) .bz-admin .eb-tabs button{background:var(--surface);border-color:var(--border-strong);color:var(--text)}
+  :root:not([data-theme="light"]) .bz-admin .eb-tabs button small{color:var(--text-2)}
+  :root:not([data-theme="light"]) .bz-admin .eb-tabs button.on,:root:not([data-theme="light"]) .bz-admin .eb-tabs button.on small{background:var(--primary-soft);border-color:var(--primary);color:var(--text)}
+  :root:not([data-theme="light"]) .bz-admin #view small[style*='15803D'],:root:not([data-theme="light"]) .bz-admin #view span[style*='15803D']{color:var(--income)!important}
+  :root:not([data-theme="light"]) .bz-admin .fn-leg i,:root:not([data-theme="light"]) .bz-admin #view .fd-t i{border-color:var(--border)}
+}
+:root[data-theme="dark"] .bz-admin #view .fd-t tr.fd-g td,:root[data-theme="dark"] .bz-admin .fd-t tr.fd-g td{background:var(--surface-alt);color:var(--text)}
+:root[data-theme="dark"] .bz-admin .eb-tabs button{background:var(--surface);border-color:var(--border-strong);color:var(--text)}
+:root[data-theme="dark"] .bz-admin .eb-tabs button small{color:var(--text-2)}
+:root[data-theme="dark"] .bz-admin .eb-tabs button.on,:root[data-theme="dark"] .bz-admin .eb-tabs button.on small{background:var(--primary-soft);border-color:var(--primary);color:var(--text)}
+:root[data-theme="dark"] .bz-admin #view small[style*='15803D'],:root[data-theme="dark"] .bz-admin #view span[style*='15803D']{color:var(--income)!important}
+:root[data-theme="dark"] .bz-admin .fn-leg i,:root[data-theme="dark"] .bz-admin #view .fd-t i{border-color:var(--border)}

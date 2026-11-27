@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ажилтны бүртгэл</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261119v">
+</head>
+<body>
+<div class="login" style="margin-top:4vh;max-width:460px">
+  <div class="ico mono">N</div>
+  <h1>Ажилтны бүртгэл</h1>
+  <p class="muted">Бүртгүүлсний дараа менежер баталгаажуулна. Баталгаажмагц өөрийн кодоор нэвтэрнэ.</p>
+
+  <div class="card" style="text-align:left" id="form">
+    <label for="rBiz">Ажиллах дэлгүүр *</label>
+    <select id="rBiz"></select>
+    <div class="row2">
+      <div><label for="rSurname">Овог</label><input id="rSurname" autocomplete="family-name"></div>
+      <div><label for="rName">Нэр *</label><input id="rName" autocomplete="given-name"></div>
+    </div>
+    <div class="row2">
+      <div><label for="rPhone">Утас *</label><input id="rPhone" inputmode="tel" autocomplete="tel" placeholder="99112233"></div>
+      <div><label for="rReg">Регистр</label><input id="rReg" placeholder="УБ90010101"></div>
+    </div>
+    <label for="rUser">Нэвтрэх нэр <span class="muted" style="font-weight:400">(заавал биш — хоосон бол утасны дугаар тань нэвтрэх нэр болно)</span></label>
+    <input id="rUser" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="жишээ: bold.b эсвэл хоосон">
+    <label for="rAddr">Гэрийн хаяг (гэрээнд бичигдэнэ)</label>
+    <input id="rAddr" placeholder="Дүүрэг, хороо, байр, тоот">
+    <label for="rStart">Ажилд орох огноо</label>
+    <input id="rStart" type="date">
+    <label for="rPos">Албан тушаал</label>
+    <input id="rPos" placeholder="Худалдагч, кассчин…">
+    <label for="rBank">Цалингийн данс (банк, дансны дугаар)</label>
+    <input id="rBank" placeholder="Хаан банк 5000123456">
+    <div class="row2">
+      <div><label for="rCode">Нэвтрэх код (6 орон) *</label><input id="rCode" class="code-input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></div>
+      <div><label for="rCode2">Кодоо давтах *</label><input id="rCode2" class="code-input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></div>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:6px">Кодоо бусдад бүү хэлээрэй. 123456, 000000 гэх мэт амархан код бүү сонгоорой.</p>
+    <p id="rMsg" class="muted" style="color:var(--red);min-height:20px;margin-top:6px"></p>
+    <button class="btn" id="rBtn" onclick="submitRegister()">Бүртгүүлэх</button>
+  </div>
+
+  <div class="card" id="done" style="display:none">
+    <div class="done-mark">✓</div>
+    <h2 style="margin:8px 0">Бүртгэл илгээгдлээ</h2>
+    <p class="muted">Менежер баталгаажуулсны дараа өөрийн дэлгүүрийн хуудсанд <b>нэвтрэх нэр (эсвэл утас), кодоороо</b> нэвтэрнэ.</p>
+    <p>Таны нэвтрэх нэр: <b id="doneUser"></b></p>
+    <a class="btn" id="doneLink" href="index.html" style="text-decoration:none;text-align:center">Нэвтрэх хуудас руу</a>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="products.js?v=20261105f"></script>
+<script src="config.js?v=20261125p1c2"></script>
+<script src="common.js?v=20261125p1b"></script>
+<script>
+var params = new URLSearchParams(location.search);
+$('rBiz').innerHTML = Object.keys(BUSINESSES).filter(function (k) { return !BUSINESSES[k].hidden; }).map(function (k) {
+  var b = BUSINESSES[k];
+  return '<option value="' + k + '"' + (params.get('biz') === k ? ' selected' : '') + '>' + b.icon + ' ' + esc(b.name) + '</option>';
+}).join('');
+
+function submitRegister() {
+  var d = {
+    type: 'register', biz: $('rBiz').value,
+    surname: $('rSurname').value.trim(), name: $('rName').value.trim(),
+    phone: $('rPhone').value.replace(/[^\d+]/g, ''), regno: $('rReg').value.trim(),
+    position: $('rPos').value.trim(), bank: $('rBank').value.trim(), code: $('rCode').value.trim(),
+    username: $('rUser').value.replace(/\s+/g, '').toLowerCase(),
+    address: $('rAddr').value.trim(), start: $('rStart').value,
+  };
+  // Нэвтрэх нэр хоосон эсвэл тохиромжгүй (кирилл, @, хөтчийн автоматаар бөглөсөн г.м) бол утасны дугаар нэвтрэх нэр болно
+  if (!/^[a-z0-9._]{3,20}$/.test(d.username)) d.username = d.phone.replace(/\D/g, '').slice(-8);
+  var msg = '';
+  if (!d.name) msg = 'Нэрээ бичнэ үү';
+  else if (!/^\+?\d{8,12}$/.test(d.phone)) msg = 'Утасны дугаараа зөв бичнэ үү';
+    else if (!/^\d{6}$/.test(d.code)) msg = 'Нэвтрэх код 6 оронтой тоо байна';
+  else if (d.code !== $('rCode2').value.trim()) msg = 'Код хоорондоо таарахгүй байна';
+  else if (/^(\d)\1{5}$|^123456$|^654321$|^012345$|^123123$/.test(d.code)) msg = 'Илүү хэцүү код сонгоно уу';
+  $('rMsg').textContent = msg;
+  if (msg) return;
+  if (!API_URL) { $('rMsg').textContent = 'Систем тохируулагдаагүй байна'; return; }
+  $('rBtn').disabled = true;
+  $('rBtn').textContent = 'Илгээж байна...';
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(d) })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      $('rBtn').disabled = false;
+      $('rBtn').textContent = 'Бүртгүүлэх';
+      if (res.status === 'ok') {
+        $('form').style.display = 'none';
+        $('done').style.display = 'block';
+        $('doneLink').href = d.biz + '.html';
+        $('doneUser').textContent = d.username;
+        return;
+      }
+      $('rMsg').textContent = {
+        user_taken: d.username !== d.phone.replace(/\D/g, '').slice(-8) ? 'Энэ нэвтрэх нэр бүртгэгдсэн байна — өөр нэр сонгоно уу' : 'Энэ утсаар бүртгэл үүссэн байна — «Нэвтрэх нэр»-д өөр нэр бичнэ үү эсвэл менежерт хандана уу',
+        user: 'Нэвтрэх нэр буруу байна (латин жижиг үсэг, тоо, цэг)',
+        fields: 'Нэр, утсаа зөв бөглөнө үү', code: 'Код 6 оронтой, амархан биш тоо байна',
+        busy: 'Олон бүртгэл ирсэн байна — түр хүлээгээд дахин оролдоно уу',
+      }[res.error] || 'Алдаа гарлаа: ' + (res.error || '');
+    })
+    .catch(function () {
+      $('rBtn').disabled = false;
+      $('rBtn').textContent = 'Бүртгүүлэх';
+      $('rMsg').textContent = 'Интернэт холболтоо шалгана уу';
+    });
+}
+</script>
+</body>
+</html>

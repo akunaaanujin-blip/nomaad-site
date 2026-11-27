@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOMAAD Бизнесүүд</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/main-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/main-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NOMAAD">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261119v">
+<style>
+.pick{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:18px;margin-top:12px;text-decoration:none;color:var(--ink);border-left:6px solid var(--c)}
+.pick span{font-size:34px}
+.pick b{font-size:18px;display:block}
+.pick small{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="login" style="margin-top:8vh">
+  <div class="ico mono" style="margin:0 auto">N</div>
+  <h1>NOMAAD Бизнесүүд</h1>
+  <p class="muted">Хуудсаа сонгоно уу</p>
+  <!-- Махны дэлгүүр нуугдсан (config.js hidden) -->
+  <a class="pick" href="cozy.html" style="--c:#7A5A2E"><span class="mono" style="background:#7A5A2E">C</span><div><b>Cozy Home Ulaanbaatar</b><small>Ажилтан</small></div></a>
+  <a class="pick" href="travel.html" style="--c:#1E4D3B"><span class="mono" style="background:#1E4D3B">N</span><div><b>NOMAAD аяллын дэлгүүр</b><small>Ажилтан</small></div></a>
+  <a class="pick" href="register.html" style="--c:#334155"><span class="mono" style="background:#334155">+</span><div><b>Ажилтан бүртгүүлэх</b><small>Шинэ ажилтан</small></div></a>
+  <a class="pick" href="admin.html" style="--c:#1E3A5F"><span class="mono" style="background:#1E3A5F">У</span><div><b>Удирдлагын самбар</b><small>Зөвхөн удирдагч</small></div></a>
+</div>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
