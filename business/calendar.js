@@ -99,7 +99,7 @@ function saveRem() {
   var r = { date: $('rmDate').value, kind: $('rmKind').value, title: $('rmTitle').value.trim() || $('rmKind').value, amount: Number($('rmAmount').value) || 0,
             partner: $('rmPartner').value.trim(), co: $('rmCo').value, repeat: $('rmRepeat').value, note: $('rmNote').value.trim() };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) { toast('Огноо сонгоно уу'); return; }
-  var done = function () { closeSheet('remSheet'); toast('Сануулга нэмэгдлээ'); if (confirm('Утсандаа мэдэгдэл авахын тулд Google Календарьт нэмэх үү?')) window.open(gcalLink(r), '_blank'); };
+  var done = function () { closeSheet('remSheet'); toast('Сануулга нэмэгдлээ'); ptConfirm('Утсандаа мэдэгдэл авахын тулд Google Календарьт нэмэх үү?', function () { window.open(gcalLink(r), '_blank'); }, { danger: false, ok: 'Нэмэх' }); };
   if (remEditId) {
     var id = remEditId; remEditId = '';
     if (!API_URL) { reminders = reminders.map(function (x) { return x.id === id ? Object.assign(x, r) : x; }); save('nb_demo_rem', reminders); closeSheet('remSheet'); render(); return; }
@@ -111,19 +111,21 @@ function saveRem() {
 }
 function remDone(id) {
   var r = reminders.filter(function (x) { return x.id === id; })[0]; if (!r) return;
-  if (!confirm('«' + r.title + '» хийгдсэн гэж тэмдэглэх үү?' + (r.repeat === 'Сар бүр' ? '\nДараа сарын сануулга автоматаар үүснэ.' : '') +
-    (/төлөх|олгох/.test(r.kind) ? '\n\nТөлбөрөө «Санхүү → Кассын баримт»-аар бүртгэхээ мартуузай.' : ''))) return;
+  ptConfirm('«' + r.title + '» хийгдсэн гэж тэмдэглэх үү?' + (r.repeat === 'Сар бүр' ? '\nДараа сарын сануулга автоматаар үүснэ.' : '') +
+    (/төлөх|олгох/.test(r.kind) ? '\n\nТөлбөрөө «Санхүү → Кассын баримт»-аар бүртгэхээ мартуузай.' : ''), function () {
   if (!API_URL) {
     r.status = 'Хийгдсэн';
     if (r.repeat === 'Сар бүр') { var d = new Date(r.date + 'T00:00:00'); d.setMonth(d.getMonth() + 1); reminders.push(Object.assign({}, r, { id: 'R' + Date.now(), date: todayStr(d), status: 'Хүлээгдэж' })); }
     save('nb_demo_rem', reminders); render(); return;
   }
   post({ type: 'admin_reminder', doneId: id }, function (err) { if (err) { toast('Алдаа: ' + err); return; } toast('Тэмдэглэгдлээ'); refresh(); });
+});
 }
 function remCancel(id) {
-  if (!confirm('Энэ сануулгыг устгах уу?')) return;
+  ptConfirm('Энэ сануулгыг устгах уу?', function () {
   if (!API_URL) { reminders = reminders.filter(function (x) { return x.id !== id; }); save('nb_demo_rem', reminders); render(); return; }
   post({ type: 'admin_reminder', cancelId: id }, function (err) { if (err) { toast('Алдаа: ' + err); return; } refresh(); });
+});
 }
 
 // ── Cozy захиалгын тойм (удирдлага) ──
@@ -257,7 +259,8 @@ function importCozyOld() {
   post({ type: 'admin_import_cozy', dryRun: true }, function (err, d) {
     if (err) { toast('Алдаа: ' + err); return; }
     if (!d.count) { toast('Шилжүүлэх шинэ мөр алга (аль хэдийн шилжсэн)'); return; }
-    if (!confirm('«Cozy хүргэлт» хүснэгтээс ' + d.count + ' захиалга шилжүүлэх үү?\n\nХуучин хүснэгт өөрчлөгдөхгүй. Төлбөр ороогүй захиалгын мөнгө ормогц борлуулалт болж санхүүд бичигдэнэ; аль хэдийн төлөгдсөн хуучин захиалга санхүүд орохгүй (өмнөх хугацааных).')) return;
+    ptConfirm('«Cozy хүргэлт» хүснэгтээс ' + d.count + ' захиалга шилжүүлэх үү?\n\nХуучин хүснэгт өөрчлөгдөхгүй. Төлбөр ороогүй захиалгын мөнгө ормогц борлуулалт болж санхүүд бичигдэнэ; аль хэдийн төлөгдсөн хуучин захиалга санхүүд орохгүй (өмнөх хугацааных).', function () {
     post({ type: 'admin_import_cozy' }, function (err2, d2) { if (err2) { toast('Алдаа: ' + err2); return; } toast(d2.count + ' захиалга шилжлээ'); refresh(); });
+  });
   });
 }

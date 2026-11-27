@@ -128,7 +128,8 @@ function jsonpScript(q, cb) {
 
 // ── Хурд: том сангуудыг хуудас нээгдсэний дараа ард нь ачаална; файлуудыг төхөөрөмжид хадгална (service worker) ──
 var XLSX_SRC = 'lib/xlsx-0.20.3.full.min.js';   // Phase 1A (M-3): хуучин хувилбарын эмзэг байдал засагдсан 0.20.3, өөрийн хостонд
-var LIB_SRI = { 'lib/xlsx-0.20.3.full.min.js': 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT' };
+var LIB_SRI = { 'lib/xlsx-0.20.3.full.min.js': 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT',
+  'https://cdn.jsdelivr.net/npm/@mmote/niimbluelib@0.47.0/dist/umd/niimbluelib.min.js': 'sha384-T79lasRhcgGO8HZZPdNYDunbbjtXm7znPradIUjDs6L6harJkLJp19B9AaK/Rg/P' };   // Phase 1: шошгоны принтерийн сан SRI-тэй
 function loadLib(src, cb) {
   if (loadLib.done[src]) { cb && cb(); return; }
   (loadLib.wait[src] = loadLib.wait[src] || []).push(cb || function () {});
@@ -177,7 +178,7 @@ function ebGoneHtml(L, cls) {
     return esc((x.cust ? x.cust + ' ' : '') + x.phone + ' · ' + x.date + ' · ' + fmt(x.amount) + ' · ' + x.code) + ' <button class="mini" onclick="ebUnlink(\'' + esc(x.id) + '\')">Дахин илгээх</button>';
   }).join('<br>') + '</div></div>';
 }
-function ebUnlinkAsk(x) { return confirm('Захиалга ' + x.phone + ' буухиа дээр олдсонгүй (' + x.code + ').\n\nДахин илгээх жагсаалтад оруулах уу? Борлуулалт, үлдэгдэл өөрчлөгдөхгүй.'); }
+function ebUnlinkAsk(x, cb) { ptConfirm('Захиалга ' + x.phone + ' буухиа дээр олдсонгүй (' + x.code + ').\n\nДахин илгээх жагсаалтад оруулах уу? Борлуулалт, үлдэгдэл өөрчлөгдөхгүй.', cb, { danger: false }); }   // U-22: async
 function ebUnlinkErr(err) { return err === 'still_there' ? 'Энэ хүргэлт буухиа дээр байна — «Шинэчлэх» дарна уу' : err === 'state' ? 'Энэ захиалгыг дахин илгээх боломжгүй' : 'Алдаа: ' + err; }
 var EB_CLS = { 1: 'n', 2: 'b', 3: 'b', 5: 'y', 10: 'g', 11: 'c', 12: 'r' };
 var EB_LBL = { code: 'Код', external_order_id: 'Манай захиалгын №', status: 'Төлөв', status_name: 'Төлөвийн нэр', created_at: 'Бүртгэсэн', updated_at: 'Шинэчилсэн', delivered_at: 'Хүргэсэн',
@@ -419,3 +420,76 @@ function ebAmtAsk(n, cod, list, cb) {
   w.addEventListener('click', function (e) { var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return; document.body.removeChild(w); if (a !== 'x') cb(a === '0'); });
   document.body.appendChild(w);
 }
+
+// ═══ MASTER 2026 (U-22): хөтчийн alert()-ийг Platinum цонхоор (блоклохгүй; дараалсан мессежийг нэг нэгээр) ═══
+var PT_ALERTS = [];
+function ptAlert(msg) {
+  try {
+    if (!document.body) { return window.__nativeAlert ? window.__nativeAlert(msg) : undefined; }
+    PT_ALERTS.push(String(msg == null ? '' : msg)); if (PT_ALERTS.length > 1) return;
+    var show = function () {
+      var m = PT_ALERTS[0], prev = document.activeElement, ov = document.createElement('div');
+      ov.className = 'pt-dlg-ov'; ov.innerHTML = '<div class="pt-dlg" role="alertdialog" aria-modal="true" aria-labelledby="ptDlgT"><p id="ptDlgT"></p><div class="pt-dlg-a"><button type="button" class="btn primary b-btn">Ойлголоо</button></div></div>';
+      ov.querySelector('p').textContent = m; document.body.appendChild(ov);
+      var btn = ov.querySelector('button'), close = function () { ov.remove(); document.removeEventListener('keydown', key, true); PT_ALERTS.shift(); try { prev && prev.focus && prev.focus(); } catch (e) {} if (PT_ALERTS.length) show(); };
+      var key = function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } else if (e.key === 'Tab') { e.preventDefault(); btn.focus(); } };
+      btn.onclick = close; document.addEventListener('keydown', key, true); setTimeout(function () { btn.focus(); }, 0);
+    };
+    show();
+  } catch (e) { if (window.__nativeAlert) window.__nativeAlert(msg); }
+}
+if (!window.__nativeAlert) { window.__nativeAlert = window.alert ? window.alert.bind(window) : null; window.alert = ptAlert; }
+
+// ═══ MASTER 2026 (U-22): confirm() / confirmTyped() → Platinum цонх. Хөтчийн цонх шиг блоклохгүй тул үргэлжлэлийг callback-аар ═══
+// ptConfirm(msg, onYes, opt) — opt: { ok: 'Товчны нэр', danger: true|false, onNo: fn }. Устгах/цуцлах/хаах/буцаах үгтэй бол улаан хүрээтэй товч.
+var PT_DANGER_RE = /устга|цуцл|хасах|хаах|татгалз|арилна|буцаах|хүчингүй|гаргах уу|зогсоох|солих уу|шинээр эхл/i;
+function ptDialog(msg, opt, done) {
+  try {
+    if (!document.body) { done(window.__nativeConfirm ? window.__nativeConfirm(msg) : false); return; }
+    opt = opt || {};
+    var prev = document.activeElement, ov = document.createElement('div'), typed = opt.typed != null;
+    ov.className = 'pt-dlg-ov';
+    ov.innerHTML = '<div class="pt-dlg" role="alertdialog" aria-modal="true" aria-labelledby="ptDlgT"><p id="ptDlgT"></p>' +
+      (typed ? '<label class="pt-dlg-typed"><span></span><input type="text" inputmode="numeric" autocomplete="off"></label>' : '') +
+      '<div class="pt-dlg-a"><button type="button" class="btn ghost b-btn pt-no">Болих</button><button type="button" class="btn b-btn pt-yes"></button></div></div>';
+    ov.querySelector('p').textContent = String(msg == null ? '' : msg);
+    var yes = ov.querySelector('.pt-yes'), no = ov.querySelector('.pt-no'), inp = ov.querySelector('input');
+    var danger = opt.danger != null ? opt.danger : PT_DANGER_RE.test(String(msg));
+    yes.textContent = opt.ok || (danger ? 'Тийм, үргэлжлүүлэх' : 'Тийм'); yes.classList.add(danger ? 'danger' : 'primary');
+    if (typed) { ov.querySelector('.pt-dlg-typed span').textContent = 'Буцаах боломжгүй. Баталгаажуулахын тулд «' + opt.typed + '» гэж бичнэ үү:'; yes.disabled = true;
+      inp.oninput = function () { yes.disabled = String(inp.value).replace(/\D/g, '') !== String(opt.typed); }; }
+    document.body.appendChild(ov);
+    var fin = function (r) { ov.remove(); document.removeEventListener('keydown', key, true); try { prev && prev.focus && prev.focus(); } catch (e) {} done(r); };
+    var key = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(false); }
+      else if (e.key === 'Enter' && !yes.disabled && (document.activeElement === yes || document.activeElement === inp)) { e.preventDefault(); e.stopPropagation(); fin(true); }
+      else if (e.key === 'Tab') { var f = [inp, no, yes].filter(function (x) { return x && !x.disabled; }), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); }
+    };
+    yes.onclick = function () { if (!yes.disabled) fin(true); }; no.onclick = function () { fin(false); };
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov) fin(false); });
+    document.addEventListener('keydown', key, true);
+    setTimeout(function () { (inp || (danger ? no : yes)).focus(); }, 0);   // аюултай үйлдэлд анхдагч нь «Болих»
+  } catch (e) { done(window.__nativeConfirm ? window.__nativeConfirm(msg) : false); }
+}
+function ptConfirm(msg, onYes, opt) { ptDialog(msg, opt, function (r) { if (r) { if (onYes) onYes(); } else if (opt && opt.onNo) opt.onNo(); }); }
+function ptConfirmTyped(n, msg, onYes) { ptDialog(msg, { typed: n, danger: true, ok: 'Баталгаажуулах' }, function (r) { if (r && onYes) onYes(); }); }
+if (!window.__nativeConfirm) window.__nativeConfirm = window.confirm ? window.confirm.bind(window) : null;
+
+// ═══ MASTER 2026 (§16, §26): Light / Dark сонголт — header-ийн товч; «Автомат» = төхөөрөмжийн тохиргоо; сонголт хадгалагдана ═══
+function ptThemeApply(t) { try { var d = document.documentElement; if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t); else d.removeAttribute('data-theme'); } catch (e) {} }
+function ptThemeGet() { try { return localStorage.getItem('nb_theme') || 'auto'; } catch (e) { return 'auto'; } }
+function ptThemeCycle() {
+  var n = { auto: 'light', light: 'dark', dark: 'auto' }[ptThemeGet()] || 'auto';
+  try { localStorage.setItem('nb_theme', n); } catch (e) {}
+  ptThemeApply(n); ptThemeBtn(); if (typeof toast === 'function') toast({ auto: 'Өнгө: төхөөрөмжийн тохиргоогоор', light: 'Өнгө: цайвар', dark: 'Өнгө: бараан' }[n]);
+}
+function ptThemeBtn() {
+  var t = ptThemeGet(), ic = { auto: '◐', light: '☀', dark: '☾' }[t], lb = { auto: 'Өнгө: автомат', light: 'Өнгө: цайвар', dark: 'Өнгө: бараан' }[t];
+  [].forEach.call(document.querySelectorAll('.pt-theme'), function (b) { b.textContent = ic; b.title = lb + ' (дарж солих)'; b.setAttribute('aria-label', lb); });
+}
+ptThemeApply(ptThemeGet());
+document.addEventListener('DOMContentLoaded', function () {
+  var host = document.querySelector('.bz-user') || document.querySelector('body.pos10 .top .right') || document.querySelector('body.pos10 .top');
+  if (host && !host.querySelector('.pt-theme')) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pt-theme fn-ib'; b.onclick = ptThemeCycle; host.insertBefore(b, host.lastElementChild && host.classList.contains('bz-user') ? host.lastElementChild : null); }
+  ptThemeBtn();
+});

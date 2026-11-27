@@ -123,8 +123,9 @@ function poInDone(id, st, cb) {   // төлөв бичээд жагсаалта�
 }
 function poInClose(cb) { var id = _piId; _piId = ''; if (id) poInDone(id, 'Батлагдсан', cb); else cb(); }
 function poInReject(id) {
-  if (!confirm('Ажилтны энэ бүртгэлийг татгалзах уу? Үлдэгдэл, журнал өөрчлөгдөхгүй.')) return;
+  ptConfirm('Ажилтны энэ бүртгэлийг татгалзах уу? Үлдэгдэл, журнал өөрчлөгдөхгүй.', function () {
   poInDone(id, 'Татгалзсан', function () { toast('Татгалзлаа'); render(); });
+});
 }
 function poView() {
   var list = (window.pos || []).filter(function (p) { return p.biz === state.biz; }).slice().reverse(), E = Jc();
@@ -310,13 +311,15 @@ function poImgAdd(id) {
 }
 function poApprove(id) {
   var P = poById(id); if (!P) return;
-  if (!confirm(P.no + ' · ' + poTitle(P) + '\n\n' + (P.items || []).map(function (i) { return i.name + ' × ' + i.qty + ' @ ' + i.price; }).join('\n') + '\n\nЗургаас бөглөсөн энэ захиалгыг батлах уу?')) return;
+  ptConfirm(P.no + ' · ' + poTitle(P) + '\n\n' + (P.items || []).map(function (i) { return i.name + ' × ' + i.qty + ' @ ' + i.price; }).join('\n') + '\n\nЗургаас бөглөсөн энэ захиалгыг батлах уу?', function () {
   poSetStatus(id, 'Захиалсан', '', function () { toast('Батлагдлаа'); });
+});
 }
 function poCancel(id) {
   var P = poById(id), s = poStat(P);
-  if (!confirm(P.no + ' захиалгыг цуцлах уу?' + (s.total ? '\n\nАНХААР: энэ захиалгад ' + fmt(s.total) + ' төлсөн байна — тэр мөнгө «Захиалсан бараа (1505)»-д үлдэнэ. Буцааж авбал «Банкны хуулга»-аас тулгана.' : ''))) return;
+  ptConfirm(P.no + ' захиалгыг цуцлах уу?' + (s.total ? '\n\nАНХААР: энэ захиалгад ' + fmt(s.total) + ' төлсөн байна — тэр мөнгө «Захиалсан бараа (1505)»-д үлдэнэ. Буцааж авбал «Банкны хуулга»-аас тулгана.' : ''), function () {
   poSetStatus(id, 'Цуцалсан', '', function () { toast('Цуцлагдлаа'); });
+});
 }
 function poSetStatus(id, st, recvDate, cb) {
   if (!API_URL) { var P = poById(id); P.status = st; P.recvDate = recvDate || ''; save('nb_demo_pos', window.pos); render(); if (cb) cb(); return; }
@@ -378,7 +381,7 @@ function savePoPay(id, cargo) {
   if (!(fxAmt > 0)) { toast('Дүнгээ оруулна уу'); return; }
   if (!(amt > 0)) { toast('Ханшаа оруулна уу'); return; }
   var paid = poStat(P).paid;   // давхар төлбөрөөс сэргийлнэ (хаалтаас өмнөх 4201 ч орно)
-  if (!cargo && paid > 0 && !confirm(P.no + '-д нийлүүлэгчид ' + fmt(paid) + ' төлсөн гэж бүртгэгдсэн байна. Дахин ' + fmt(amt) + ' нэмэх үү?')) return;
+  var __ptK = function () {
   if (cargo && acc === '3101' && !cco) { toast('Каргог дараа төлөх бол карго компанийн нэрийг бичнэ үү'); return; }
   if (cco && cco !== P.cargoCo) P.cargoCo = cco;
   var note = cur !== 'MNT' ? PO_CUR[cur] + fxAmt + ' (ханш ' + (Number($('ppRate').value) || 0) + ')' : '';
@@ -387,6 +390,7 @@ function savePoPay(id, cargo) {
   if (acc === '4201') { if (meta.closed && d <= meta.closed) d = addDays(meta.closed, 1); note = (note ? note + ' · ' : '') + 'хаалтаас өмнө төлсөн'; }
   var pe = poPayEntry(id + '|' + type, acc, d, amt, note, cco);
   postEntries([pe.entry], function () { poInClose(function () { gClose(); toast(pe.link + ' бүртгэгдлээ'); if (API_URL) refresh(); else render(); }); });
+}; if (!cargo && paid > 0) ptConfirm(P.no + '-д нийлүүлэгчид ' + fmt(paid) + ' төлсөн гэж бүртгэгдсэн байна. Дахин ' + fmt(amt) + ' нэмэх үү?', __ptK); else __ptK();
 }
 // ── Бараа ирсэн (хэсэг хэсгээр): 1505-ын үлдэгдлээс энэ ирэлтэд ногдохыг бараанд хуваах ──
 var _prId = '';
@@ -472,8 +476,8 @@ function savePoRecv(id) {
   if (fa && !isOwner()) { toast('Үндсэн хөрөнгийн ирэлтийг эзэн батална'); return; }
   if (fa && !(life > 0)) { toast('Ашиглах хугацааг (сараар) оруулна уу'); return; }
   if (fa && meta.lock && lastDayOf(faStart({ date: d })) <= meta.lock) { toast(meta.lock + ' хүртэл түгжигдсэн — огноог түгжээнээс хойш оруулна уу'); return; }
-  if (!confirm((a.goods > 0 ? '' : 'Нийлүүлэгчийн төлбөр бүртгэгдээгүй — барааны өртөг 0 болно.\n\n') + P.no + ' · ' + a.n + '-р ирэлт — ' + a.rows.filter(function (r) { return r.qty > 0; }).length + ' бараа, өртөг ' + fmt(a.total) + (fa ? '-өөр үндсэн хөрөнгөд орох уу?' : '-өөр үлдэгдэлд (' + loc + ') орох уу?') +
-    (a.fin ? '\n\nЗахиалга хаагдана.' : '\n\nЗахиалга нээлттэй үлдэнэ — үлдсэн бараа ирэхэд дахин «Бараа ирсэн».'))) return;
+  ptConfirm((a.goods > 0 ? '' : 'Нийлүүлэгчийн төлбөр бүртгэгдээгүй — барааны өртөг 0 болно.\n\n') + P.no + ' · ' + a.n + '-р ирэлт — ' + a.rows.filter(function (r) { return r.qty > 0; }).length + ' бараа, өртөг ' + fmt(a.total) + (fa ? '-өөр үндсэн хөрөнгөд орох уу?' : '-өөр үлдэгдэлд (' + loc + ') орох уу?') +
+    (a.fin ? '\n\nЗахиалга хаагдана.' : '\n\nЗахиалга нээлттэй үлдэнэ — үлдсэн бараа ирэхэд дахин «Бараа ирсэн».'), function () {
   var E = [];
   if (a.unSup > 0) E.push({ biz: P.biz, date: d, dr: '1505', cr: '3101', amount: a.unSup, partner: P.supplier, desc: P.no + ' · үлдэгдэл төлбөр (дараа төлнө) · ' + P.supplier + ' #' + P.id });
   if (a.unC > 0) E.push({ biz: P.biz, date: d, dr: '1505', cr: '3101', amount: a.unC, partner: cco, desc: P.no + ' · карго (дараа төлнө) · ' + cco + ' #' + P.id });
@@ -507,4 +511,5 @@ function savePoRecv(id) {
       });
     });
   });
+});
 }

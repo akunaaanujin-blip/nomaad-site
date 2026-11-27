@@ -1,0 +1,365 @@
+/* ═══════════ NOMAAD FINANCE PRO · Apple Platinum Design System (MASTER 2026, эзний эцсийн сонголт) ═══════════
+   ХАМГИЙН СҮҮЛД ачаална (style.css → fin.css → ui2.css / staff2.css → platinum.css). Буцаах бол энэ <link>-ийг хасахад болно.
+   Бүтэц: 1) Токен (layout, typography, spacing, component, financial, status, company, chart) · 2) Light/Dark · 3) Хуучин хувьсагчийг токенд холбох
+          4) Удирдлагын бүрхүүл (sidebar, header) · 5) Нийтлэг компонент · 6) Ажилтны хуудас · 7) Төлөв (loading/empty/error) · 8) Хэвлэх
+   Контраст (WCAG AA): цайвар дэвсгэр дээрх бичвэрт #1769E8 → #125BCB (4.36 → 5.4), #16805D → #12704F (4.49 → 5.5); бусад HEX өөрчлөгдөөгүй. */
+
+:root{
+  /* ── Layout ── */
+  --pt-side-w:248px; --pt-side-w-c:70px; --pt-head-h:60px; --pt-pad:28px; --pt-pad-m:16px; --pt-gap:20px;
+  /* ── Typography ── */
+  --pt-font:system-ui,-apple-system,BlinkMacSystemFont,"Inter","Noto Sans","Segoe UI",sans-serif;
+  --pt-fs-page:28px; --pt-fs-sec:19px; --pt-fs-card:13.5px; --pt-fs-kpi:30px; --pt-fs-body:14px; --pt-fs-table:13.5px; --pt-fs-2:12.5px;
+  /* ── Spacing ── */
+  --pt-s1:4px; --pt-s2:8px; --pt-s3:12px; --pt-s4:16px; --pt-s5:20px; --pt-s6:24px; --pt-s7:32px;
+  /* ── Component ── */
+  --pt-r-card:12px; --pt-r-btn:8px; --pt-r-in:8px; --pt-r-modal:16px; --pt-btn-h:40px; --pt-btn-h-m:48px; --pt-tap:44px;
+  --pt-shadow:0 1px 2px rgba(16,24,40,.04); --pt-shadow-pop:0 8px 24px rgba(16,24,40,.12); --pt-ring:0 0 0 3px rgba(23,105,232,.28);
+
+  /* ── Үндсэн өнгө (light) ── */
+  --pt-bg:#F2F4F7; --pt-side:#FFFFFF; --pt-head:#FFFFFF; --pt-card:#FFFFFF; --pt-input:#FFFFFF; --pt-disabled:#EDF0F4;
+  --pt-primary:#1769E8; --pt-primary-h:#125BCB; --pt-primary-a:#104DAA; --pt-primary-soft:#EAF1FD; --pt-primary-on-soft:#125BCB; --pt-on-primary:#FFFFFF;
+  --pt-text:#22252B; --pt-text-2:#30343B; --pt-muted:#596273; --pt-deco:#78808C; --pt-border:#E4E7EC; --pt-divider:#E4E7EC; --pt-hover:#F2F4F7; --pt-selected:#EAF1FD;
+
+  /* ── Санхүүгийн утга (§12) ── */
+  --fin-revenue:#1769E8; --fin-profit:#16805D; --fin-loss:#C93636; --fin-opex:#B45309; --fin-bank:#22252B; --fin-cash:#22252B;
+  --fin-inventory:#6941C6; --fin-receivable:#087E8B; --fin-payable:#B45309; --fin-transit:#52657E; --fin-boost:#6941C6;
+  --fin-transfer:#52657E; --fin-provisional:#596273; --fin-unknown:#596273; --fin-in:#1769E8; --fin-out:#B45309;
+
+  /* ── Төлөв (§13) text / bg ── */
+  --st-ok:#12704F;      --st-ok-bg:#EAF7F1;
+  --st-wait:#B45309;    --st-wait-bg:#FFF6E5;
+  --st-check:#125BCB;   --st-check-bg:#EAF1FD;
+  --st-approve:#6941C6; --st-approve-bg:#F2EDFC;
+  --st-bad:#C93636;     --st-bad-bg:#FFF0F0;
+  --st-prov:#596273;    --st-prov-bg:#F2F4F7;
+  --st-off:#596273;     --st-off-bg:#EDF0F4;
+  --risk-critical:#C93636; --risk-high:#B45309; --risk-medium:#8A6500; --risk-low:#52657E; --risk-done:#16805D;
+
+  /* ── Компани (§14) — шинэ компанид CO_PALETTE-ээс тогтвортой ── */
+  --co-cozy:#1769E8; --co-travel:#6941C6; --co-meat:#087E8B; --co-personal:#52657E; --co-mgmt:#30343B;
+
+  /* ── График (§18, §22) ── */
+  --ch-sales:#1769E8; --ch-cost:#D9A05B; --ch-profit:#16805D; --ch-loss:#C93636; --ch-boost:#6941C6; --ch-recv:#087E8B; --ch-prev:#AAB4C4; --ch-grid:#E4E7EC; --ch-axis:#596273;
+  --bst-approved:#22252B; --bst-spent:#6941C6; --bst-alloc-unspent:#C4B5E9; --bst-unalloc:#E4E7EC; --bst-near:#B45309; --bst-over:#C93636;
+}
+/* ── Dark mode (§26) — хэрэглэгчийн сонголт data-theme-ээр хадгалагдана (common.js) ── */
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --pt-bg:#101318; --pt-side:#171B22; --pt-head:#171B22; --pt-card:#1C222C; --pt-input:#141920; --pt-disabled:#232A35;
+  --pt-primary:#6EA8FF; --pt-primary-h:#8DBBFF; --pt-primary-a:#A9CBFF; --pt-primary-soft:#1B2A44; --pt-primary-on-soft:#9CC4FF; --pt-on-primary:#0B1220;
+  --pt-text:#F4F6FA; --pt-text-2:#D5DBE5; --pt-muted:#A8B2C1; --pt-deco:#7E8898; --pt-border:#2C3440; --pt-divider:#2C3440; --pt-hover:#222A35; --pt-selected:#1B2A44;
+  --fin-revenue:#6EA8FF; --fin-profit:#3CCB8F; --fin-loss:#FF7B7B; --fin-opex:#F5A524; --fin-bank:#F4F6FA; --fin-cash:#F4F6FA; --fin-inventory:#A98BFA; --fin-receivable:#2EC4D3;
+  --fin-payable:#F5A524; --fin-transit:#9AA9BF; --fin-boost:#A98BFA; --fin-transfer:#9AA9BF; --fin-provisional:#A8B2C1; --fin-unknown:#A8B2C1; --fin-in:#6EA8FF; --fin-out:#F5A524;
+  --st-ok:#3CCB8F; --st-ok-bg:#12291F; --st-wait:#F5A524; --st-wait-bg:#2E2412; --st-check:#8DBBFF; --st-check-bg:#1B2A44; --st-approve:#B9A0FF; --st-approve-bg:#271F3F;
+  --st-bad:#FF7B7B; --st-bad-bg:#3A1C1E; --st-prov:#A8B2C1; --st-prov-bg:#232A35; --st-off:#A8B2C1; --st-off-bg:#232A35;
+  --risk-critical:#FF7B7B; --risk-high:#F5A524; --risk-medium:#E2C25A; --risk-low:#9AA9BF; --risk-done:#3CCB8F;
+  --co-cozy:#6EA8FF; --co-travel:#A98BFA; --co-meat:#2EC4D3; --co-personal:#9AA9BF; --co-mgmt:#C3CAD5;
+  --ch-sales:#6EA8FF; --ch-cost:#E2B373; --ch-profit:#3CCB8F; --ch-loss:#FF7B7B; --ch-boost:#A98BFA; --ch-recv:#2EC4D3; --ch-prev:#5B6677; --ch-grid:#2C3440; --ch-axis:#A8B2C1;
+  --bst-approved:#F4F6FA; --bst-spent:#A98BFA; --bst-alloc-unspent:#4B3F78; --bst-unalloc:#2C3440; --bst-near:#F5A524; --bst-over:#FF7B7B;
+  --pt-shadow:none; --pt-shadow-pop:0 8px 24px rgba(0,0,0,.5); --pt-ring:0 0 0 3px rgba(110,168,255,.35);
+}}
+:root[data-theme="dark"]{
+  --pt-bg:#101318; --pt-side:#171B22; --pt-head:#171B22; --pt-card:#1C222C; --pt-input:#141920; --pt-disabled:#232A35;
+  --pt-primary:#6EA8FF; --pt-primary-h:#8DBBFF; --pt-primary-a:#A9CBFF; --pt-primary-soft:#1B2A44; --pt-primary-on-soft:#9CC4FF; --pt-on-primary:#0B1220;
+  --pt-text:#F4F6FA; --pt-text-2:#D5DBE5; --pt-muted:#A8B2C1; --pt-deco:#7E8898; --pt-border:#2C3440; --pt-divider:#2C3440; --pt-hover:#222A35; --pt-selected:#1B2A44;
+  --fin-revenue:#6EA8FF; --fin-profit:#3CCB8F; --fin-loss:#FF7B7B; --fin-opex:#F5A524; --fin-bank:#F4F6FA; --fin-cash:#F4F6FA; --fin-inventory:#A98BFA; --fin-receivable:#2EC4D3;
+  --fin-payable:#F5A524; --fin-transit:#9AA9BF; --fin-boost:#A98BFA; --fin-transfer:#9AA9BF; --fin-provisional:#A8B2C1; --fin-unknown:#A8B2C1; --fin-in:#6EA8FF; --fin-out:#F5A524;
+  --st-ok:#3CCB8F; --st-ok-bg:#12291F; --st-wait:#F5A524; --st-wait-bg:#2E2412; --st-check:#8DBBFF; --st-check-bg:#1B2A44; --st-approve:#B9A0FF; --st-approve-bg:#271F3F;
+  --st-bad:#FF7B7B; --st-bad-bg:#3A1C1E; --st-prov:#A8B2C1; --st-prov-bg:#232A35; --st-off:#A8B2C1; --st-off-bg:#232A35;
+  --risk-critical:#FF7B7B; --risk-high:#F5A524; --risk-medium:#E2C25A; --risk-low:#9AA9BF; --risk-done:#3CCB8F;
+  --co-cozy:#6EA8FF; --co-travel:#A98BFA; --co-meat:#2EC4D3; --co-personal:#9AA9BF; --co-mgmt:#C3CAD5;
+  --ch-sales:#6EA8FF; --ch-cost:#E2B373; --ch-profit:#3CCB8F; --ch-loss:#FF7B7B; --ch-boost:#A98BFA; --ch-recv:#2EC4D3; --ch-prev:#5B6677; --ch-grid:#2C3440; --ch-axis:#A8B2C1;
+  --bst-approved:#F4F6FA; --bst-spent:#A98BFA; --bst-alloc-unspent:#4B3F78; --bst-unalloc:#2C3440; --bst-near:#F5A524; --bst-over:#FF7B7B;
+  --pt-shadow:none; --pt-shadow-pop:0 8px 24px rgba(0,0,0,.5); --pt-ring:0 0 0 3px rgba(110,168,255,.35);
+}
+
+/* ═══ 3. Хуучин хувьсагчийг Platinum токенд холбох (бүх хуудас, inline style ч дагана) ═══ */
+html:root:is([data-theme],:not([data-theme])) body.bz-admin, html:root:is([data-theme],:not([data-theme])) body.pos10, html:root:is([data-theme],:not([data-theme])) body{   /* (0,3,2) — fin.css/ui2.css-ийн хар горимын (0,3,1) дүрмээс давуу */
+  --bg:var(--pt-bg); --surface:var(--pt-card); --surface-alt:var(--pt-hover); --border:var(--pt-border); --border-strong:#CDD3DB;
+  --text:var(--pt-text); --text-2:var(--pt-muted); --text-3:var(--pt-deco); --ink:var(--pt-text); --muted:var(--pt-muted); --mut:var(--pt-muted); --line:var(--pt-border); --ln:var(--pt-border);
+  --primary:var(--pt-primary); --on-primary:var(--pt-on-primary); --primary-hover:var(--pt-primary-h); --primary-soft:var(--pt-primary-soft); --accent:var(--pt-primary);
+  --b-blue:var(--pt-primary); --b-blue-d:var(--pt-primary-h); --p:var(--pt-primary); --p-d:var(--pt-primary-h); --p-50:var(--pt-primary-soft); --b-ink:var(--pt-text); --b-mut:var(--pt-muted); --b-line:var(--pt-border); --b-bg:var(--pt-bg);
+  --sidebar:var(--pt-side); --nav-bg:var(--pt-side); --nav-2:var(--pt-side); --nav-on:var(--pt-selected); --nav-hov:var(--pt-hover); --nav-txt:var(--pt-text-2); --nav-txt2:var(--pt-muted); --nav-acc:var(--pt-primary); --nav-ink:var(--pt-text-2); --nav-ink-2:var(--pt-muted);
+  --row-l1:var(--pt-text); --row-l2:var(--pt-hover); --row-tot:var(--pt-hover); --sub-line:var(--pt-deco); --info:var(--pt-primary-on-soft); --info-soft:var(--pt-primary-soft); --neutral-soft:var(--pt-hover);
+  --income:var(--fin-in); --income-soft:var(--st-check-bg); --expense:var(--fin-out); --expense-soft:var(--st-wait-bg); --warning:var(--st-wait); --warning-soft:var(--st-wait-bg);
+  --green:var(--st-ok); --green-soft:var(--st-ok-bg); --ok:var(--st-ok); --red:var(--st-bad); --red-soft:var(--st-bad-bg); --bad:var(--st-bad);
+  --kpi-blue:var(--pt-card); --kpi-amber:var(--pt-card); --radius:var(--pt-r-card); --shadow:var(--pt-shadow);
+  /* ажилтны хуудас (staff2.css) */
+  --n-bg:var(--pt-bg); --n-surface:var(--pt-card); --n-surface-2:var(--pt-hover); --n-line:var(--pt-border); --n-line-2:#CDD3DB; --n-fg:var(--pt-text); --n-fg-2:var(--pt-text-2); --n-fg-3:var(--pt-muted);
+  --n-primary:var(--pt-primary); --n-on-primary:var(--pt-on-primary); --n-primary-soft:var(--pt-primary-soft); --n-accent:var(--pt-primary); --n-accent-soft:var(--pt-primary-soft);
+  --n-warn:var(--st-wait); --n-warn-soft:var(--st-wait-bg); --n-bad:var(--st-bad); --n-bad-soft:var(--st-bad-bg); --n-r:var(--pt-r-card); --n-r-lg:var(--pt-r-card); --n-tap:var(--pt-tap);
+  font-family:var(--pt-font); font-size:var(--pt-fs-body); color:var(--pt-text); background:var(--pt-bg);
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) body{ --border-strong:#3A4350; --n-line-2:#3A4350; } }
+:root[data-theme="dark"] body{ --border-strong:#3A4350; --n-line-2:#3A4350; }
+
+/* Мөнгөн дүн, тоо — tabular numerals */
+body .num, body td.num, body .money, body .fn-kpi b, body .kpi b, body .home-amt, body .n-num, body table td:not(:first-child), body .pos-total, body .total { font-variant-numeric:tabular-nums; }
+
+/* ═══ 4. Удирдлагын бүрхүүл: цагаан sidebar, header ═══ */
+html body.bz-admin .subnav{ background:var(--pt-side); color:var(--pt-text-2); border-right:1px solid var(--pt-border); box-shadow:none; }
+html body.bz-admin .fn-brand{ background:var(--pt-side); border-bottom:1px solid var(--pt-divider); }
+html body.bz-admin .fn-brand b{ color:var(--pt-text); letter-spacing:-.01em; }
+html body.bz-admin .fn-logo{ background:var(--pt-primary); color:var(--pt-on-primary); border-radius:8px; }
+html body.bz-admin .fn-gr{ color:var(--pt-text-2); border-radius:8px; font-weight:500; }
+html body.bz-admin .fn-gr:hover{ background:var(--pt-hover); color:var(--pt-text); }
+html body.bz-admin .fn-gr.on{ background:var(--pt-selected); color:var(--pt-primary-on-soft); font-weight:600; }
+html body.bz-admin .fn-gr.on svg, html body.bz-admin .fn-gr.on .ico{ color:var(--pt-primary); }
+html body.bz-admin .fn-pages li button{ color:var(--pt-muted); border-radius:8px; }
+html body.bz-admin .fn-pages li button:hover{ background:var(--pt-hover); color:var(--pt-text); }
+html body.bz-admin .fn-pages li button.on{ background:var(--pt-selected); color:var(--pt-primary-on-soft); box-shadow:none; font-weight:600; }
+html body.bz-admin .fn-pages .fn-subh{ color:var(--pt-deco); font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; }
+html body.bz-admin .fn-sep{ background:var(--pt-divider); }
+html body.bz-admin .fn-1{ scrollbar-color:#CDD3DB transparent; }
+html body.bz-admin .fn-gr .fn-badge, html body.bz-admin .fn-pages .fn-badge{ background:var(--st-bad); color:#fff; }
+html body.bz-admin .bz-head{ background:var(--pt-head); border-bottom:1px solid var(--pt-border); min-height:var(--pt-head-h); box-shadow:none!important; }
+html body.bz-admin .bz-crumb, html body.bz-admin .bz-crumb b{ color:var(--pt-text); font-weight:600; }
+html body.bz-admin .bz-content{ background:var(--pt-bg); padding:var(--pt-pad); }
+html body.bz-admin .fn-co{ background:var(--pt-hover); color:var(--pt-text); border:1px solid var(--pt-border); }
+html body.bz-admin .gs input, html body.bz-admin .gs-i{ background:var(--pt-hover); border:1px solid var(--pt-border); border-radius:var(--pt-r-in); color:var(--pt-text); }
+html body.bz-admin .gs-res{ background:var(--pt-card); border:1px solid var(--pt-border); border-radius:var(--pt-r-card); box-shadow:var(--pt-shadow-pop); }
+/* компанийн тэмдэг — компанийн өнгө зөвхөн тэмдэг, нэрэнд (ашиг/алдагдлын өнгийг орлохгүй) */
+html body .mono{ border-radius:8px; }
+html body .crumb-co .mono, html body .sub-co .mono, html body .co-card .mono{ background:var(--co, var(--pt-primary)); color:#fff; }
+html body .co-card{ border-top:3px solid var(--co, var(--pt-border)); }
+
+/* ═══ 5. Нийтлэг компонент ═══ */
+/* Гарчиг */
+html body.bz-admin #view > h1, html body.bz-admin .pt-page-title{ font-size:var(--pt-fs-page); font-weight:700; letter-spacing:-.02em; color:var(--pt-text); }
+html body.bz-admin .card h2{ font-size:var(--pt-fs-sec); font-weight:650; color:var(--pt-text); letter-spacing:-.01em; }
+/* Карт — бүгд цагаан, нимгэн хүрээ, жижиг сүүдэр, gradient-гүй */
+html body .card, html body.bz-admin .fn-kpi, html body .kpi, html body .home-card, html body .home-tile, html body .task-card, html body .co-card{
+  background:var(--pt-card)!important; border:1px solid var(--pt-border); border-radius:var(--pt-r-card); box-shadow:var(--pt-shadow); background-image:none!important; }
+html body.bz-admin .fn-home2 > .card{ border-top:1px solid var(--pt-border); }
+html body.bz-admin .card{ padding:var(--pt-s5); }
+/* KPI — цагаан карт, утга нь өнгөтэй */
+html body.bz-admin .fn-kpi small, html body .kpi small{ color:var(--pt-muted); font-size:var(--pt-fs-card); font-weight:500; }
+html body.bz-admin .fn-kpi b, html body .kpi b{ font-size:var(--pt-fs-kpi); font-weight:700; letter-spacing:-.02em; color:var(--pt-text); }
+html body.bz-admin .fn-kpi:has(b.pos), html body.bz-admin .fn-kpi:has(b.neg){ background:var(--pt-card)!important; }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi{ background:var(--pt-card)!important; }
+html body .fn-kpi b.pos, html body .kpi b.pos{ color:var(--fin-profit); }
+html body .fn-kpi b.neg, html body .kpi b.neg{ color:var(--fin-loss); }
+/* Санхүүгийн утгын класс (JS-ээс ашиглана) */
+.v-rev{color:var(--fin-revenue)!important}.v-profit{color:var(--fin-profit)!important}.v-loss{color:var(--fin-loss)!important}.v-opex{color:var(--fin-opex)!important}
+.v-bank,.v-cash{color:var(--fin-bank)!important}.v-inv{color:var(--fin-inventory)!important}.v-recv{color:var(--fin-receivable)!important}.v-pay{color:var(--fin-payable)!important}
+.v-transit,.v-transfer{color:var(--fin-transit)!important}.v-boost{color:var(--fin-boost)!important}.v-prov,.v-unknown{color:var(--fin-provisional)!important;font-style:normal}
+.v-na::after{content:"Мэдээлэл алга";color:var(--fin-unknown);font-size:.8em;font-weight:500}
+
+/* Товч — үндсэн цэнхэр, хоёрдогч цагаан хүрээтэй */
+html body .b-btn, html body .btn, html body button.mini, html body .mini{
+  font-family:var(--pt-font); min-height:var(--pt-btn-h); border-radius:var(--pt-r-btn); border:1px solid var(--pt-border); background:var(--pt-card); color:var(--pt-text)!important;
+  font-weight:600; box-shadow:none; transition:background .12s, border-color .12s; }
+html body .mini, html body button.mini{ min-height:32px; }
+html body .b-btn:hover, html body .btn:hover, html body .mini:hover{ background:var(--pt-hover); border-color:#CDD3DB; }
+html body .b-btn.primary, html body .btn:not(.ghost):not(.ghost2):not(.sec):not(.danger):not(.warn):not(.sm), html body .btn.primary, html body .home-sell{
+  background:var(--pt-primary)!important; border-color:var(--pt-primary)!important; color:var(--pt-on-primary)!important; }
+html body .b-btn.primary:hover, html body .btn.primary:hover, html body .home-sell:hover{ background:var(--pt-primary-h)!important; border-color:var(--pt-primary-h)!important; }
+html body .b-btn.primary:active, html body .btn.primary:active, html body .home-sell:active{ background:var(--pt-primary-a)!important; }
+html body .btn.ghost, html body .btn.ghost2, html body .btn.sec{ background:var(--pt-card)!important; color:var(--pt-text)!important; border:1px solid var(--pt-border)!important; }
+html body .btn.danger, html body .b-btn.danger{ background:var(--pt-card)!important; color:var(--st-bad)!important; border:1px solid var(--st-bad)!important; }
+html body button:disabled, html body .btn:disabled, html body .b-btn:disabled{ background:var(--pt-disabled)!important; color:var(--pt-deco)!important; border-color:var(--pt-border)!important; cursor:not-allowed; }
+html body :focus-visible{ outline:none; box-shadow:var(--pt-ring)!important; }
+/* Input */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), html body select, html body textarea{
+  background:var(--pt-input); color:var(--pt-text); border:1px solid var(--pt-border); border-radius:var(--pt-r-in); font-family:var(--pt-font); }
+html body input:focus, html body select:focus, html body textarea:focus{ border-color:var(--pt-primary); box-shadow:var(--pt-ring); outline:none; }
+html body input::placeholder, html body textarea::placeholder{ color:var(--pt-deco); }
+html body label{ color:var(--pt-text-2); }
+/* Seg, tab */
+html body .seg{ background:var(--pt-hover); border:1px solid var(--pt-border); border-radius:var(--pt-r-btn); }
+html body .seg button{ background:transparent; color:var(--pt-text-2); border-radius:6px; }
+html body .seg button.on, html body .seg .on{ background:var(--pt-card); color:var(--pt-text); box-shadow:0 1px 2px rgba(16,24,40,.08); }
+html body .subtabs button{ color:var(--pt-muted); border-radius:8px; }
+html body .subtabs button.on{ background:var(--pt-selected); color:var(--pt-primary-on-soft); }
+/* Хүснэгт (§19) */
+html body table{ background:var(--pt-card); border-collapse:collapse; font-size:var(--pt-fs-table); color:var(--pt-text); }
+html body th{ background:var(--pt-hover)!important; color:var(--pt-muted)!important; font-weight:600; font-size:12.5px; border-bottom:1px solid var(--pt-border); text-align:left; }
+html body td{ border-bottom:1px solid var(--pt-divider); }
+html body th.num, html body td.num, html body td.r, html body th.r{ text-align:right; }
+html body tbody tr:hover > td{ background:var(--pt-hover); }
+html body tr.sel > td, html body tr.on > td, html body tr.selected > td{ background:var(--pt-selected)!important; }
+html body tr.tot > td, html body tr.total > td, html body tfoot td, html body tr._b > td{ background:var(--pt-hover)!important; font-weight:700; }
+html body.bz-admin #view tr.dcat td{ background:var(--pt-hover); }
+/* Шошго, төлөв (§13) — өнгө + текст */
+html body .tag, html body .chip, html body .badge, html body .pill, .pt-st{ border-radius:999px; font-weight:600; font-size:12px; padding:2px 8px; }
+.pt-st{ display:inline-flex; align-items:center; gap:4px; line-height:18px; }
+.st-ok,.st-success{color:var(--st-ok)!important;background:var(--st-ok-bg)!important}
+.st-wait,.st-pending{color:var(--st-wait)!important;background:var(--st-wait-bg)!important}
+.st-check{color:var(--st-check)!important;background:var(--st-check-bg)!important}
+.st-approve{color:var(--st-approve)!important;background:var(--st-approve-bg)!important}
+.st-bad,.st-error,.st-overdue{color:var(--st-bad)!important;background:var(--st-bad-bg)!important}
+.st-prov{color:var(--st-prov)!important;background:var(--st-prov-bg)!important}
+.st-off,.st-cancel{color:var(--st-off)!important;background:var(--st-off-bg)!important}
+.risk-critical{color:var(--risk-critical)!important}.risk-high{color:var(--risk-high)!important}.risk-medium{color:var(--risk-medium)!important}.risk-low{color:var(--risk-low)!important}.risk-done{color:var(--risk-done)!important}
+/* Modal, sheet, dropdown, toast, tooltip */
+html body .sheet .panel, html body .panel, html body .modal, html body dialog{ background:var(--pt-card); color:var(--pt-text); border-radius:var(--pt-r-modal); border:1px solid var(--pt-border); box-shadow:var(--pt-shadow-pop); }
+html body .toast{ background:var(--pt-text); color:var(--pt-card); border-radius:10px; box-shadow:var(--pt-shadow-pop); }
+html body [role=tooltip], html body .tip{ background:var(--pt-text); color:var(--pt-card); border-radius:6px; font-size:12px; }
+/* Boost progress bar (§22) */
+.pt-bar{ display:flex; height:10px; border-radius:999px; overflow:hidden; background:var(--bst-unalloc); }
+.pt-bar > i{ display:block; height:100%; } .pt-bar .spent{background:var(--bst-spent)} .pt-bar .unspent{background:var(--bst-alloc-unspent)} .pt-bar .over{background:var(--bst-over)}
+
+/* ═══ 6. Ажилтны хуудас (§23–§25) ═══ */
+html body.pos10{ background:var(--pt-bg); }
+html body.pos10 .top{ background:var(--pt-head)!important; color:var(--pt-text)!important; border-bottom:1px solid var(--pt-border); box-shadow:none; }
+html body.pos10 .top *{ color:inherit; }
+html body.pos10 .home-tile svg{ color:var(--pt-primary); }
+html body.pos10 .home-tile{ color:var(--pt-text); }
+html body.pos10 .home-sell{ min-height:56px; border-radius:var(--pt-r-card); font-size:17px; }
+html body.pos10 .bnav{ background:var(--pt-head); border-top:1px solid var(--pt-border); }
+html body.pos10 .bnav button, html body.pos10 .bnav a{ color:var(--pt-muted); }
+html body.pos10 .bnav .on, html body.pos10 .bnav button.on, html body.pos10 .bnav a.on{ color:var(--pt-primary)!important; }
+html body.pos10 .home-tile i, html body.pos10 .bnav i{ background:var(--st-bad); }
+html body.pos10 .pv-quick .on, html body.pos10 .sel, html body.pos10 .picked{ border-color:var(--pt-primary)!important; box-shadow:0 0 0 1px var(--pt-primary) inset; }
+html body.pos10 .off{ color:var(--st-wait); }
+html body.pos10 .netp.on{ color:var(--st-ok); } html body.pos10 .netp.off{ color:var(--st-wait); }
+html body.pos10 .warn{ color:var(--st-wait); background:var(--st-wait-bg); }
+@media (max-width:760px){
+  html body{ --pt-pad:var(--pt-pad-m); }
+  html body .b-btn, html body .btn{ min-height:var(--pt-btn-h-m); }
+  html body input:not([type=checkbox]):not([type=radio]), html body select, html body textarea{ font-size:16px; }   /* iOS томруулалтаас сэргийлнэ */
+  html body.bz-admin .bz-content{ padding:var(--pt-pad-m); }
+  html body.bz-admin .fn-kpi b, html body .kpi b{ font-size:26px; }
+}
+html body.pos10 .pos-foot, html body.pos10 .bnav{ padding-bottom:max(8px, env(safe-area-inset-bottom)); }
+
+/* ═══ 7. Loading, empty, error ═══ */
+.pt-empty{ padding:32px 16px; text-align:center; color:var(--pt-muted); }
+.pt-empty b{ display:block; color:var(--pt-text); font-size:15px; margin-bottom:4px; }
+.pt-error{ padding:12px 16px; border-radius:var(--pt-r-card); background:var(--st-bad-bg); color:var(--st-bad); border:1px solid color-mix(in srgb, var(--st-bad) 30%, transparent); }
+.pt-skel{ background:linear-gradient(90deg,var(--pt-hover),var(--pt-border),var(--pt-hover)); background-size:200% 100%; animation:pt-sk 1.2s infinite; border-radius:6px; min-height:12px; }
+@keyframes pt-sk{ to{ background-position:-200% 0; } }
+@media (prefers-reduced-motion:reduce){ .pt-skel{ animation:none; } }
+
+/* ═══ 8. Хэвлэх (A4) ═══ */
+@media print{ html body{ background:#fff!important; color:#000; } html body .subnav, html body .bz-head, html body .bnav{ display:none!important; } html body .card{ box-shadow:none; border-color:#ccc; } }
+
+/* ═══ Удирдлагын нүүр (§17): 5 гол үзүүлэлт ═══ */
+html body.bz-admin .pt-kpis5{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--pt-s4); }
+html body.bz-admin .pt-kpi{ text-align:left; cursor:pointer; font:inherit; display:flex; flex-direction:column; gap:6px; padding:var(--pt-s5); min-height:auto; }
+html body.bz-admin .pt-kpi:hover{ border-color:#CDD3DB; }
+html body.bz-admin .pt-kpi em{ font-style:normal; font-size:var(--pt-fs-2); color:var(--pt-muted); }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi b{ color:var(--pt-text); }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi b.v-rev{ color:var(--fin-revenue); }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi b.v-profit{ color:var(--fin-profit); }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi b.v-loss{ color:var(--fin-loss); }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi b.v-prov{ color:var(--fin-provisional); }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi b.v-cash{ color:var(--fin-cash); }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi b.v-inv{ color:var(--fin-inventory); }
+@media (max-width:1100px){ html body.bz-admin .pt-kpis5{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:760px){ html body.bz-admin .pt-kpis5{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+html body.bz-admin #view > h2, html body.bz-admin .co-sec, html body.bz-admin #view .sec-h{ color:var(--pt-text); }
+html body.bz-admin .sec-title{ color:var(--pt-text); font-size:var(--pt-fs-sec); font-weight:650; }
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi:nth-child(n) b{ color:var(--pt-text); }   /* ui2.css-ийн байрлалаар будах дүрмийг цуцална — өнгө зөвхөн утгаар (.v-*) */
+html body.bz-admin .fn-home-h + .fn-kpis .fn-kpi:nth-child(n){ background:var(--pt-card)!important; }
+html body.bz-admin .fn-leg{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:var(--pt-fs-2); color:var(--pt-muted); }
+
+/* ═══ Нэвтрэх (ажилтан, удирдлага): gradient-гүй, цайвар, компанийн тэмдэг л өнгөтэй ═══ */
+html body .login{ background:var(--pt-bg)!important; background-image:none!important; color:var(--pt-text); }
+html body .login h1, html body .login h2, html body .login .brand, html body .login > div > b, html body .login p, html body .login > .muted{ color:var(--pt-text)!important; }
+html body .login .muted, html body .login small{ color:var(--pt-muted)!important; }
+html body .login .ico, html body .login .logo, html body .login .mono{ background:var(--co, var(--pt-primary))!important; color:#fff!important; border-radius:12px; }
+html body .login .card{ border:1px solid var(--pt-border); box-shadow:var(--pt-shadow); }
+
+/* ═══ Sidebar (§16): лого + FINANCE PRO, цэс хайх, эвхэгдэх 70px ═══ */
+html body.bz-admin .fn-brand{ display:flex; align-items:center; gap:10px; padding:14px 14px 12px; }
+html body.bz-admin .fn-brand b{ display:flex; flex-direction:column; line-height:1.1; cursor:pointer; font-size:15px; }
+html body.bz-admin .fn-brand b small{ font-size:10.5px; letter-spacing:.08em; color:var(--pt-muted); font-weight:600; }
+html body.bz-admin .fn-brand .fn-logo{ cursor:pointer; width:30px; height:30px; flex:none; }
+html body.bz-admin .fn-col-btn{ margin-left:auto; width:30px; height:30px; min-height:30px; border:1px solid var(--pt-border); border-radius:8px; background:var(--pt-card); color:var(--pt-muted); display:grid; place-items:center; cursor:pointer; padding:0; }
+html body.bz-admin .fn-col-btn svg{ width:16px; height:16px; }
+html body.bz-admin .fn-col-btn:hover{ background:var(--pt-hover); color:var(--pt-text); }
+html body.bz-admin .fn-search{ position:relative; padding:0 12px 10px; }
+html body.bz-admin .fn-search input{ width:100%; height:36px; padding:0 10px; font-size:13.5px; background:var(--pt-hover); }
+html body.bz-admin .fn-qres{ position:absolute; left:12px; right:12px; top:40px; z-index:40; background:var(--pt-card); border:1px solid var(--pt-border); border-radius:var(--pt-r-card); box-shadow:var(--pt-shadow-pop); padding:6px; max-height:60vh; overflow:auto; }
+html body.bz-admin .fn-qres button{ display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:0; background:none; border-radius:8px; color:var(--pt-text); text-align:left; cursor:pointer; font:inherit; font-size:13.5px; }
+html body.bz-admin .fn-qres button:hover{ background:var(--pt-hover); }
+html body.bz-admin .fn-qres small{ color:var(--pt-muted); font-size:11.5px; }
+@media (min-width:761px){
+  html body.bz-admin.pt-side-c .bz, html body.bz-admin.pt-side-c .bz.has-sub{ grid-template-columns:var(--pt-side-w-c) 1fr; }
+  html body.bz-admin.pt-side-c .fn-brand b, html body.bz-admin.pt-side-c .fn-search, html body.bz-admin.pt-side-c .fn-t, html body.bz-admin.pt-side-c .fn-pages, html body.bz-admin.pt-side-c .fn-gr .fn-badge{ display:none; }
+  html body.bz-admin.pt-side-c .fn-brand{ flex-direction:column; padding:12px 8px; }
+  html body.bz-admin.pt-side-c .fn-col-btn{ margin:0; transform:rotate(180deg); }
+  html body.bz-admin.pt-side-c .fn-gr{ justify-content:center; padding:10px 0; }
+}
+
+/* ═══ Төлөвийн шошго (§13, §20, §21) — .st (захиалга г.м.), .tag ═══ */
+html body .st, html body .tag{ display:inline-flex; align-items:center; gap:4px; border-radius:999px; font-size:12px; font-weight:600; padding:2px 8px; line-height:18px; white-space:nowrap; background:var(--st-off-bg); color:var(--st-off); }
+html body .st.n, html body .st.b, html body .tag.b{ background:var(--st-check-bg); color:var(--st-check); }        /* шинэ, шалгаж байгаа — цэнхэр */
+html body .st.t{ background:var(--st-off-bg); color:var(--fin-transit); }                                            /* замд яваа — хөх саарал */
+html body .st.g, html body .tag.g{ background:var(--st-ok-bg); color:var(--st-ok); }                                 /* баталгаажсан, хүргэгдсэн — ногоон */
+html body .st.y, html body .tag.y{ background:var(--st-wait-bg); color:var(--st-wait); }                             /* хүлээгдэж буй, буцаасан — улбар шар */
+html body .st.r, html body .tag.r{ background:var(--st-bad-bg); color:var(--st-bad); }                               /* алдаа, хугацаа хэтэрсэн — улаан */
+html body .st.x{ background:var(--st-off-bg); color:var(--st-off); }                                                 /* цуцлагдсан — саарал */
+html body .st.p{ background:var(--st-approve-bg); color:var(--st-approve); }                                         /* зөвшөөрөл хүлээж буй — нил ягаан */
+/* Мөрийг бүхэлд нь будахгүй (§19): зөвхөн нүд, шошго */
+html body.bz-admin tr.st-low td{ background:transparent; } html body.bz-admin tr.st-low td:first-child{ box-shadow:inset 3px 0 0 var(--st-wait); }
+html body.bz-admin tr.st-out td{ background:transparent; } html body.bz-admin tr.st-out td:first-child{ box-shadow:inset 3px 0 0 var(--st-bad); }   /* дууссан — улаан зураас (§20) */
+
+/* ═══ Boost progress bar (§22) ═══ */
+html body .pt-bst{ margin-bottom:var(--pt-s4); }
+html body .pt-bst-h{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:10px; }
+html body .pt-bst-h span{ font-weight:600; font-variant-numeric:tabular-nums; color:var(--bst-approved); }
+html body .pt-bar{ height:12px; }
+html body .pt-bar .unver{ background:repeating-linear-gradient(45deg,var(--bst-alloc-unspent),var(--bst-alloc-unspent) 4px,transparent 4px,transparent 8px); }   /* баталгаажаагүй — тасархай */
+html body .pt-leg{ display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:10px; font-size:var(--pt-fs-2); color:var(--pt-muted); }
+html body .pt-leg i{ display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+html body .pt-leg i.spent{ background:var(--bst-spent); } html body .pt-leg i.unspent{ background:var(--bst-alloc-unspent); } html body .pt-leg i.un{ background:var(--bst-unalloc); border:1px solid var(--pt-border); }
+html body .pt-leg i.unver{ background:repeating-linear-gradient(45deg,var(--bst-alloc-unspent),var(--bst-alloc-unspent) 2px,transparent 2px,transparent 4px); border:1px solid var(--bst-alloc-unspent); }
+
+/* ═══ Өөрийн цонх (U-22) ═══ */
+.pt-dlg-ov{ position:fixed; inset:0; z-index:1000; background:rgba(16,19,24,.38); display:grid; place-items:center; padding:16px; }
+.pt-dlg{ width:min(420px,100%); background:var(--pt-card); color:var(--pt-text); border:1px solid var(--pt-border); border-radius:var(--pt-r-modal); box-shadow:var(--pt-shadow-pop); padding:20px 20px 16px; font-family:var(--pt-font); }
+.pt-dlg p{ margin:0 0 16px; font-size:15px; line-height:1.5; white-space:pre-wrap; }
+.pt-dlg-a{ display:flex; justify-content:flex-end; gap:8px; }
+.pt-dlg-a button{ min-width:120px; }
+
+/* ═══ Header (§16): 1024–1440px-д хальихгүй — хугацаа сонголт агшина, «Шинэчилсэн» цаг жижиг дэлгэцэнд нуугдана ═══ */
+html body.bz-admin .bz-head{ gap:8px; min-width:0; overflow:visible; }
+html body.bz-admin .bz-head > .fn-per{ flex:0 1 auto; min-width:0; display:flex; flex-wrap:nowrap; gap:6px; }
+html body.bz-admin .bz-head > .fn-per select{ max-width:130px; }
+html body.bz-admin .bz-head > .fn-per input[type=date]{ width:132px; min-width:0; }
+html body.bz-admin .bz-head > .bz-crumb{ flex:0 1 auto; min-width:0; }
+html body.bz-admin .bz-head > .bz-crumb select{ max-width:220px; }
+html body.bz-admin .bz-head > .bz-user{ flex:0 0 auto; min-width:0; display:flex; align-items:center; gap:4px; }
+@media (max-width:1366px){ html body.bz-admin .bz-head #updated, html body.bz-admin .bz-user > small{ display:none; } html body.bz-admin .bz-head > .gs{ flex-basis:180px; } }
+@media (max-width:1180px){ html body.bz-admin .bz-head #ownerName{ display:none; } html body.bz-admin .bz-head > .fn-per input[type=date]{ width:118px; } html body.bz-admin .bz-head > .gs{ flex-basis:130px; } }
+/* Хүснэгт карт дотроо гүйлгэнэ — хуудас бүхэлдээ хальихгүй */
+html body.bz-admin #view .card, html body.bz-admin #view .rep{ max-width:100%; }
+html body.bz-admin #view .tbl-wrap, html body.bz-admin #view .rep-body{ overflow-x:auto; }
+html body.bz-admin .bz-content{ min-width:0; }
+/* Сонголтын мөр (авлага/өглөг, банк): саарал-хар суурь, үндсэн үйлдэл цэнхэр */
+html body .d-sel{ background:var(--pt-text)!important; color:var(--pt-card)!important; border-radius:var(--pt-r-card); }
+html body .d-sel .b-btn.primary, html body .d-sel .btn.primary{ background:var(--pt-primary)!important; border-color:var(--pt-primary)!important; color:#fff!important; }
+html body .d-sel .b-btn:not(.primary){ background:transparent!important; color:var(--pt-card)!important; border-color:rgba(255,255,255,.35)!important; }
+html body.bz-admin #view .scroll{ overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
+html body.bz-admin #view .card:has(> table){ overflow-x:auto; }
+html body.bz-admin .grid2 > *, html body.bz-admin .grid3 > *, html body.bz-admin .fn-home2 > *{ min-width:0; }   /* grid-ийн нүд агуулгаараа өргөсөхгүй */
+html body.bz-admin .grid2 > .card, html body.bz-admin .grid3 > .card{ overflow-x:auto; }
+html body.pos10 .eb-badge{ min-height:var(--pt-tap); padding:0 12px; border-radius:999px; }   /* touch target ≥44px (§27) */
+.pt-dlg-typed{ display:block; margin:-4px 0 16px; font-size:13px; color:var(--pt-muted); }
+.pt-dlg-typed input{ display:block; width:100%; margin-top:6px; height:40px; padding:0 10px; font-size:16px; }
+.pt-dlg-a .danger{ background:var(--pt-card)!important; color:var(--st-bad)!important; border:1px solid var(--st-bad)!important; }
+.pt-dlg-a .danger:hover{ background:var(--st-bad-bg)!important; }
+@media (max-width:480px){ .pt-dlg-a{ flex-direction:column-reverse; } .pt-dlg-a button{ width:100%; min-height:48px; } }
+.pt-dlg-a button{ margin:0!important; align-self:stretch; }
+
+/* ═══ Ажилтны хуудас — компьютерийн өргөнд зүүн цэс (ep-nav): цагаан, сонгосон #EAF1FD / #125BCB (§16, §23) ═══ */
+html body.pos10 .ep-nav{ background:var(--pt-side)!important; background-image:none!important; border-right:1px solid var(--pt-border); color:var(--pt-text-2); box-shadow:none; }
+html body.pos10 .ep-nav *{ color:inherit; }
+html body.pos10 .ep-brand, html body.pos10 .ep-brand b{ color:var(--pt-text)!important; }
+html body.pos10 .ep-brand .mono{ background:var(--co, var(--pt-primary))!important; color:#fff!important; }
+html body.pos10 .ep-grp{ background:transparent!important; padding:4px 0; margin-bottom:8px; }
+html body.pos10 .ep-it{ color:var(--pt-text-2)!important; border-radius:8px; }
+html body.pos10 .ep-it:hover{ background:var(--pt-hover)!important; color:var(--pt-text)!important; }
+html body.pos10 .ep-it.on{ background:var(--pt-selected)!important; color:var(--pt-primary-on-soft)!important; font-weight:600; }
+html body.pos10 .ep-it.on::after{ display:none; }
+html body.pos10 .ep-nav small, html body.pos10 .ep-nav .muted{ color:var(--pt-deco)!important; }
+html body.pos10 .ep-burger{ background:var(--pt-hover); color:var(--pt-text); }
+html body.pos10 .ep-tbl-wrap{ border-color:var(--pt-border); background:var(--pt-card); }
+html body.pos10 .ep-tbl th{ background:var(--pt-hover)!important; color:var(--pt-muted)!important; border-bottom-color:var(--pt-border); }
+html body.pos10 .ep-tbl td{ background:var(--pt-card); border-bottom-color:var(--pt-divider); }
+html body.pos10 .ep-tbl tbody tr:hover td{ background:var(--pt-hover); }
+html body .pt-theme{ width:34px; height:34px; min-height:34px; padding:0; border:1px solid var(--pt-border); border-radius:8px; background:var(--pt-card); color:var(--pt-text-2); font-size:16px; line-height:1; cursor:pointer; display:inline-grid; place-items:center; }
+html body.pos10 .pt-theme{ width:44px; height:44px; min-height:44px; }
+html body .pt-theme:hover{ background:var(--pt-hover); color:var(--pt-text); }

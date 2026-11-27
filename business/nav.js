@@ -15,28 +15,19 @@ ICONS.book = '<path d="M4.5 4.5A2 2 0 016.5 3H20v15H6.5a2 2 0 00-2 2z"/><path d=
 // Зүйл: [түлхүүр, цэсний нэр, (хуудасны гарчиг — цэсний нэрнээс өөр бол)]
 // 2026-11-20 шинэ загвар: эзэнд 8 бүлэг + доор нь тусдаа «Нягтлан» (Болормаа). Хуудас хасаагүй — зөвхөн бүлэглэл өөрчлөгдсөн.
 ICONS.box = '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>';
+// MASTER 2026 (§16): 11 бүлэг — бүх хуудас, route хэвээр (зөвхөн бүлэглэл). Борлуулалтад Захиалга эхэнд (эзэн 11-23), Буухиа тусдаа блок.
+// «AI нягтлан» бүлгийг aicenter.js өөрөө нэмнэ (эзэн 11-27: хойшлуулсан — хөндөөгүй). «Хувийн санхүү» = Удирдлага (pf.js).
 var MNAV = [
-  ['Нүүр', 'home', [['home', 'Өнөөдөр'], ['finance/monthly', 'Хийх ажил (сар бүр)'], ['v:cal', 'Календарь']]],
-  // Борлуулалт: 11-20-ноос өмнөх шиг Захиалга эхэнд (эзэн 2026-11-23: «зөвхөн Борлуулалт цэсийг хуучин шигээ»)
-  ['Борлуулалт', 'sales', [['sales/orders', 'Захиалга'], ['sales/shop', 'Дэлгүүр'], ['sales/disc', 'Буцаалт, хөнгөлөлт'], ['sales/item', 'Борлуулалтын тайлан'],
-    ['—', 'Boost'], ['sales/boostp', 'Boost'], ['sales/boostbud', 'Төсөв', 'Boost төсөв'], ['sales/boost', 'Үр дүн', 'Boost үр дүн']]],
-  ['Буухиа', 'box', [['sales/buuhia', 'Буухиа хүргэлт'], ['finance/ebset', 'Буухиа тооцоо'], ['sales/ebrec', 'Буухиа тулгалт', 'Буухиатай тулгах']]],
-  ['Бараа', 'products', [['products/catalog', 'Бараа, үнэ'], ['products/stock', 'Үлдэгдэл'], ['products/po', 'Худалдан авалт'], ['products/suppliers', 'Нийлүүлэгчид'],
-    ['products/counts', 'Тооллого'], ['products/move', 'Хөдөлгөөн'], ['products/research', 'Шинэ барааны судалгаа']]],
-  ['Мөнгө', 'money', [['finance/cashacc', 'Данснууд'], ['finance/stmt', 'Дансны хуулга'], ['finance/bank', 'Банк тулгах'], ['finance/vouchers', 'Касс'], ['finance/requests', 'Мөнгөний хүсэлт'],
-    ['—', 'Тооцоо'], ['finance/recv', 'Авлага'], ['finance/payb', 'Өглөг'], ['finance/partners', 'Харилцагчид'], ['finance/loans', 'Зээл'], ['finance/fixed', 'Тогтмол зардал, төлбөр']]],
-  ['Ажилчид', 'people', [['v:staff', 'Ажилчид, эрх'], ['finance/payroll', 'Цалин, НДШ']]],
-  ['Тайлан', 'reports', [['finance/mrep', 'Удирдлагын тайлан'], ['finance/monrep', 'Сарын тайлан'], ['finance/daily', 'Өдрийн орлого'], ['finance/months', '12 сарын дүн'], ['finance/expcat', 'Зардлын задаргаа'],
-    ['finance/profit', 'Барааны ашиг']]],
-  ['Тохиргоо', 'gear', [['finance/company', 'Компанийн мэдээлэл'], ['finance/accounts', 'Дансны төлөвлөгөө'], ['finance/opening', 'Эхний үлдэгдэл'], ['finance/lock', 'Гүйлгээ түгжих'],
-    ['finance/close', 'Он хаах, нөөц'], ['finance/api', 'Холболт (банк, буухиа, StorePay)'], ['finance/digest', 'Өдрийн тойм и-мэйл'],
-    ['finance/audit', 'Өөрчлөлтийн түүх'], ['finance/trash', 'Хогийн сав'], ['v:docs', 'Маягт, загвар'], ['finance/glossary', 'Нэр томьёо']]],
-  ['Нягтлан', 'book', [['finance/pl', 'Орлогын тайлан'], ['finance/balance', 'Санхүүгийн байдал'], ['finance/cashflow', 'Мөнгөн гүйлгээний тайлан'], ['finance/equity', 'Өмчийн өөрчлөлт'],
-    ['v:tax:entpl', 'Нэгтгэсэн орлогын тайлан'], ['finance/trial', 'Гүйлгээ баланс'], ['finance/gl', 'Ерөнхий дэвтэр'], ['finance/journal', 'Журнал'], ['finance/aging_r', 'Насжилт'],
-    ['finance/assets', 'Үндсэн хөрөнгө'], ['finance/dash', 'Бүртгэлийн шалгалт'],
-    ['—', 'Татвар'], ['v:tax:calendar', 'Татварын хуанли'], ['v:tax:nd8', 'НДШ тайлан'], ['v:tax:tt11', 'ХХОАТ (ТТ-11)'], ['v:tax:tt02', 'ААНОАТ (ТТ-02)'],
-    ['v:tax:ebalance', 'Жилийн тайлан (e-Balance)'], ['sales/ebarimt', 'И-баримт']]],
-];
+  ['Нүүр хуудас', 'home', [['home', 'Өнөөдөр'], ['finance/monthly', 'Хийх ажил (сар бүр)'], ['v:cal', 'Календарь']]],
+  ['Борлуулалт', 'sales', [['sales/orders', 'Захиалга'], ['sales/shop', 'Дэлгүүр'], ['sales/disc', 'Буцаалт, хөнгөлөлт'], ['sales/item', 'Борлуулалтын тайлан'], ['—', 'Буухиа'], ['sales/buuhia', 'Буухиа хүргэлт'], ['finance/ebset', 'Буухиа тооцоо'], ['sales/ebrec', 'Буухиа тулгалт', 'Буухиатай тулгах']]],
+  ['Бараа, агуулах', 'products', [['products/catalog', 'Бараа, үнэ'], ['products/stock', 'Үлдэгдэл'], ['products/counts', 'Тооллого'], ['products/move', 'Хөдөлгөөн'], ['products/estcost', 'Өртөг тодорхойгүй бараа'], ['products/research', 'Шинэ барааны судалгаа']]],
+  ['Захиалга, импорт', 'box', [['products/po', 'Худалдан авалт'], ['products/suppliers', 'Нийлүүлэгчид']]],
+  ['Санхүү', 'money', [['finance/cashacc', 'Данснууд'], ['finance/stmt', 'Дансны хуулга'], ['finance/bank', 'Банк тулгах'], ['finance/vouchers', 'Касс'], ['finance/requests', 'Мөнгөний хүсэлт'], ['—', 'Тооцоо'], ['finance/recv', 'Авлага'], ['finance/payb', 'Өглөг'], ['finance/partners', 'Харилцагчид'], ['finance/loans', 'Зээл'], ['finance/fixed', 'Тогтмол зардал, төлбөр'], ['—', 'Групп'], ['finance/group', 'Группийн нэгдсэн тойм']]],
+  ['Маркетинг, Boost', 'boost', [['sales/boostp', 'Boost'], ['sales/boostbud', 'Төсөв', 'Boost төсөв'], ['sales/boost', 'Үр дүн', 'Boost үр дүн']]],
+  ['Ажилтан, цалин', 'people', [['v:staff', 'Ажилчид, эрх'], ['finance/payroll', 'Цалин, НДШ']]],
+  ['Тайлан', 'reports', [['finance/mrep', 'Удирдлагын тайлан'], ['finance/monrep', 'Сарын тайлан'], ['finance/daily', 'Өдрийн орлого'], ['finance/months', '12 сарын дүн'], ['finance/expcat', 'Зардлын задаргаа'], ['finance/profit', 'Барааны ашиг'], ['—', 'Санхүүгийн тайлан (нягтлан)'], ['finance/pl', 'Орлогын тайлан'], ['finance/balance', 'Санхүүгийн байдал'], ['finance/cashflow', 'Мөнгөн гүйлгээний тайлан'], ['finance/equity', 'Өмчийн өөрчлөлт'], ['v:tax:entpl', 'Нэгтгэсэн орлогын тайлан'], ['finance/trial', 'Гүйлгээ баланс'], ['finance/gl', 'Ерөнхий дэвтэр'], ['finance/journal', 'Журнал'], ['finance/aging_r', 'Насжилт'], ['finance/assets', 'Үндсэн хөрөнгө'], ['finance/dash', 'Бүртгэлийн шалгалт'], ['—', 'Татвар'], ['v:tax:calendar', 'Татварын хуанли'], ['v:tax:nd8', 'НДШ тайлан'], ['v:tax:tt11', 'ХХОАТ (ТТ-11)'], ['v:tax:tt02', 'ААНОАТ (ТТ-02)'], ['v:tax:ebalance', 'Жилийн тайлан (e-Balance)'], ['sales/ebarimt', 'И-баримт']]],
+  ['Тохиргоо', 'gear', [['finance/company', 'Компанийн мэдээлэл'], ['finance/accounts', 'Дансны төлөвлөгөө'], ['finance/opening', 'Эхний үлдэгдэл'], ['finance/lock', 'Гүйлгээ түгжих'], ['finance/close', 'Он хаах, нөөц'], ['finance/api', 'Холболт (банк, буухиа, StorePay)'], ['finance/digest', 'Өдрийн тойм и-мэйл'], ['finance/audit', 'Өөрчлөлтийн түүх'], ['finance/trash', 'Хогийн сав'], ['v:docs', 'Маягт, загвар'], ['finance/glossary', 'Нэр томьёо']]],
+]
 // Нэг сэдвийн хуудсууд — цэсэнд нэг мөр, хуудас дотор таб. Эхний таб нь цэсний зүйл.
 var PAGE_TABS = {}, PAGE_TITLE = {}, NAV_ALIAS = {};
 function navTabs(title, list) { list.forEach(function (t) { PAGE_TABS[t[0]] = list; PAGE_TITLE[t[0]] = title; if (t[0] !== list[0][0]) NAV_ALIAS[t[0]] = list[0][0]; }); }
@@ -102,7 +93,9 @@ function navCountOf(k) { var m = k.match(/^\w+\/(\w+)$/); return m ? navCount(m[
 
 // Зүүн цэс
 subnavHtml = function () {
-  var brand = '<div class="fn-brand" onclick="go(\'companies\')" title="Миний компаниуд"><span class="fn-logo">N</span><b>NOMAAD</b></div>';
+  var brand = '<div class="fn-brand"><span class="fn-logo" onclick="go(\'companies\')" title="Миний компаниуд">N</span><b onclick="go(\'companies\')">NOMAAD<small>FINANCE PRO</small></b>' +
+    '<button type="button" class="fn-col-btn" onclick="fnCollapse()" title="Цэс эвхэх / дэлгэх" aria-label="Цэс эвхэх">' + ico('back') + '</button></div>' +
+    (state.biz && BUSINESSES[state.biz] && state.view !== 'companies' ? '<div class="fn-search"><input id="fnQ" type="search" placeholder="Цэс хайх…" autocomplete="off" oninput="fnFilter(this.value)" aria-label="Цэс хайх"><div id="fnQres" class="fn-qres" hidden></div></div>' : '');   // MASTER 2026 (§16)
   if (!state.biz || !BUSINESSES[state.biz] || state.view === 'companies') {
     return brand + '<div class="fn-g"><div class="fn-h"><span>Компаниуд</span></div><ul>' + ALL_KEYS.filter(function (k) { return BUSINESSES[k]; }).map(function (k) {
       return '<li><button onclick="state.module=\'home\';go(\'company\',\'' + k + '\')"><span class="fn-i">' + ico('home') + '</span><span>' + esc(BUSINESSES[k].name) + '</span></button></li>'; }).join('') + '</ul></div>';
@@ -137,13 +130,27 @@ subnavHtml = function () {
   };
   var rows = G.map(function (x) {
     var cur = x.gi === state.navG, many = x.real.length > 1;
-    return (x.g[1] === 'book' ? '<div class="fn-sep" role="separator"></div>' : '') +
-      '<div class="fn-grp' + (cur ? ' open' : '') + '"><button class="fn-gr' + (x.on ? ' on' : '') + '" onclick="fnOpen(' + x.gi + ')"' + (many ? ' aria-expanded="' + cur + '"' : '') + '>' +
+    return (x.g[1] === 'gear' ? '<div class="fn-sep" role="separator"></div>' : '') +
+      '<div class="fn-grp' + (cur ? ' open' : '') + '"><button class="fn-gr' + (x.on ? ' on' : '') + '" title="' + esc(x.g[0]) + '" onclick="if(document.body.classList.contains(\'pt-side-c\'))fnCollapse(false);fnOpen(' + x.gi + ')"' + (many ? ' aria-expanded="' + cur + '"' : '') + '>' +
       '<span class="fn-i">' + ico(x.g[1]) + '</span><span class="fn-t">' + x.g[0] + '</span>' + (x.badge ? '<i class="fn-badge">' + x.badge + '</i>' : '') + '</button>' +
       (cur && many ? pages(x) : '') + '</div>';
   }).join('');
   return brand + '<nav class="fn-1" aria-label="Үндсэн цэс">' + rows + '</nav>';
 };
+// MASTER 2026 (§16): цэсийн хайлт — бүх бүлгийн хуудсаас (нэр, бүлэг) хайна; эвхэгддэг цэс (70px), сонголт хадгалагдана
+function fnFilter(q) {
+  var box = $('fnQres'); if (!box) return; q = String(q || '').trim().toLowerCase();
+  if (!q) { box.hidden = true; box.innerHTML = ''; return; }
+  var biz = state.biz, out = [];
+  MNAV.forEach(function (g) { g[2].forEach(function (it) { if (it[0] === '—' || !navOk(biz, it[0])) return; var t = (it[2] || it[1]); if ((t + ' ' + g[0]).toLowerCase().indexOf(q) >= 0) out.push([it[0], t, g[0]]); }); });
+  box.hidden = false;
+  box.innerHTML = out.length ? out.slice(0, 12).map(function (r) { return '<button type="button" onclick="$(\'fnQ\').value=\'\';fnFilter(\'\');navGo(\'' + r[0] + '\')"><span>' + esc(r[1]) + '</span><small>' + esc(r[2]) + '</small></button>'; }).join('') : '<div class="pt-empty"><b>Олдсонгүй</b>Өөр үгээр хайна уу</div>';
+}
+function fnCollapse(on) {
+  var c = on == null ? !document.body.classList.contains('pt-side-c') : !!on;
+  document.body.classList.toggle('pt-side-c', c); try { localStorage.setItem('nb_side_c', c ? '1' : ''); } catch (e) {}
+}
+try { if (localStorage.getItem('nb_side_c') === '1') document.addEventListener('DOMContentLoaded', function () { fnCollapse(true); }); } catch (e) {}
 function fnSub(btn) {   // зөвхөн тэр дэд бүлгийг нээж/хаана (бүх цэсийг дахин зурахгүй)
   var h = btn.getAttribute('data-h'), s = {}; try { s = JSON.parse(localStorage.getItem('nb_fn_subs') || '{}') || {}; } catch (e) {}
   if (s[h]) delete s[h]; else s[h] = 1;
@@ -247,7 +254,7 @@ function alertsOf(biz) {
     add(low.length + ' бараа дуусах дөхсөн', low.length, "navGo('products/stock')");
     var nc = Object.keys(costEngine(biz, R()).noCost).length;
     add(nc + ' бараа өртөггүй зарагдсан', nc, "navGo('finance/dash')", true);
-    var ne = Object.keys(costEngine(biz, R()).est).length; add(ne + ' бараа тооцоолсон (85%) өртөгтэй — баталгаажаагүй', ne, "navGo('finance/dash')", true);   // Phase 2 (F-2)
+    var ne = Object.keys(costEngine(biz, R()).est).length; add(ne + ' бараа өртөг тодорхойгүй — ашиг урьдчилсан', ne, "navGo('products/estcost')", true);   // Phase 2 (F-2)
     var np = preStockSales(biz, R()).length; add(np + ' бараа эхний үлдэгдлээс өмнө зарагдсан (өртөг 0)', np, "navGo('products/stock')", true);   // Phase 2 (F-3)
   }
   // Посын мөнгө: Cozy-ийн картын мөнгө аяллын дэлгүүрийн посоор орж ирдэг — шилжүүлээгүй үлдэгдлийг хоёр компанийн нүүрэнд сануулна
@@ -295,8 +302,16 @@ function homeView() {
   });
   var bal = balances(E, t), cash = cashCodes().reduce(function (a, k) { return a + (bal[k] || 0); }, 0), net = inc + oth - exp;
   var col = function (v) { return v < -0.5 ? ' neg' : v > 0.5 ? ' pos' : ''; };
-  var kpis = '<div class="fn-kpis">' + [['Борлуулалт' + (Math.abs(oth) >= 0.5 ? ' (+бусад орлого ' + mny(oth) + ')' : ''), inc, Math.abs(inc) >= 0.5 ? 'pos' : ''], ['Зардал', exp, Math.abs(exp) >= 0.5 ? 'neg' : ''], ['Цэвэр ашиг', net, col(net).trim()], ['Мөнгөн үлдэгдэл', cash, cash < -0.5 ? 'neg' : '']].map(function (k) {
-    return '<div class="fn-kpi"><small>' + k[0] + '</small><b class="' + k[2] + '">' + mny(k[1]) + '</b></div>'; }).join('') + '</div>';
+  // MASTER 2026 (§17, §12): 5 гол үзүүлэлт — утгаараа өнгөтэй, дарвал эх тайлан руу; мэдээлэлгүйг ₮0 биш «—»
+  var pl = plData(E, m0, t), inv = bal['1404'] || 0, hasSale = Math.abs(inc) >= 0.5;
+  var kp = [
+    ['Борлуулалт (энэ сар)' + (Math.abs(oth) >= 0.5 ? ' · +бусад орлого ' + mny(oth) : ''), hasSale ? mny(inc) : '—', 'v-rev', 'finance/pl', 'зардал ' + mny(exp)],
+    ['Баталгаатай ашиг', hasSale && !(pl.provisional && Math.abs(pl.salesEst - pl.goods) < 1) ? mny(pl.profitConfirmed) : '—', pl.profitConfirmed < -0.5 ? 'v-loss' : pl.profitConfirmed > 0.5 ? 'v-profit' : '', 'finance/pl', pl.provisional ? (Math.abs(pl.salesEst - pl.goods) < 1 ? 'бүх борлуулалтын өртөг тодорхойгүй' : 'өртөг тодорхойгүй борлуулалтгүйгээр') : 'бүх өртөг баталгаатай'],
+    ['Урьдчилсан ашиг', pl.provisional ? mny(pl.profit) : '—', 'v-prov', pl.provisional ? 'products/estcost' : 'finance/pl', pl.provisional ? mny(pl.salesEst) + '-ийн өртөг тодорхойгүй' : 'урьдчилсан дүн алга'],
+    ['Нийт мөнгөн хөрөнгө', mny(cash), cash < -0.5 ? 'v-loss' : 'v-cash', 'finance/cash', 'касс, банк'],
+    ['Барааны хөрөнгө', Math.abs(inv) >= 0.5 ? mny(inv) : '—', 'v-inv', 'products/stock', 'өртгөөр']];
+  var kpis = '<div class="fn-kpis pt-kpis5">' + kp.map(function (k) {
+    return '<button type="button" class="fn-kpi pt-kpi" onclick="navGo(\'' + k[3] + '\')" title="Эх тайлан руу"><small>' + k[0] + '</small><b class="' + (k[1] === '—' ? 'v-unknown' : k[2]) + '">' + k[1] + '</b><em>' + k[4] + '</em></button>'; }).join('') + '</div>';
   // Өнөөдөр хийх ажил (шийдэх зүйл + өдөр бүрийн ажил ✓)
   var daily = [];
   if (!B.finOnly) {
@@ -316,11 +331,11 @@ function homeView() {
   keys.forEach(function (k) { var v = days[k] || {}; mx = Math.max(mx, v.i || 0, v.x || 0); });
   var W = 640, H = 150, bw = W / Math.max(keys.length, 1), svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" class="fn-chart" preserveAspectRatio="none">' + keys.map(function (k, i) {
     var v = days[k] || {}, hi = Math.max(0, v.i || 0) / mx * H, hx = Math.max(0, v.x || 0) / mx * H, x = i * bw, w = Math.max(1, bw / 2 - 2);
-    return '<g><title>' + k + ' · орлого ' + fmt(v.i || 0) + ' · зардал ' + fmt(v.x || 0) + '</title><rect x="' + (x + 1) + '" y="' + (H - hi) + '" width="' + w + '" height="' + hi + '" fill="var(--income)"/>' +
-      '<rect x="' + (x + 1 + w) + '" y="' + (H - hx) + '" width="' + w + '" height="' + hx + '" fill="var(--expense)"/>' +
+    return '<g><title>' + k + ' · орлого ' + fmt(v.i || 0) + ' · зардал ' + fmt(v.x || 0) + '</title><rect x="' + (x + 1) + '" y="' + (H - hi) + '" width="' + w + '" height="' + hi + '" fill="var(--ch-sales)"/>' +
+      '<rect x="' + (x + 1 + w) + '" y="' + (H - hx) + '" width="' + w + '" height="' + hx + '" fill="var(--ch-cost)"/>' +
       (i % 5 === 0 || i === keys.length - 1 ? '<text x="' + (x + bw / 2) + '" y="' + (H + 14) + '" text-anchor="middle">' + k.slice(8) + '</text>' : '') + '</g>';
   }).join('') + '</svg>';
-  var chart = '<div class="card"><h2>Энэ сар · өдрөөр</h2><div class="fn-leg"><span><i style="background:var(--income)"></i>Орлого</span><span><i style="background:var(--expense)"></i>Зардал</span></div>' + svg + '</div>';
+  var chart = '<div class="card"><h2>Энэ сар · өдрөөр</h2><div class="fn-leg"><span><i style="background:var(--ch-sales)"></i>Борлуулалт</span><span><i style="background:var(--ch-cost)"></i>Зардал</span><span class="muted" style="margin-left:auto">₮ · өдрөөр · бүртгэлээс</span></div>' + svg + '</div>';
   // Сүүлийн мөнгөний 10 гүйлгээ — нягтлангийн данс, дебет/кредитгүй: хэзээ, юу, хэд орсон, хэд гарсан
   var last = drillLines({ acc: cashCodes(), to: t, sign: 1, grp: 'type' }, E).lines.filter(function (x) { return x.key !== 'Данс хооронд'; }).slice().sort(function (a, b) { var p = a.date + (a.time || ''), q = b.date + (b.time || ''); return p < q ? 1 : p > q ? -1 : 0; }).slice(0, 10);
   var tx = '<div class="card"><h2>Сүүлийн мөнгөний гүйлгээ</h2>' + (last.length ? '<div class="scroll"><table class="rep-t"><tr><th>Огноо</th><th>Төрөл</th><th>Тайлбар</th><th class="n">Орсон</th><th class="n">Гарсан</th></tr>' + last.map(function (x) {
@@ -460,7 +475,7 @@ function trashView() {
 }
 function ordNotCancelled(id) { var o = (window.adminOrders || []).filter(function (x) { return x.id === id; })[0]; return o && o.status !== 'Цуцалсан' ? o.status : ''; }
 function trashRestore(kind, id, what) {
-  if (!confirm('Сэргээх үү?\n' + (what || id) + '\n\nСанхүү, үлдэгдэлд дахин тусна.')) return;
+  ptConfirm('Сэргээх үү?\n' + (what || id) + '\n\nСанхүү, үлдэгдэлд дахин тусна.', function () {
   if (kind === 'ord') {   // цуцалсан захиалга — өмнөх төлөв рүү
     var ar = (AUD.rows || []).filter(function (r) { return r.type === 'admin_order' && r.id === id; })[0], prev = 'Шинэ';
     try { prev = JSON.parse(ar.det).fields.prev || 'Шинэ'; } catch (e) {}
@@ -471,6 +486,7 @@ function trashRestore(kind, id, what) {
     if (err) { toast(err === 'locked' ? 'Түгжсэн хугацааны бичлэг — сэргээх боломжгүй' : err === 'negative' ? 'Сэргээвэл үлдэгдэл хасах болно: ' + ((d && d.item) || '') : err === 'state' ? 'Энэ бичлэгийг сэргээх боломжгүй' : 'Алдаа: ' + err); return; }
     toast('Сэргээлээ'); AUD.at = 0; audLoad(true); refresh();
   });
+});
 }
 
 // ═══════════ ЭХНИЙ ТООЛЛОГО ═══════════
@@ -492,18 +508,21 @@ function countDays(biz) {
 function ocMark(date, on) {
   var x = countDays(state.biz).filter(function (d) { return d.date === date; })[0]; if (!x) return;
   if (!on) {
-    var J = Object.keys(x.jids); if (!J.length || !confirm(date + '-ны тооллогын «эхний тооллого» тэмдэглэгээг авах уу?\nЗөрүү нь дахин дутагдал (7421) / илүүдэл (8101) болно.')) return;
+    var J = Object.keys(x.jids); if (!J.length) return;
+    ptConfirm(date + '-ны тооллогын «эхний тооллого» тэмдэглэгээг авах уу?\nЗөрүү нь дахин дутагдал (7421) / илүүдэл (8101) болно.', function () {
     var i = 0, next = function () { if (i >= J.length) { toast('Тэмдэглэгээ авлаа'); if (API_URL) refresh(); else render(); return; }
       var id = J[i++]; if (!API_URL) { journal = journal.filter(function (j) { return j.id !== id; }); save('nb_demo_journal', journal); next(); return; }
       post({ type: 'admin_journal', cancelId: id, what: 'Эхний тооллого тэмдэглэгээ ' + date }, function () { next(); }); };
-    next(); return;
+    next(); });   // U-22
+    return;
   }
-  if (!confirm(date + '-ны тооллогыг «Эхний тооллого» гэж тэмдэглэх үү?\n\nИлүүдэл ' + fmt(x.plus) + ', дутагдал ' + fmt(x.minus) + ' нь ашиг/алдагдал биш — эхний үлдэгдлийн засвар (Дт 1404 / Кт 4201) болно.')) return;
+  ptConfirm(date + '-ны тооллогыг «Эхний тооллого» гэж тэмдэглэх үү?\n\nИлүүдэл ' + fmt(x.plus) + ', дутагдал ' + fmt(x.minus) + ' нь ашиг/алдагдал биш — эхний үлдэгдлийн засвар (Дт 1404 / Кт 4201) болно.', function () {
   var E = [], cur = [];
   var flush = function () { if (cur.length) E.push({ biz: state.biz, date: date, dr: '1404', cr: '4201', amount: 1, partner: '', desc: 'Засвар: тооллого → эхний үлдэгдэл ' + cur.join(' ') }); cur = []; };
   x.ids.forEach(function (id) { if (('Засвар: тооллого → эхний үлдэгдэл ' + cur.concat('#' + id).join(' ')).length > 195) flush(); cur.push('#' + id); });
   flush();
   postEntries(E, function () { toast('Эхний тооллого гэж тэмдэглэлээ'); if (API_URL) refresh(); else render(); });
+});
 }
 var _countsView = countsView;
 countsView = function () {

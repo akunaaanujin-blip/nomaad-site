@@ -1,5 +1,5 @@
 // ── ХЯНАХ САМБАР (Борлуулалт → Тойм): KPI карт + график (Chart.js) ──
-var DASH_C = ['#3B6FB6', '#14A38B', '#F2A93B', '#8B6CC9', '#E25D6A', '#5BB0E6', '#9AA5B1'];
+var DASH_C = ['#1769E8', '#D9A05B', '#6941C6', '#087E8B', '#52657E', '#C11574', '#AAB4C4'];   // MASTER 2026 (§18): улаан/ногоон зөвхөн алдагдал/ашигт
 var _charts = [];
 function shortNum(v) { v = Number(v) || 0; var a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + ' сая' : a >= 1e3 ? Math.round(v / 1e3) + ' мян' : String(v); }
 function dashCard(icon, color, label, val, sub) {
@@ -39,7 +39,7 @@ function dashView(biz, list, s, bills) {
 function drawDash() {
   _charts.forEach(function (c) { try { c.destroy(); } catch (e) {} }); _charts = [];
   var D = window.__dash; if (!D || typeof Chart === 'undefined') return;
-  Chart.defaults.font.family = "Inter,-apple-system,'Segoe UI',Roboto,sans-serif"; Chart.defaults.color = fdDark() ? '#A3ADBB' : '#6B7280'; Chart.defaults.font.size = 11.5;
+  Chart.defaults.font.family = "Inter,-apple-system,'Segoe UI',Roboto,sans-serif"; Chart.defaults.color = fdDark() ? '#A8B2C1' : '#596273'; Chart.defaults.font.size = 11.5;
   var mk = function (id, cfg) { var el = $(id); if (el) _charts.push(new Chart(el, cfg)); };
   var money = { callbacks: { label: function (c) { return (c.dataset.label ? c.dataset.label + ': ' : c.label + ': ') + fmt(c.raw); } } };
   var donut = function (id, L, V) {
@@ -50,12 +50,12 @@ function drawDash() {
       { label: 'Борлуулалт', data: D.sales, borderColor: DASH_C[0], backgroundColor: 'rgba(59,111,182,.14)', fill: true, tension: .35, pointRadius: 0, borderWidth: 2.2 },
       { label: D.expLabel || 'Зарлага', data: D.exp, borderColor: DASH_C[4], backgroundColor: 'transparent', tension: .35, pointRadius: 0, borderWidth: 1.6, borderDash: [5, 4] }] },
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } }, tooltip: money },
-      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true, grid: { color: '#EEF1F6' }, ticks: { callback: shortNum } } } } });
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true, grid: { color: fdDark() ? '#2C3440' : '#E4E7EC' }, ticks: { callback: shortNum } } } } });
   donut('chPay', D.payL, D.payV);
   mk('chTop', { type: 'bar', data: { labels: D.topL, datasets: [{ data: D.topV, backgroundColor: DASH_C[0], borderRadius: 6, barThickness: 14 }] },
     options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: money },
-      scales: { x: { beginAtZero: true, grid: { color: '#EEF1F6' }, ticks: { callback: shortNum } }, y: { grid: { display: false } } } } });
+      scales: { x: { beginAtZero: true, grid: { color: fdDark() ? '#2C3440' : '#E4E7EC' }, ticks: { callback: shortNum } }, y: { grid: { display: false } } } } });
   if (D.ordL) donut('chOrd', D.ordL, D.ordV);
   else mk('chPayBar', { type: 'bar', data: { labels: D.payL, datasets: [{ data: D.payV, backgroundColor: DASH_C.slice(0, 4), borderRadius: 6, barThickness: 22 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: money }, scales: { y: { beginAtZero: true, grid: { color: '#EEF1F6' }, ticks: { callback: shortNum } }, x: { grid: { display: false } } } } });
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: money }, scales: { y: { beginAtZero: true, grid: { color: fdDark() ? '#2C3440' : '#E4E7EC' }, ticks: { callback: shortNum } }, x: { grid: { display: false } } } } });
 }

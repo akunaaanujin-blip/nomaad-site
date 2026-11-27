@@ -65,7 +65,7 @@ function postPayroll() {
   var k = taxState.ent, month = taxState.month, rep = payrollReport(k, month);
   if (!rep.raw.length) { toast('Цалинтай ажилтан алга — ажилтны үндсэн цалинг тохируулна уу'); return; }
   if (payrollPosted(k, month).length) { toast('Энэ сарын цалин аль хэдийн бодогдсон'); return; }
-  if (!confirm(month + ' сарын цалинг бодож санхүүд бичих үү?\nНийт цалин ' + fmt(rep.total.gross) + ', НДШ ' + fmt(rep.total.ndEE + rep.total.ndER) + ', ХХОАТ ' + fmt(rep.total.pit))) return;
+  ptConfirm(month + ' сарын цалинг бодож санхүүд бичих үү?\nНийт цалин ' + fmt(rep.total.gross) + ', НДШ ' + fmt(rep.total.ndEE + rep.total.ndER) + ', ХХОАТ ' + fmt(rep.total.pit), function () {
   var d = lastDay(month), E = [];
   rep.raw.forEach(function (p) {
     var tag = 'Цалин бодолт ' + month + ' · ' + full(p.s);
@@ -79,13 +79,15 @@ function postPayroll() {
     if (err) { toast('Алдаа: ' + err); return; }
     toast('Цалин бодогдож санхүүд бичигдлээ'); refresh();
   });
+});
 }
 function cancelPayroll() {
   var list = payrollPosted(taxState.ent, taxState.month);
-  if (!list.length || !confirm(taxState.month + ' сарын цалин бодолтыг (' + list.length + ' мөр) цуцлах уу?')) return;
+  if (!list.length) return; ptConfirm(taxState.month + ' сарын цалин бодолтыг (' + list.length + ' мөр) цуцлах уу?', function () {
   if (!API_URL) { var ids = {}; list.forEach(function (j) { ids[j.id] = 1; }); journal = journal.filter(function (j) { return !ids[j.id]; }); save('nb_demo_journal', journal); render(); return; }
   var n = list.length;
   list.forEach(function (j) { post({ type: 'admin_journal', cancelId: j.id }, function () { if (--n === 0) { toast('Цуцлагдлаа'); refresh(); } }); });
+});
 }
 
 // ═══════════ НДШ тайлан — НД-8 Excel (портал «Маягт татах»-ын баганын дараалал) ═══════════

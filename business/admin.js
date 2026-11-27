@@ -113,7 +113,7 @@ function secLoad() {
 }
 function secOp(op, extra) {
   var body = { type: 'admin_security', op: op }; Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
-  if (op === 'logoutAll' && !confirm('Бүх төхөөрөмжөөс гаргах уу? Та өөрөө ч дахин нэвтэрнэ.')) return;
+  var __ptK = function () {
   post(body, function (err, d) {
     if (err) { toast(err === 'no_other_login' ? 'Эхлээд нууц үг эсвэл Google нэвтрэлтээ тохируулна уу' : 'Амжилтгүй: ' + err); return; }
     if (op === 'newRecovery') { secModal('<h2>Нэг удаагийн сэргээх код</h2><p>Цаасан дээр бичиж хадгална уу — дахин харагдахгүй.</p><p style="font:600 20px monospace;letter-spacing:1px">' + esc(d.code) + '</p><button class="btn" onclick="secModalClose()">Бичиж авлаа</button>'); }
@@ -122,6 +122,7 @@ function secOp(op, extra) {
     else toast('Хадгаллаа');
     secLoad();
   });
+}; if (op === 'logoutAll') ptConfirm('Бүх төхөөрөмжөөс гаргах уу? Та өөрөө ч дахин нэвтэрнэ.', __ptK); else __ptK();
 }
 function secSetPass() {
   secModal('<h2>Нууц үг</h2><p class="muted">12-оос дээш тэмдэгт, зөвхөн тоо биш. Жишээ: 3 үгийн өгүүлбэр.</p><label>Шинэ нууц үг</label><input id="spA" type="password" autocomplete="new-password"><label>Давтах</label><input id="spB" type="password" autocomplete="new-password">' +
@@ -241,7 +242,7 @@ function applyRead(d) {
   window.shopCfgAll = d.shopCfg || {};   // вэб дэлгүүрийн тохиргоо (shopadm.js)
   window.bankDeleted = (d.bank || []).filter(function (l) { return l.status === 'Устгасан'; }); bankLines = (d.bank || []).filter(function (l) { return l.status !== 'Устгасан'; }); window.payInfoAll = d.payInfo || {}; window.staffNotices = d.notices || window.staffNotices || []; window.spAll = d.storepay || {}; window.ebOnAll = d.ebuuhia != null ? !!d.ebuuhia : !!window.ebOnAll; window.aiAll = d.ai || window.aiAll || {};   // хариунд байхгүй бол өмнөхийг хадгална («Хүргэлт» цэс алга болохгүй)
    window.salesTargets = d.targets || {}; window.boostBud = d.boostbud || []; tasks = d.tasks || []; taxCfg = d.taxcfg || {}; customDocs = d.docs || [];
-  accountsX = d.accountsX || []; applyCustomAccounts(accountsX); meta.lock = d.lock || '';
+  accountsX = d.accountsX || []; applyCustomAccounts(accountsX); meta.lock = d.lock || ''; window.finSnaps = d.finsnap || [];
   window.kpiCfg = d.kpi || {}; window.assets = d.assets || []; faPoCost(); window.minStock = d.minstock || {};
   window.digestCfg = d.digest || { on: false, to: '' }; window.priceLog = d.priceLog || []; window.stockCounts = d.counts || []; window.poInbox = d.poInbox || []; window.poLog = d.poLog || [];
   window.reviewNotes = Object.assign(load('nb_review', {}), d.review || {});
@@ -543,7 +544,7 @@ function companiesView() {
       '<div class="co-stats">' +
       '<div><span>Өнөөдөр</span><b>' + fmt(today.sales) + '</b></div>' +
       '<div><span>Энэ сар</span><b>' + fmt(month.sales) + '</b></div>' +
-      '<div><span>Цэвэр ашиг (сар)</span><b style="color:' + (pm.profit >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (pm.profit < 0 ? '−' : '') + fmt(Math.abs(pm.profit)) + '</b></div>' +
+      '<div><span>Цэвэр ашиг (сар)' + (pm.provisional ? ' · урьдчилсан' : '') + '</span><b class="' + (pm.provisional ? 'v-prov' : pm.profit < 0 ? 'v-loss' : 'v-profit') + '">' + (pm.profit < 0 ? '−' : '') + fmt(Math.abs(pm.profit)) + '</b></div>' +   // MASTER 2026 (§12): урьдчилсан ашгийг ногоон биш
       '<div><span>Ажилчид</span><b>' + active + (pend ? ' <span class="tag r">+' + pend + ' хүлээгдэж</span>' : '') + '</b></div>' +
       '</div>' +
       '<div class="co-meta"><span class="tag">Хэвийн</span>' + (E.merchantTin ? ' <span class="tag b">И-баримт</span>' : '') + pendTags(k) +
@@ -680,13 +681,14 @@ function payFixSave(key) {
   if (!why) { toast('Шалтгаанаа бичнэ үү'); $('pfWhy').focus(); return; }
   if (L.every(function (x) { return (x.pay || 'Бэлэн') === np; })) { toast('Төлбөрийн хэлбэр аль хэдийн ' + np); return; }
   if (np === 'Бэлэн' && records.some(function (x) { return x.type === 'close' && x.biz === L[0].biz && x.date === L[0].date; })) { toast('Касс хаагдсан өдрийн борлуулалтыг бэлэн болгох боломжгүй'); return; }
-  if (!confirm('Төлбөрийн хэлбэр солих уу?\n\n' + L[0].date + ' · ' + fmt(groupBills(L)[0].net) + '\n' + cur + ' → ' + np + '\nШалтгаан: ' + why)) return;
+  ptConfirm('Төлбөрийн хэлбэр солих уу?\n\n' + L[0].date + ' · ' + fmt(groupBills(L)[0].net) + '\n' + cur + ' → ' + np + '\nШалтгаан: ' + why, function () {
   gClose();
   var msg = { closed: 'Касс хаагдсан өдрийн бэлэн борлуулалтыг засах боломжгүй', ebarimt: 'И-баримт гарсан баримт — дэлгүүрээс «Баримт буцаах»-аар засна', locked: 'Энэ хугацаа түгжигдсэн', not_found: 'Баримт олдсонгүй' };
   post({ type: 'admin_record', payId: L[0].bill, pay: np, by: ownerName, note: why }, function (err) {
     if (err) { toast(msg[err] || 'Алдаа: ' + err); return; }
     toast('Төлбөрийн хэлбэр солигдлоо: ' + cur + ' → ' + np); closeSheet('billAdmSheet'); refresh();
   });
+});
 }
 // «Захиалга» хуудсанд тухайн захиалгыг утсаар нь шүүж харуулна
 function goOrder(id) {
@@ -1098,7 +1100,7 @@ function sendMoves(ms, done) {
     var td = todayStr(), seen = {}, dup = [];
     moves.forEach(function (m) { if (m.biz === op[0].biz && m.kind === 'Эхний үлдэгдэл' && String(m.date).slice(0, 10) === td) seen[m.item + '|' + m.loc] = 1; });
     op.forEach(function (m) { var k = m.item + '|' + m.loc; if (seen[k]) dup.push(m.item + ' (' + m.loc + ')'); seen[k] = 1; });
-    if (dup.length && !confirm('Анхаар: эхний үлдэгдэлд ижил бараа, ижил өдөр давхар орох гэж байна (' + dup.length + '):\n' + dup.slice(0, 8).join('\n') + (dup.length > 8 ? '\n…' : '') + '\n\nДахин оруулбал үлдэгдэл давхардна. Үргэлжлүүлэх үү?')) return;
+    if (dup.length) { ptConfirm('Анхаар: эхний үлдэгдэлд ижил бараа, ижил өдөр давхар орох гэж байна (' + dup.length + '):\n' + dup.slice(0, 8).join('\n') + (dup.length > 8 ? '\n…' : '') + '\n\nДахин оруулбал үлдэгдэл давхардна. Үргэлжлүүлэх үү?', function () { ms._dupOk = true; sendMoves(ms, done); }); return; }   // U-22
   }
   if (!API_URL) {   // туршилтын горим
     ms.forEach(function (m) {
@@ -1150,13 +1152,14 @@ function importBaaz(input) {
     var names = {}; BUSINESSES[state.biz].products.forEach(function (p) { names[p.name] = 1; });
     var unknown = items.filter(function (x) { return !names[x.item]; }).length;
     var val = items.reduce(function (s, x) { return s + x.qty * x.cost; }, 0);
-    if (!confirm('Baaz тайлангаас ' + items.length + ' мөр олдлоо (дэлгүүр ' + items.filter(function (x) { return x.loc === 'Дэлгүүр'; }).length +
+    ptConfirm('Baaz тайлангаас ' + items.length + ' мөр олдлоо (дэлгүүр ' + items.filter(function (x) { return x.loc === 'Дэлгүүр'; }).length +
       ', агуулах ' + items.filter(function (x) { return x.loc === 'Агуулах'; }).length + ').\nНийт өртөг: ' + fmt(val) +
       (unknown ? '\nЖагсаалтад байхгүй ' + unknown + ' бараа шинээр нэмэгдэнэ.' : '') +
-      '\n\n«' + BUSINESSES[state.biz].name + '»-д эхний үлдэгдэл болгон оруулах уу?')) return;
+      '\n\n«' + BUSINESSES[state.biz].name + '»-д эхний үлдэгдэл болгон оруулах уу?', function () {
     sendMoves(items.map(function (x) {
       return { biz: state.biz, loc: x.loc, item: x.item, kind: 'Эхний үлдэгдэл', qty: x.qty, cost: x.cost, note: 'Baaz тайлан ' + f.name.slice(0, 40) };
     }), function () { toast(items.length + ' мөр орлоо'); });
+  });
   };
   reader.readAsArrayBuffer(f);
 }
@@ -1193,7 +1196,7 @@ function noticePost(v) {
   });
 }
 function noticeSave() { var t = $('ntText').value.trim(); if (!t) { toast('Санамжаа бичнэ үү'); return; } noticePost({ add: { text: t, biz: $('ntBiz').value } }); }
-function noticeDel(id) { if (confirm('Санамжийг устгах уу?')) noticePost({ del: id }); }
+function noticeDel(id) { ptConfirm('Санамжийг устгах уу?', function () { noticePost({ del: id }); }); }
 function staffView(fixedBiz) {
   if (state.staffBiz !== 'all' && KEYS.indexOf(state.staffBiz) < 0) state.staffBiz = 'all';   // «Удирдлага» (mgmt) г.м ажилтангүй компани — бүгдийг харуулна
   var bizF = fixedBiz || state.staffBiz;
@@ -1247,17 +1250,19 @@ function kpiPost(id) {
   if (kpiPosted(s, m).length) { toast('Энэ сарын KPI бонус бичигдсэн байна'); return; }
   if (!(amt > 0)) return;
   var biz = staffHome(s);
-  if (!confirm(s.name + ' · ' + m + '\nБорлуулалт ' + fmt(sales) + ' × ' + p + '% = ' + fmt(amt) + '\n\n«KPI бонус» болгон цалинд бичих үү?')) return;
+  ptConfirm(s.name + ' · ' + m + '\nБорлуулалт ' + fmt(sales) + ' × ' + p + '% = ' + fmt(amt) + '\n\n«KPI бонус» болгон цалинд бичих үү?', function () {
   post({ type: 'admin_salary', entry: { staffId: s.id, kind: 'KPI бонус', amount: amt, month: m, note: 'KPI ' + p + '% · борлуулалт ' + fmt(sales), biz: biz } }, function (err) {
     if (err) { toast('Алдаа: ' + err); return; }
     toast('✓ KPI бонус цалинд бичигдлээ'); refresh();
   });
+});
 }
 function roleName(r) { return r === 'Эзэн' ? 'Захирал' : r; }
 function dismissStaff(id) {   // ажлаас гаргах — нэвтрэлт нь шууд хүчингүй, түүх нь хадгалагдана («Идэвхгүй» жагсаалтаас буцааж болно)
   var s = staff.filter(function (x) { return x.id === id; })[0]; if (!s) return;
-  if (!confirm(s.name + '-г ажлаас гаргах уу?\nНэвтрэх эрх нь шууд хаагдана. Цалин, борлуулалтын түүх хадгалагдана.')) return;
+  ptConfirm(s.name + '-г ажлаас гаргах уу?\nНэвтрэх эрх нь шууд хаагдана. Цалин, борлуулалтын түүх хадгалагдана.', function () {
   post({ type: 'admin_staff', id: id, fields: { status: 'Үгүй' } }, function (err) { if (err) { toast('Алдаа: ' + err); return; } toast('Ажлаас гаргалаа'); refresh(); });
+});
 }
 function staffLinks() {   // компани бүрийн ажилчдын нэвтрэх, бүртгүүлэх холбоос
   var base = location.href.replace(/[^\/]*$/, '');
@@ -1276,8 +1281,9 @@ function delCodeCard() {
 function saveDelCode() {
   var v = $('delCode').value.trim();
   if (v && !/^\d{4,12}$/.test(v)) { toast('Код 4–12 цифр байна'); return; }
-  if (!v && !confirm('Код хоосон — захиалга устгах боломжгүй болно. Үргэлжлүүлэх үү?')) return;
+  var __ptK = function () {
   post({ type: 'admin_setting', key: 'delcode', value: v }, function (err, d) { if (err) { toast('Алдаа: ' + err); return; } $('delCode').value = ''; toast(d && d.set ? 'Устгах код хадгалагдлаа' : 'Устгах код унтарлаа'); });
+}; if (!v) ptConfirm('Код хоосон — захиалга устгах боломжгүй болно. Үргэлжлүүлэх үү?', __ptK); else __ptK();
 }
 function bizLabel(b) { return b === 'all' ? 'Бүх дэлгүүр' : String(b || '').split(',').map(function (k) { return BUSINESSES[k] ? BUSINESSES[k].name : k; }).join(' + '); }
 function pendCard(s) {
@@ -1323,11 +1329,12 @@ function approve(id, role) {
   });
 }
 function reject(id) {
-  if (!confirm('Энэ бүртгэлээс татгалзах уу?')) return;
+  ptConfirm('Энэ бүртгэлээс татгалзах уу?', function () {
   post({ type: 'admin_staff', id: id, fields: { status: 'Үгүй' } }, function (err) {
     if (err) { toast('Алдаа: ' + err); return; }
     toast('Татгалзлаа'); refresh();
   });
+});
 }
 function openStaff(id) {
   var s = staff.filter(function (x) { return x.id === id; })[0]; if (!s) return;
@@ -1416,8 +1423,8 @@ function closeSheet(id) { $(id).classList.remove('show'); }
 var SUBS = {
   sales: [['shop', 'Дэлгүүрийн борлуулалт'], ['receipts', 'Бүх баримт'], ['orders', 'Захиалга'], ['buuhia', 'Буухиа (хүргэлт)'], ['ebrec', 'Буухиатай тулгах'], ['item', 'Бараагаар'], ['cat', 'Ангиллаар'], ['staff', 'Худалдагчаар'], ['day', 'Өдрөөр'],
           ['pay', 'Төлбөрийн хэлбэрээр'], ['disc', 'Хөнгөлөлт, буцаалт'], ['slow', 'Удаан эргэлттэй бараа'], ['boost', 'Boost бараагаар'], ['ads', 'Сурталчилгаа, ROAS'], ['boostp', 'Boost'], ['boostwk', '7 хоногийн Boost'], ['boostpr', 'Boost-ийн ашиг'], ['boostbud', 'Boost төсөв (хуучин)'], ['ebarimt', 'И-баримт тулгалт']],
-  products: [['catalog', 'Барааны бүртгэл, үнэ'], ['counts', 'Тооллого батлах'], ['po', 'Бараа захиалга (Хятад)'], ['poin', 'Ажилтны бүртгэл'], ['stock', 'Үлдэгдэл'], ['move', 'Хөдөлгөөний тайлан'], ['prices', 'Үнийн түүх'], ['in', 'Орлогын жагсаалт'], ['suppliers', 'Нийлүүлэгчид'], ['research', 'Шинэ барааны судалгаа']],
-  finance: [['requests', 'Мөнгөний хүсэлт'], ['simple', 'Захирлын самбар'], ['months', '12 сарын дүн'], ['daily', 'Өдрийн орлого'], ['cashacc', 'Мөнгөний данс'], ['profit', 'Барааны ашиг'], ['money', 'Гүйлгээ'], ['bank', 'Банкны хуулга'], ['vouchers', 'Кассын баримт'],
+  products: [['catalog', 'Барааны бүртгэл, үнэ'], ['counts', 'Тооллого батлах'], ['estcost', 'Өртөг тодорхойгүй бараа'], ['po', 'Бараа захиалга (Хятад)'], ['poin', 'Ажилтны бүртгэл'], ['stock', 'Үлдэгдэл'], ['move', 'Хөдөлгөөний тайлан'], ['prices', 'Үнийн түүх'], ['in', 'Орлогын жагсаалт'], ['suppliers', 'Нийлүүлэгчид'], ['research', 'Шинэ барааны судалгаа']],
+  finance: [['requests', 'Мөнгөний хүсэлт'], ['simple', 'Захирлын самбар'], ['group', 'Группийн нэгдсэн тойм'], ['months', '12 сарын дүн'], ['daily', 'Өдрийн орлого'], ['cashacc', 'Мөнгөний данс'], ['profit', 'Барааны ашиг'], ['money', 'Гүйлгээ'], ['bank', 'Банкны хуулга'], ['vouchers', 'Кассын баримт'],
             ['expcat', 'Зардлын задаргаа'], ['other', 'Бусад'], ['recv', 'Авлага'], ['payb', 'Өглөг'], ['ebset', 'Буухиа тооцоо'], ['loans', 'Зээлийн хяналт'], ['assets', 'Үндсэн хөрөнгө, элэгдэл'], ['banklink', 'Банкны данс холбох'], ['digest', 'Өдрийн тойм и-мэйл'], ['payroll', 'Цалин, НДШ'], ['monthly', 'Сар бүрийн ажил'], ['acct', 'Нягтлангийн тайлан'], ['setup', 'Тохиргоо'],
             ['dash', 'Бүртгэлийн шалгалт'], ['entry', 'Журналын бичилт'], ['journal', 'Ерөнхий журнал'], ['trial', 'Гүйлгээ баланс'], ['ledger', 'Дансны хуулга'], ['gl', 'Ерөнхий дэвтэр'],
             ['cash', 'Касс, харилцах (өдрөөр)'], ['cashflow', 'Мөнгөн урсгал'], ['expenses', 'Зарлага, касс хаалт'], ['partners', 'Авлага, өглөгийн товчоо'], ['aging_r', 'Авлагын насжилт'],
@@ -1471,8 +1478,10 @@ function makeReport(mod, sub) {
   if (sub === 'monrep') return repMonRep();
   if (sub === 'cash') return repCash(E, f, t);
   if (sub === 'pl') return repPL(E, f, t);
+  if (sub === 'estcost') return repEstCost(E, f, t);
   if (sub === 'balance') return repBalance(E, t);
   if (sub === 'cashflow') return repCashflow(E, f, t);
+  if (sub === 'group') return repGroup(f, t);
   if (sub === 'partners') return repPartners(E, t);
   if (sub === 'accounts') return repAccounts();
   if (sub === 'gl') return repGL(E, f, t);
@@ -1586,8 +1595,9 @@ function reqPay(id, kind) {
   vcReq = id;
 }
 function reqReject(id) {
-  if (!confirm('Энэ хүсэлтийг татгалзах уу?')) return;
+  ptConfirm('Энэ хүсэлтийг татгалзах уу?', function () {
   reqSetStatus(id, 'Татгалзсан');
+});
 }
 function reqSetStatus(id, status, ref) {
   var apply = function () { records.forEach(function (r) { if (r.id === id) r.status = status; }); render(); };
@@ -1622,7 +1632,7 @@ function countBulk(ok, all) {
   var sel = state.cntSel || {}, list = pendCounts(state.biz).filter(function (m) { return all || sel[m.id]; })
     .sort(function (a, b) { return b.qty - a.qty; });
   if (!list.length) return;
-  if (list.length > 1 ? !confirmTyped(list.length, list.length + ' тооллогыг ' + (ok ? 'батлах' : 'татгалзах') + ' уу?') : !confirm('Тооллогыг ' + (ok ? 'батлах' : 'татгалзах') + ' уу?')) return;
+  var __ptK = function () {
   if (!API_URL) { list.forEach(function (m) { countAct(m.id, ok, 1); }); state.cntSel = {}; render(); return; }
   var i = 0, bad = [];
   var next = function () {
@@ -1634,9 +1644,11 @@ function countBulk(ok, all) {
     });
   };
   next();
+  };
+  if (list.length > 1) ptConfirmTyped(list.length, list.length + ' тооллогыг ' + (ok ? 'батлах' : 'татгалзах') + ' уу?', __ptK); else ptConfirm('Тооллогыг ' + (ok ? 'батлах' : 'татгалзах') + ' уу?', __ptK, { danger: !ok });   // U-22
 }
 function countAct(id, ok, quiet) {
-  if (!ok && !quiet && !confirm('Энэ тооллогыг татгалзах уу?')) return;
+  var __ptK = function () {
   if (!API_URL) {
     var all = load('nb_demo_counts', []), m = all.filter(function (x) { return x.id === id; })[0]; if (!m) return;
     m.status = ok ? '' : 'Устгасан'; save('nb_demo_counts', all);
@@ -1648,6 +1660,7 @@ function countAct(id, ok, quiet) {
     if (err) { toast(err === 'negative' ? 'Батлах боломжгүй — үлдэгдэл хасах болно (' + ((d && d.item) || '') + ')' : 'Алдаа: ' + err); return; }
     toast(ok ? 'Баталлаа — үлдэгдэл засагдлаа' : 'Татгалзлаа'); refresh();
   });
+}; if (!ok && !quiet) ptConfirm('Энэ тооллогыг татгалзах уу?', __ptK); else __ptK();
 }
 function subBody() {
   var mod = state.module, sub = state.sub[mod];
@@ -1754,12 +1767,13 @@ function ebMismatch(o, x) {
 // Буухиа цуцалсан захиалгын бараа буцаж ирсэн — сөрөг борлуулалт (үлдэгдэлд нэмэгдэнэ; журналд Дт 1404 / Кт 6101)
 function ordRecvOpen(id) {
   var o = (window.adminOrders || []).filter(function (x) { return x.id === id; })[0]; if (!o) return;
-  if (!confirm('Захиалга ' + o.phone + '-ийн бараа буцаж ирсэн үү?\n\n' + admOrdItems(o) + '\n\nБараа үлдэгдэлд нэмэгдэнэ' + (ordEbCancel(o) ? ', буухиад байгаа барааны авлага (1209) хаагдана.' : '.\nОрлого, авлага мөн буцаагдана.'))) return;
+  ptConfirm('Захиалга ' + o.phone + '-ийн бараа буцаж ирсэн үү?\n\n' + admOrdItems(o) + '\n\nБараа үлдэгдэлд нэмэгдэнэ' + (ordEbCancel(o) ? ', буухиад байгаа барааны авлага (1209) хаагдана.' : '.\nОрлого, авлага мөн буцаагдана.'), function () {
   if (!API_URL) { o.saleDone = 'returned'; render(); return; }
   post({ type: 'admin_order', id: id, by: ownerName, what: (o.customer ? o.customer + ' ' : '') + o.phone + ' · бараа буцаж ирсэн', fields: { receive: true } }, function (err) {
     if (err) { toast(err === 'state' ? 'Бараа аль хэдийн буцаж ирсэн' : 'Алдаа: ' + err); return; }
     toast('Бараа үлдэгдэлд нэмэгдлээ'); refresh();
   });
+});
 }
 // Буухиа дээр аль хэдийн байгаа (манай захиалгатай холбогдоогүй) хүргэлт: ижил утас, огноо ±1 өдөр — дахин илгээхгүй
 function ebMaybe(o) {
@@ -1779,9 +1793,9 @@ function ebAdmSend(other, noAmt) {   // other — буухиад өгөхгүй,
     var cod = (window.adminOrders || []).filter(function (o) { return ids.indexOf(o.id) >= 0; }).reduce(function (a, o) { return a + (o.paid === 'Орсон' || o.confirmed ? 0 : Number(o.amount) || 0); }, 0);
     if (cod > 0) { ebAmtAsk(ids.length, cod, '', function (na) { ebAdmSend(other, na); }); return; }
   }
-  if (noAmt === undefined && !confirm(ids.length + (other ? ' захиалгыг бусад хүргэлтээр (буухиагүй) гаргах уу?' : ' захиалгыг буухиа руу илгээх үү?'))) return;
+  var __ptK = function () {
   var dup = other ? [] : (window.adminOrders || []).filter(function (o) { return ids.indexOf(o.id) >= 0 && ebMaybe(o); }).map(function (o) { return o.phone + ' (' + ebMaybe(o).code + ')'; });
-  if (dup.length && !confirm('Энэ захиалга Буухиа дээр аль хэдийн байж магадгүй:\n' + dup.join('\n') + '\n\nДахин илгээх үү?')) return;
+  var __ptK = function () {
   ebAdm.busy = true; ebRedraw();
   post({ type: 'admin_eb', op: other ? 'other' : 'send', biz: state.biz, ids: ids, noAmt: !!noAmt }, function (err, d) {
     ebAdm.busy = false;
@@ -1792,20 +1806,23 @@ function ebAdmSend(other, noAmt) {   // other — буухиад өгөхгүй,
       (d.skipped.length ? '\n\nҮлдэгдэл хүрэлцэхгүй тул «Шинэ» хэвээр ' + d.skipped.length + ':\n' + d.skipped.map(function (x) { return (x.phone || '') + ': ' + x.why; }).join('\n') : ''));
     refresh(); ebAdmPull();
   });
+}; if (dup.length) ptConfirm('Энэ захиалга Буухиа дээр аль хэдийн байж магадгүй:\n' + dup.join('\n') + '\n\nДахин илгээх үү?', __ptK); else __ptK();
+}; if (noAmt === undefined) ptConfirm(ids.length + (other ? ' захиалгыг бусад хүргэлтээр (буухиагүй) гаргах уу?' : ' захиалгыг буухиа руу илгээх үү?'), __ptK); else __ptK();
 }
 window.ebDel = function (code) {
-  if (ebAdm.busy || !confirm('Буухиагаас ' + code + ' хүргэлтийг устгах уу?')) return;
+  if (ebAdm.busy) return; ptConfirm('Буухиагаас ' + code + ' хүргэлтийг устгах уу?', function () {
   ebAdm.busy = true; ebRedraw();
   post({ type: 'admin_eb', op: 'del', biz: state.biz, code: code }, function (err) {
     ebAdm.busy = false;
     if (err) { alert('Устгаж чадсангүй: ' + ebAdmErr(err)); ebRedraw(); return; }
     toast('Буухиагаас устгагдлаа'); refresh(); ebAdmPull();
   });
+});
 };
 // Буухиагийн сайтаас устгасан хүргэлт — кодыг арилгаж «Буухиа руу илгээх» жагсаалтад оруулна
 window.ebUnlink = function (id) {
   var x = (ebAdm.gone || []).filter(function (g) { return g.id === id; })[0];
-  if (!x || ebAdm.busy || !ebUnlinkAsk(x)) return;
+  if (!x || ebAdm.busy) return; ebUnlinkAsk(x, function () {
   ebAdm.busy = true; ebRedraw();
   post({ type: 'admin_eb', op: 'unlink', biz: state.biz, id: id, by: ownerName, what: x.phone + ' · ' + x.code + ' · буухиа дээр устгагдсан' }, function (err) {
     ebAdm.busy = false;
@@ -1813,6 +1830,7 @@ window.ebUnlink = function (id) {
     ebAdm.gone = ebAdm.gone.filter(function (g) { return g.id !== id; });
     toast('Дахин илгээх жагсаалтад орлоо'); refresh(); ebAdmPull();
   });
+});
 };
 function ebAdmBody() {
   var fresh = ebAdmFresh(), nSel = fresh.filter(function (o) { return ebAdm.sel[o.id]; }).length, dups = ebAdmDups();
@@ -2496,7 +2514,7 @@ function saveEntry() {
 function cancelEntry(id) {
   var bl0 = typeof bankLineOf === 'function' ? bankLineOf(id) : null;   // банкны мөрөөс үүссэн бичилт: мөр, бичилт хамт буцна (мөр «Тулгасан» хэвээр үлдэхгүй)
   if (bl0 && bankLineJ(bl0).length) { bankUnmatch(bl0.id); return; }
-  if (!confirm('Энэ журналын бичилтийг цуцлах уу? (Sheet-д «Устгасан» төлөвтэй үлдэнэ)')) return;
+  ptConfirm('Энэ журналын бичилтийг цуцлах уу? (Sheet-д «Устгасан» төлөвтэй үлдэнэ)', function () {
   if (!API_URL) { journal = journal.filter(function (j) { return j.id !== id; }); save('nb_demo_journal', journal); render(); return; }
   var jx = journal.filter(function (j) { return j.id === id; })[0];
   post({ type: 'admin_journal', cancelId: id, what: jx ? jx.date + ' · ' + jx.dr + '/' + jx.cr + ' · ' + fmt(jx.amount) + ' · ' + jx.desc : '' }, function (err) {
@@ -2504,6 +2522,7 @@ function cancelEntry(id) {
     if (bl0) { post({ type: 'admin_bank', by: ownerName, updates: [{ id: bl0.id, status: 'Шинэ', link: '' }] }, function () { toast('Цуцлагдлаа, банкны мөр дахин тулгаагүй боллоо'); refresh(); }); return; }
     toast('Цуцлагдлаа'); refresh();
   });
+});
 }
 
 // ── Харилцагч ──
@@ -2550,9 +2569,10 @@ function editPartner(id) {
 }
 function delPartner(id) {
   var p = partners.filter(function (x) { return x.id === id; })[0]; if (!p) return;
-  if (!confirm('«' + p.name + '» харилцагчийг жагсаалтаас устгах уу?\n(Өмнөх гүйлгээ, тооцоонд нэр нь хэвээр үлдэнэ)')) return;
+  ptConfirm('«' + p.name + '» харилцагчийг жагсаалтаас устгах уу?\n(Өмнөх гүйлгээ, тооцоонд нэр нь хэвээр үлдэнэ)', function () {
   if (!API_URL) { partners = partners.filter(function (x) { return x.id !== id; }); save('nb_demo_partners', partners); render(); return; }
   post({ type: 'admin_partner', delId: id, what: p.name }, function (err) { if (err) { toast('Алдаа: ' + err); return; } toast('Устгагдлаа'); refresh(); });
+});
 }
 
 // ── Засах: зарлага (ангилал, дүн, тайлбар), барааны хөдөлгөөн (тоо, өртөг, тайлбар) — огноо хэвээр ──
@@ -2606,12 +2626,13 @@ function saveMoveEdit(id) {
 function cancelRecord(id) {
   var x = records.filter(function (r) { return r.id === id; })[0]; if (!x) return;
   var what = x.type === 'sale' ? x.item + ' · ' + fmt(x.amount) : x.type === 'expense' ? x.category + ' · ' + fmt(x.amount) : x.type === 'boost' ? 'Boost · ' + x.item + ' · ' + fmt(x.amount) : 'Касс хаалт';
-  if (!confirm('Энэ бичлэгийг цуцлах уу?\n' + x.date + ' ' + x.time + ' · ' + what + (x.type === 'boost' ? '' : '\n\nСанхүү, үлдэгдлээс хасагдана.'))) return;
+  ptConfirm('Энэ бичлэгийг цуцлах уу?\n' + x.date + ' ' + x.time + ' · ' + what + (x.type === 'boost' ? '' : '\n\nСанхүү, үлдэгдлээс хасагдана.'), function () {
   if (!API_URL) { records = records.filter(function (r) { return r.id !== id; }); save('nb_records', records); render(); return; }
   post({ type: 'admin_record', cancelId: id, by: ownerName, what: x.date + ' ' + x.time + ' · ' + what }, function (err) {
     if (err) { toast(err === 'ebarimt' ? 'И-баримттай борлуулалтыг дэлгүүрээс «Баримт буцаах»-аар буцаана' : 'Алдаа: ' + err); return; }
     toast('Цуцлагдлаа'); refresh();
   });
+});
 }
 function cancelMove(id) {
   var m = moves.filter(function (x) { return x.id === id; })[0]; if (!m) return;
@@ -2619,13 +2640,14 @@ function cancelMove(id) {
     var cs = (stockData[m.biz] || {})[m.item] || { shop: 0, wh: 0 }, cv = m.loc === 'Агуулах' ? cs.wh : cs.shop;
     if (cv - m.qty < -1e-9) { toast('Цуцлах боломжгүй: ' + locAt(m.loc).toLowerCase() + ' ' + round2(cv) + ' л үлдсэн — энэ орлогын ' + m.qty + '-аас зарим нь зарагдсан эсвэл шилжсэн'); return; }
   }
-  if (!confirm('Энэ хөдөлгөөнийг цуцлах уу?\n' + m.date + ' · ' + m.kind + ' · ' + m.item + ' ' + m.qty + '\n\nҮлдэгдэл, санхүүгээс хасагдана.')) return;
+  ptConfirm('Энэ хөдөлгөөнийг цуцлах уу?\n' + m.date + ' · ' + m.kind + ' · ' + m.item + ' ' + m.qty + '\n\nҮлдэгдэл, санхүүгээс хасагдана.', function () {
   if (!API_URL) { moves = moves.filter(function (x) { return x.id !== id; }); save('nb_demo_moves', moves); render(); return; }
   post({ type: 'admin_stock', cancelId: id, what: m.date + ' · ' + m.kind + ' · ' + m.item + ' ' + m.qty }, function (err, d) {
     if (err === 'negative') { toast('Цуцалбал үлдэгдэл хасах болно: ' + ((d && d.item) || '')); return; }
     if (err) { toast('Алдаа: ' + err); return; }
     toast('Цуцлагдлаа'); refresh();
   });
+});
 }
 
 // ═══════════ БАРААНЫ БҮРТГЭЛ (үнэ, нэгж, ангилал, БҮНА, идэвхтэй эсэх) ═══════════
@@ -2769,7 +2791,7 @@ function saveVoucher() {
   if (mz) { e.dr = mz.entry.dr; e.desc = mz.entry.desc; e.partner = partner || mz.entry.partner; }
   var bd = backdateReason(e.date, e.desc); if (bd === null) return; e.desc = bd;
   var req = vcReq; vcReq = '';
-  var done = function (no) { closeSheet('voucherSheet'); toast(no + ' бүртгэгдлээ'); if (mz && mz.closes) loanClose(other.slice(3)); if (req) reqSetStatus(req, 'Төлсөн', no); if (confirm(no + ' баримтыг хэвлэх үү?')) printVoucher(e, no); };
+  var done = function (no) { closeSheet('voucherSheet'); toast(no + ' бүртгэгдлээ'); if (mz && mz.closes) loanClose(other.slice(3)); if (req) reqSetStatus(req, 'Төлсөн', no); ptConfirm(no + ' баримтыг хэвлэх үү?', function () { printVoucher(e, no); }, { danger: false, ok: 'Хэвлэх' }); };
   if (!API_URL) {
     var n = journal.filter(function (j) { return j.biz === e.biz && String(j.no || '').indexOf(vKind + '-') === 0; }).length + 1;
     e.id = 'J' + Date.now(); e.by = ownerName; e.no = vKind + '-' + ('000' + n).slice(-4);
@@ -2985,7 +3007,7 @@ function freshView() {
     '<li><b>Эхний үлдэгдэл:</b> доорх ноорог системийн ' + d.cutoff + '-ны үлдэгдэл. Банкны үлдэгдэл, тооллогын тоо, өртөг, харилцагчийн тооцоог бодит тоогоор засна («Систем» багана — харьцуулах).</li>' +
     '<li><b>Нягтлан:</b> «Акт хэвлэх»-ээр хэвлэж нягтлан бодогчоор шалгуулж, баталсныг тэмдэглэнэ.</li>' +
     '<li><b>Шинээр эхлэх:</b> ' + d.cutoff + ' хүртэлх борлуулалт, зарлага, барааны хөдөлгөөн, журнал, цалин, банкны хуулга, дууссан захиалга үндсэн Sheet-ээс хасагдаж (архивт үлдэнэ), үлдэгдэл ' + d.start + '-нд «Он нээлт» болж орно. Хүргэгдээгүй захиалга үлдэнэ.</li></ol>' +
-    '<div class="pg-act"><button class="b-btn primary" onclick="freshBackup()">1. Нөөц авах (Excel + Drive)</button><button class="b-btn" onclick="if(confirm(\'Засварууд арилж, системийн дүнгээр дахин гарна. Үргэлжлүүлэх үү?\')){freshDraft(true);render()}">Ноорог дахин гаргах</button>' +
+    '<div class="pg-act"><button class="b-btn primary" onclick="freshBackup()">1. Нөөц авах (Excel + Drive)</button><button class="b-btn" onclick="ptConfirm(\'Засварууд арилж, системийн дүнгээр дахин гарна. Үргэлжлүүлэх үү?\',function(){freshDraft(true);render()})">Ноорог дахин гаргах</button>' +
     '<button class="b-btn" onclick="freshPrint()">3. Акт хэвлэх</button></div>' +
     '<div class="scroll" style="margin-top:12px"><table class="rep-t"><tr><th>Компани</th><th class="n">Мөнгө</th><th class="n">Авлага</th><th class="n">Өглөг</th><th class="n">Бараа</th><th class="n">Барааны мөр</th><th class="n">Хуримтлагдсан ашиг (тэнцүүлэлт)</th></tr>' + sum + '</table></div>' +
     '<p class="hint">Мөр дээр дарж компанийг сонгоно. Засаж буй: <b>' + esc(name(k)) + '</b></p>' +
@@ -3368,9 +3390,10 @@ function saveTask() {
   post({ type: 'admin_task', by: ownerName, task: t }, function (err) { if (err) { toast('Алдаа: ' + err); return; } closeSheet('taskSheet'); toast(t.kind === 'Асуулт' ? 'Асуулт илгээгдлээ — ажилтан хариулмагц энд харагдана' : 'Даалгавар илгээгдлээ — ажилтан нэвтрэхдээ харна'); refresh(); });
 }
 function cancelTask(id) {
-  if (!confirm('Даалгаврыг цуцлах уу?')) return;
+  ptConfirm('Даалгаврыг цуцлах уу?', function () {
   if (!API_URL) { tasks = tasks.filter(function (t) { return t.id !== id; }); save('nb_demo_tasks', tasks); render(); return; }
   post({ type: 'admin_task', cancelId: id }, function (err) { if (err) { toast('Алдаа: ' + err); return; } refresh(); });
+});
 }
 
 // ═══════════ МАЯГТ ЗАСАХ / ШИНЭЭР НЭМЭХ ═══════════
@@ -3444,9 +3467,10 @@ function saveDoc() {
 }
 function deleteDoc(id) {
   var c = customDocs.filter(function (x) { return x.id === id; })[0]; if (!c) return;
-  if (!confirm(c.base ? 'Засварыг устгаж анхны маягт руу буцаах уу?' : '«' + c.name + '» маягтыг устгах уу?')) return;
+  ptConfirm(c.base ? 'Засварыг устгаж анхны маягт руу буцаах уу?' : '«' + c.name + '» маягтыг устгах уу?', function () {
   if (!API_URL) { customDocs = customDocs.filter(function (x) { return x.id !== id; }); save('nb_demo_docs', customDocs); render(); return; }
   post({ type: 'admin_doc', cancelId: id }, function (err) { if (err) { toast('Алдаа: ' + err); return; } refresh(); });
+});
 }
 function previewDoc() { printHtml($('deName').value || 'Маягт', $('deBody').innerHTML); }
 
@@ -3526,8 +3550,9 @@ function accHide(code) {
 function accDel(code) {
   var A = ACC[code]; if (!A || !A.custom) return;
   if (accUsage()[code]) { toast('Гүйлгээтэй дансыг устгах боломжгүй — эхлээд гүйлгээг нь өөр данс руу засна уу'); return; }
-  if (!confirm(code + ' ' + A.name + ' дансыг устгах уу?')) return;
+  ptConfirm(code + ' ' + A.name + ' дансыг устгах уу?', function () {
   accSave(accountsX.filter(function (a) { return a.code !== code; }), 'Данс устгагдлаа');
+});
 }
 
 // ═══════════ ЭХНИЙ ҮЛДЭГДЭЛ ═══════════
@@ -3570,10 +3595,12 @@ function saveOpening() {
   });
   if (!E.length) { toast('Дүн оруулна уу'); return; }
   var dup = E.filter(function (e) { var a = e.dr === '4201' ? e.cr : e.dr; return journal.some(function (j) { return j.biz === state.biz && /^Эхний үлдэгдэл/.test(j.desc) && (j.dr === a || j.cr === a); }); });   // давхар бичихээс сэргийлнэ
-  if (dup.length && !confirm('Анхаар: ' + dup.map(function (e) { return accName(e.dr === '4201' ? e.cr : e.dr); }).join(', ') + ' дансанд эхний үлдэгдэл аль хэдийн бичигдсэн байна.\nДахин бичвэл давхардана. Үргэлжлүүлэх үү?')) return;
-  if (!confirm(E.length + ' дансны эхний үлдэгдлийг ' + d + '-ны өдрөөр бичих үү?')) return;
+  var __ptK = function () {
+  ptConfirm(E.length + ' дансны эхний үлдэгдлийг ' + d + '-ны өдрөөр бичих үү?', function () {
   if (!API_URL) { E.forEach(function (e, i) { e.id = 'J' + Date.now() + '-' + i; journal.push(e); }); save('nb_demo_journal', journal); render(); toast('Бичигдлээ'); return; }
   post({ type: 'admin_journal', by: ownerName, entries: E }, function (err) { if (err) { toast(err === 'locked' ? 'Энэ огноо түгжигдсэн байна' : 'Алдаа: ' + err); return; } toast('Бичигдлээ'); refresh(); });
+});
+}; if (dup.length) ptConfirm('Анхаар: ' + dup.map(function (e) { return accName(e.dr === '4201' ? e.cr : e.dr); }).join(', ') + ' дансанд эхний үлдэгдэл аль хэдийн бичигдсэн байна.\nДахин бичвэл давхардана. Үргэлжлүүлэх үү?', __ptK); else __ptK();
 }
 
 // ═══════════ ГҮЙЛГЭЭ ТҮГЖИХ ═══════════
@@ -3584,12 +3611,25 @@ function lockView() {
     '<label>&nbsp;<button class="b-btn primary" onclick="saveLock()">Хадгалах</button></label><label>&nbsp;<button class="b-btn" onclick="$(\'lockDate\').value=\'\';saveLock()">Түгжээ авах</button></label></div>' +
     '<p>' + (meta.lock ? 'Одоо <b>' + esc(meta.lock) + '</b> хүртэл түгжигдсэн.' : 'Түгжээгүй.') + '</p></div>';
 }
-function saveLock() {
+function saveLock() {   // U-22: ptConfirmTyped (түгжих = буцаахгүй үйлдэл)
   var v = $('lockDate').value;
+  var go2 = function () {
+    if (!API_URL) { meta.lock = v; save('nb_demo_lock', v); render(); return; }
+    post({ type: 'admin_setting', key: 'lock', value: v }, function (err) { toast(err ? 'Алдаа: ' + err : 'Хадгалагдлаа'); if (!err && v && ROLE === 'Эзэн') snapClosedMonths(v); else refresh(); });
+  };
   if (v) { var nL = J().filter(function (e) { return e.date <= v; }).length;
-    if (!confirmTyped(nL, v + ' хүртэлх ' + nL + ' гүйлгээг түгжих үү? Түгжсэн хугацааны гүйлгээг засах, цуцлах боломжгүй — зөвхөн засварын бичилтээр залруулна.')) return; }
-  if (!API_URL) { meta.lock = v; save('nb_demo_lock', v); render(); return; }
-  post({ type: 'admin_setting', key: 'lock', value: v }, function (err) { toast(err ? 'Алдаа: ' + err : 'Хадгалагдлаа'); refresh(); });
+    ptConfirmTyped(nL, v + ' хүртэлх ' + nL + ' гүйлгээг түгжих үү? Түгжсэн хугацааны гүйлгээг засах, цуцлах боломжгүй — зөвхөн засварын бичилтээр залруулна.', go2); return; }
+  go2();
+}
+// MASTER 2026 (F-08): түгжсэн бүтэн сар бүрийн ОТ, гүйлгээ балансыг компани бүрээр snapshot болгоно (өөрчлөгдөөгүй бол давхар хадгалахгүй)
+function snapClosedMonths(lock) {
+  var jobs = [];
+  Object.keys(BUSINESSES).forEach(function (biz) { var E = buildJournal(biz, R()); finSnapMonths(E, lock).forEach(function (m) { var d = finSnapData(E, m); jobs.push({ biz: biz, month: m, kind: 'pl', data: d.pl }, { biz: biz, month: m, kind: 'tb', data: d.tb }); }); });
+  var n = 0, saved = 0, next = function () {
+    if (n >= jobs.length) { toast('Хаагдсан сарын snapshot: ' + saved + ' шинэ, ' + (jobs.length - saved) + ' өөрчлөгдөөгүй'); refresh(); return; }
+    var j = jobs[n++]; post({ type: 'admin_finsnap', op: 'save', biz: j.biz, month: j.month, kind: j.kind, data: j.data }, function (err, r) { if (!err && r && !r.unchanged) saved++; next(); });
+  };
+  next();
 }
 // Буухиа хуудасны «Бусад хүргэлтээр гарсан» таб — энэ компанийн бусад хүргэлтээр гарсан захиалгууд
 window.ebOtherSrc = function () { return (window.adminOrders || []).filter(function (o) { return o.biz === state.biz && o.ebCode === 'бусад' && o.status !== 'Шинэ'; }); };

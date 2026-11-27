@@ -64,11 +64,12 @@ function resAdmImg(id) {
   post({ type: 'admin_research', img: id }, function (err, d) { var m = $('resAMsg'); if (!err && d.img && $('resAImg')) { $('resAImg').src = d.img; if (m) m.remove(); } else if (m) m.textContent = 'Том зураг ачаалсангүй'; });
 }
 function resAdmCancel(id) {
-  var r = resAdmFind(id); if (!r || !confirm('«' + r.name + '» судалгааг цуцлах уу?')) return;
+  var r = resAdmFind(id); if (!r) return; ptConfirm('«' + r.name + '» судалгааг цуцлах уу?', function () {
   post({ type: 'admin_research', cancelId: id, what: r.name }, function (err) {
     if (err) { toast('Цуцалсангүй: ' + err); return; }
     resAdm.items = resAdm.items.filter(function (x) { return x.id !== id; }); toast('Цуцаллаа'); render();
   });
+});
 }
 // Удирдлагаас шинэ бараа нэмэх (ажилтны маягттай ижил; аль дэлгүүрийнх болохыг сонгоно)
 function resAdmOpen() {

@@ -469,6 +469,43 @@ function debtSpec(k, p, td) {
   var T = DEBT_TABS[k];
   return { acc: k === 'l' ? [p.acc] : debtAccs(k), partner: p.np ? '(харилцагч заагаагүй)' : p.who, to: td, sign: T[3], bal: true, t: p.who + ' — ' + T[0].toLowerCase() };
 }
+// ═══ MASTER 2026 (F-11): группийн УДИРДЛАГЫН нэгдсэн тойм — компани бүр тусдаа + компани хоорондын хасалт ═══
+// Албан ёсны нэгтгэсэн санхүүгийн тайлан БИШ (хуулийн этгээд бүр тусдаа тайлагнана). Хувийн санхүү (pf) огт орохгүй.
+function groupConsol(keys, R0, from, to) {
+  var names = {}; keys.forEach(function (k) { names[(BUSINESSES[k] || {}).name] = k; });
+  var per = [], all = [], elim = { ic1290: 0, mgmtMirror: 0, icPL: 0 }, n = 0;
+  keys.forEach(function (k) {
+    var E = buildJournal(k, R0), p = plData(E, from, to);
+    per.push({ biz: k, name: (BUSINESSES[k] || {}).name || k, net: r0(p.net), cogs: r0(p.cogs), expT: r0(p.expT), other: r0(p.other), profit: r0(p.profit), profitConfirmed: r0(p.profitConfirmed), provisional: !!p.provisional });
+    E.forEach(function (e) { var x = Object.assign({}, e, { _biz: k }); all.push(x); });
+  });
+  var inP = function (e) { return (!from || e.date >= from) && (!to || e.date <= to); };
+  var isPL = function (a) { a = String(a); return /^[5-8]/.test(a); };
+  var kept = all.filter(function (e) {
+    if ((e.dr === '1290' || e.cr === '1290') && names[e.partner] && names[e.partner] !== e._biz) { if (inP(e)) elim.ic1290 += (e.dr === '1290' ? 1 : -1) * e.amount; n++; return false; }   // компани хоорондын тооцоо
+    if (e._biz === 'mgmt' && /-dir$/.test(String(e.ref || ''))) { if (inP(e)) elim.mgmtMirror += e.amount; n++; return false; }   // удирдлагад тусгасан бусад компанийн зарлага — 1208-аар нэг удаа
+    if (names[e.partner] && names[e.partner] !== e._biz && (isPL(e.dr) || isPL(e.cr))) { if (inP(e)) elim.icPL += e.amount; n++; return false; }   // компани хоорондын орлого/зардал
+    return true;
+  });
+  // 1208 (удирдлагын авлага) — компанийн тайланд хөрөнгө, группт зардал: mgmt-ийн толин бичилтийг хассан тул 1208-ыг 7023 зардал болгон нэг удаа тооцно
+  var mir = {}; all.forEach(function (e) { if (e._biz === 'mgmt' && /-dir$/.test(String(e.ref || ''))) mir[String(e.ref).replace(/-dir$/, '')] = 1; });
+  kept = kept.map(function (e) { return e.dr === '1208' && e._biz !== 'mgmt' && mir[e.ref] ? Object.assign({}, e, { dr: '7023' }) : e; });   // буцаан төлөлт (Кт 1208) — группийн доторх мөнгөний шилжүүлэг, зардал биш
+  var g = plData(kept, from, to), sum = function (f) { return per.reduce(function (s, x) { return s + x[f]; }, 0); };
+  return { per: per, sumNet: sum('net'), sumProfit: sum('profit'), elim: { ic1290: r0(elim.ic1290), mgmtMirror: r0(elim.mgmtMirror), icPL: r0(elim.icPL), n: n },
+    group: { net: r0(g.net), cogs: r0(g.cogs), expT: r0(g.expT), other: r0(g.other), profit: r0(g.profit), profitConfirmed: r0(g.profitConfirmed), provisional: !!g.provisional } };
+}
+function repGroup(from, to) {
+  var keys = ALL_KEYS.filter(function (k) { return BUSINESSES[k]; }), G = groupConsol(keys, R(), from, to), rows = [];
+  G.per.forEach(function (x) { rows.push({ name: x.name + (x.provisional ? ' (урьдчилсан)' : ''), net: x.net, cogs: -x.cogs, exp: -x.expT, profit: x.profit, conf: x.profitConfirmed }); });
+  rows.push({ name: 'Компаниудын нийлбэр (хасалтгүй)', net: r0(G.sumNet), cogs: '', exp: '', profit: r0(G.sumProfit), conf: '', _b: 1 });
+  rows.push({ name: '  Хасалт: компани хоорондын тооцоо (1290)', net: '', cogs: '', exp: '', profit: '', conf: '', note: fmt(G.elim.ic1290) + (Math.abs(G.elim.ic1290) >= 1 ? ' — ⚠ хоёр талын бүртгэл тэнцэхгүй' : ' ✓') });
+  rows.push({ name: '  Хасалт: удирдлагын зардал давхардал', net: '', cogs: '', exp: '', profit: '', conf: '', note: fmt(G.elim.mgmtMirror) });
+  rows.push({ name: '  Хасалт: компани хоорондын орлого/зардал', net: '', cogs: '', exp: '', profit: '', conf: '', note: fmt(G.elim.icPL) });
+  rows.push({ name: 'Группийн нэгдсэн дүн' + (G.group.provisional ? ' (урьдчилсан)' : ''), net: G.group.net, cogs: -G.group.cogs, exp: -G.group.expT, profit: G.group.profit, conf: G.group.profitConfirmed, _b: 1 });
+  return { title: 'Группийн удирдлагын нэгдсэн тойм · ' + from + ' — ' + to, cols: [c('name', 'Компани'), m('net', 'Цэвэр борлуулалт'), m('cogs', 'Өртөг'), m('exp', 'Зардал'), m('profit', 'Цэвэр ашиг'), m('conf', 'Баталгаатай ашиг'), c('note', 'Тайлбар')], rows: rows,
+    note: 'Удирдлагын тойм — албан ёсны нэгтгэсэн санхүүгийн тайлан биш: Вайс бротерс ХХК, Cozy Home (хувь хүн) тус тусдаа тайлагнана. Хувийн санхүү ороогүй. «Урьдчилсан» = өртөг тодорхойгүй бараа орсон.' };
+}
+
 // ═══ Компани хоорондын тооцоо — хоёр талаас тулгах ═══
 // A нь B руу явуулсан бол A-д «1290 · B» +, B-д «1290 · A» − болно. Хоёулаа бүртгэгдсэн бол нийлбэр нь 0.
 function icRecon() {

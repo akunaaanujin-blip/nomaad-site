@@ -215,8 +215,8 @@ function ebReturn(id) {
   if (!r || !r.ddtd) return;
   var lines = all.filter(function (x) { return x.ddtd === r.ddtd && !x.returned && !/ \(буцаалт\)$/.test(x.item); });   // хөнгөлөлт, хуваалтын мөр хамт
   var total = lines.reduce(function (a, x) { return a + x.amount; }, 0);
-  if (!confirm('Энэ баримтыг бүхэлд нь буцаах уу?\n\n' + lines.filter(function (x) { return !isAdj(x.item); }).map(function (x) { return '• ' + x.item + ' · ' + fmt(x.amount); }).join('\n') +
-    '\nНийт: ' + fmt(total) + '\nДДТД ' + r.ddtd)) return;
+  ptConfirm('Энэ баримтыг бүхэлд нь буцаах уу?\n\n' + lines.filter(function (x) { return !isAdj(x.item); }).map(function (x) { return '• ' + x.item + ' · ' + fmt(x.amount); }).join('\n') +
+    '\nНийт: ' + fmt(total) + '\nДДТД ' + r.ddtd, function () {
   var url = ebSettings().url.replace(/\/+$/, '') + '/rest/receipt';
   fetch(url, {
     method: 'DELETE',
@@ -246,6 +246,7 @@ function ebReturn(id) {
       toast('✓ Баримт буцаагдлаа');
     })
     .catch(function (e) { toast('PosAPI-д холбогдож чадсангүй: ' + e.message); });
+});
 }
 
 // ── Гараар илгээх + анхааруулга (сугалаа дуусах, 3 хоногийн хугацаа) ──
@@ -360,7 +361,7 @@ function ebEditDone(edit) {
 function ebIssueLate(key) {
   var g = ebHistGroups(45).filter(function (x) { return x.key === key; })[0]; if (!g) return;
   var lm = todayStr().slice(0, 7), rm = g.date.slice(0, 7) < lm ? g.date.slice(0, 7) : '';
-  if (!confirm(g.date + '-ний борлуулалтад (' + fmt(g.total) + ') И-баримт гаргах уу?' + (rm ? '\n\nӨмнөх сарын (' + rm + ') баримт болж бүртгэгдэнэ.' : ''))) return;
+  ptConfirm(g.date + '-ний борлуулалтад (' + fmt(g.total) + ') И-баримт гаргах уу?' + (rm ? '\n\nӨмнөх сарын (' + rm + ') баримт болж бүртгэгдэнэ.' : ''), function () {
   var req = ebBuildRequest(g.lines.map(function (l) { return { item: l.item, qty: l.qty, unit: l.unit, price: l.price, amount: l.amount, pay: l.pay, classificationCode: l.classificationCode }; }),
     g.buyerTin ? { tin: g.buyerTin } : null);
   if (rm) req.reportMonth = rm;
@@ -375,4 +376,5 @@ function ebIssueLate(key) {
     ebShowReceipt(res, g.lines);
     renderToday();
   });
+});
 }

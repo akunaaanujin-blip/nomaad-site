@@ -22,10 +22,11 @@ function adsOpen() {
 function adsSave() {
   var d = $('adDate').value, biz = $('adBiz').value, camp = $('adCamp').value.trim().replace(/#/g, ''), a = Math.round(Number($('adAmt').value) || 0), src = $('adSrc').value;
   if (!d || !camp || !(a > 0)) { toast('Огноо, кампанит ажлын нэр, дүнгээ бөглөнө үү'); return; }
-  if (!confirm('Сурталчилгааны зардал бүртгэх үү?\n\n' + d + ' · ' + BUSINESSES[biz].name + '\n' + camp + ' · ' + fmt(a) + '\nДт 7120 / Кт ' + src + ' ' + accName(src))) return;
+  ptConfirm('Сурталчилгааны зардал бүртгэх үү?\n\n' + d + ' · ' + BUSINESSES[biz].name + '\n' + camp + ' · ' + fmt(a) + '\nДт 7120 / Кт ' + src + ' ' + accName(src), function () {
   gClose();
   postEntries([{ biz: biz, date: d, dr: '7120', cr: src, amount: a, partner: BOOST_PARTNER, desc: 'Сурталчилгаа · ' + camp + ' ' + ADS_TAG }],
     function () { toast('Сурталчилгааны зардал бүртгэгдлээ'); if (API_URL) refresh(); else render(); });
+});
 }
 function adsView() {
   var r = range(), f = r[0], t = r[1], Rr = R(), rec = {}; Rr.records.forEach(function (x) { rec[x.id] = x; });
@@ -198,7 +199,7 @@ function boostView() {
 function bstReset() {
   var L = records.filter(function (x) { return x.type === 'boost'; });
   if (!L.length) { toast('Boost бүртгэл алга'); return; }
-  if (!confirm('Boost-ийн бүх бүртгэлийг (' + L.length + ' мөр, нэхэмжлэхүүд) устгаж шинээр эхлүүлэх үү?\n\nХогийн саванд орно. Банкаар төлсөн зардал (7120) санхүүд хэвээр үлдэнэ.')) return;
+  ptConfirm('Boost-ийн бүх бүртгэлийг (' + L.length + ' мөр, нэхэмжлэхүүд) устгаж шинээр эхлүүлэх үү?\n\nХогийн саванд орно. Банкаар төлсөн зардал (7120) санхүүд хэвээр үлдэнэ.', function () {
   if (!API_URL) { records = records.filter(function (x) { return x.type !== 'boost'; }); save('nb_records', records); render(); return; }
   var i = 0, bad = 0, next = function () {
     if (i >= L.length) { toast(bad ? bad + ' мөр цуцлагдсангүй — дахин дарна уу' : 'Boost шинээр эхэллээ'); refresh(); return; }
@@ -206,6 +207,7 @@ function bstReset() {
     post({ type: 'admin_record', cancelId: x.id, by: ownerName, what: x.date + ' · Boost · ' + x.item + ' (шинээр эхлэх)' }, function (err) { if (err) bad++; next(); });
   };
   next();
+});
 }
 // Boost-ийн эхэлсэн/дууссан огноог засах — зөвхөн шинжилгээнд (ROAS, борлуулалтын хугацаа); дүн, журнал өөрчлөгдөхгүй
 function bstDateOpen(id) {

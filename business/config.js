@@ -9,7 +9,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzS1DKwIFDWPV2LBNCHKcrul_
 var GAUTH_URL = API_URL;
 // Phase 2: шинэ нягтлан бодох дүрэм (пос шимтгэл тусдаа, зардлын тогтмол данс, касс → менежер, НӨАТ) ХҮЧИНТЭЙ болох огноо (ГГГГ-СС-ӨӨ).
 // Хоосон = унтраалттай (одоогийн дүрэм, түүх өөрчлөгдөхгүй). Эзэн + нягтлан баталсны дараа тохируулна. Сервер: Script Property FIN_V2_FROM ижил утгатай.
-var FIN_V2_FROM = '';
+var FIN_V2_FROM = '2026-12-01';   // 2026-11-28 эзэн + Болормаа баталсан (11-р сар хуучин дүрмээр хаагдана)
 // Зардлын ангилал → данс (жижиг үсгээр). PURCHASE = бараа татан авалт. Гааль, карго → 6101 (импортын өртгийг бараанд хуваарилах нь Phase 5)
 var EXPENSE_ACC = { 'түрээс': '7114', 'цалин': '7101', 'интернэт': '7106', 'интернет': '7106', 'утас': '7106', 'холбоо': '7106', 'банкны шимтгэл': '7201',
   'тээвэр': '7117', 'такси': '7117', 'шатахуун': '7118', 'хүргэлт': '7124', 'зар сурталчилгаа': '7120', 'сав баглаа': '7123', 'засвар': '7112',
@@ -22,7 +22,7 @@ var BUSINESSES = {
     name: 'Махны дэлгүүр',
     hidden: true,                          // нуусан (2026-11-02): цэс, компанийн жагсаалт, ажилтны хуудсанд харагдахгүй; өгөгдөл, татварын тайлан хэвээр
     icon: 'М',
-    color: '#8B1E2D',
+    color: '#087E8B',
     unit: 'кг',
     orders: true,                          // Facebook захиалга → буухиа хүргэлт (гурван дэлгүүрт ижил)
     warehouse: true,                       // үлдэгдэл: дэлгүүр + агуулах
@@ -42,7 +42,7 @@ var BUSINESSES = {
     key: 'cozy',
     name: 'Cozy Home Ulaanbaatar',
     icon: 'C',
-    color: '#7A5A2E',
+    color: '#1769E8',
     unit: 'ш',
     orders: true,                          // Facebook захиалга → буухиа хүргэлт
     warehouse: true,                       // үлдэгдэл: дэлгүүр + агуулах
@@ -58,7 +58,7 @@ var BUSINESSES = {
     key: 'travel',
     name: 'NOMAAD аяллын дэлгүүр',
     icon: 'N',
-    color: '#1E4D3B',
+    color: '#6941C6',
     unit: 'ш',
     orders: true,                          // Facebook захиалга → буухиа хүргэлт (гурван дэлгүүрт ижил)
     warehouse: true,                       // үлдэгдэл: дэлгүүр + агуулах
@@ -76,7 +76,7 @@ var BUSINESSES = {
     hidden: true,
     shareWith: 'travel',                   // бараа, кассыг travel-тэй хуваалцана (ажилтны хуудас travel.html)
     icon: 'N',
-    color: '#2F6B55',
+    color: '#B54708',
     unit: 'ш',
     orders: true,
     warehouse: true,
@@ -90,7 +90,7 @@ var BUSINESSES = {
     key: 'mgmt',
     name: 'Хувийн санхүү',                 // value="mgmt" хэвээр — эзний хувийн санхүүгийн хөтөч (pf.js)
     icon: 'Х',
-    color: '#374151',
+    color: '#30343B',
     unit: 'ш',
     finOnly: true,
     products: [],
@@ -104,11 +104,13 @@ var BUSINESSES = {
 // Мах + Аяллын дэлгүүр: Вайс бротерс (рег 8330042, ТТД 93202187027, НӨАТ төлөгч биш) — салбараар ялгана.
 // Cozy Home: И-баримт шаардлагагүй.
 // taxType: VAT_ABLE (НӨАТ төлөгч) · NO_VAT (НӨАТ төлөгч биш) — туршилтын орчинд шалгаж баталгаажуулна.
+// vatFrom: 'YYYY-MM-DD' — НӨАТ-ын хүчин төгөлдөр огноо (тайланд борлуулалтаас 1/11-ийг 3402-т). Эзний дүрэм: НӨАТ-тай баримт → Вайс, НӨАТ-гүй → Номаад Аутдор (travel2), Cozy Home → НӨАТ огт байхгүй.
+// Вайс 2026-11-20-ноос НӨАТ төлөгч (e-tax). Тайланд vatFrom 2026-12-01 (эзэн + Болормаа 11-28; 11-20…30-нд системд Вайсын борлуулалт 0, 11-р сарын НӨАТ-ыг И-баримтаас). taxType (И-баримтын төрөл) — Вайсын флаш, PosAPI бэлэн болмогц VAT_ABLE (Батаа).
 // classificationCode: БҮНА ангиллын код (бараанд тусгайлан заагаагүй үед ашиглана).
 var EBARIMT = {
-  meat:   { legalName: 'Вайс бротерс', regNo: '8330042', merchantTin: '93202187027', branchNo: '001', posNo: '', districtCode: '', taxType: 'NO_VAT', classificationCode: '' },
+  meat:   { legalName: 'Вайс бротерс', regNo: '8330042', merchantTin: '93202187027', branchNo: '001', posNo: '', districtCode: '', taxType: 'NO_VAT', classificationCode: '' , vatFrom: '2026-12-01' },
   cozy:   { legalName: '', merchantTin: '', branchNo: '001', posNo: '', districtCode: '', taxType: 'NO_VAT', classificationCode: '' },
-  travel: { legalName: 'Вайс бротерс', regNo: '8330042', merchantTin: '93202187027', branchNo: '002', posNo: '', districtCode: '', taxType: 'NO_VAT', classificationCode: '' },
+  travel: { legalName: 'Вайс бротерс', regNo: '8330042', merchantTin: '93202187027', branchNo: '002', posNo: '', districtCode: '', taxType: 'NO_VAT', classificationCode: '' , vatFrom: '2026-12-01' },
   // Шинэ компани: нэр, ТТД бүртгэгдсэний дараа бөглөнө (merchantTin хоосон = И-баримт унтраалттай)
   travel2: { legalName: '', regNo: '', merchantTin: '', branchNo: '001', posNo: '', districtCode: '', taxType: 'NO_VAT', classificationCode: '' },
 };
@@ -127,6 +129,9 @@ var BANK_ACCOUNTS = {
 };
 
 // ── Хуулийн этгээд (татвар, НДШ, санхүүгийн тайлан эдгээрээр тушаагдана) ──
+// MASTER 2026 (§14): компанийн таних өнгө — Cozy #1769E8 · Вайс/NOMAAD Travel #6941C6 · Мах #087E8B · Хувийн санхүү #52657E. Шинэ компанид CO_PALETTE-ээс дараалсан, тогтвортой.
+var CO_PALETTE = ['#1769E8', '#6941C6', '#087E8B', '#52657E', '#B54708', '#C11574', '#3E4784', '#107569'];
+function coColor(k) { var B = (typeof BUSINESSES !== 'undefined' && BUSINESSES[k]) || {}; if (B.color) return B.color; var h = 0; String(k).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return CO_PALETTE[h % CO_PALETTE.length]; }
 var ENTITIES = {
   weiss: { name: 'Вайс бротерс', type: 'ХХК', regNo: '8330042', tin: '93202187027', biz: ['meat', 'travel'], district: 'Баянзүрх' },
   cozy:  { name: 'Cozy Home Ulaanbaatar', type: 'Хувь хүн', regNo: '', tin: '', biz: ['cozy'] },

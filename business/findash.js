@@ -1,7 +1,8 @@
 // ── САНХҮҮ → ҮР ДҮН: өнгөлөг самбар (KPI карт + график). Зөвхөн энэ хуудсанд, .fd- class-тай ──
-var FD_C = { in: '#16A34A', out: '#1F3A5F', profit: '#F97316', cash: '#7F9CC0', red: '#B91C1C', pie: ['#1F3A5F', '#A3B4CA', '#4F71A0', '#142740', '#C9D5E4', '#7392BA', '#0D1C30', '#7C8BA0'] };
+// MASTER 2026 (§18): нэг хэмжигдэхүүн бүх графикт нэг өнгө — борлуулалт #1769E8, зардал #D9A05B, ашиг #16805D, алдагдал #C93636, мөнгө #22252B; зардлын төрөл тогтсон дарааллаар
+var FD_C = { in: '#1769E8', out: '#D9A05B', profit: '#16805D', cash: '#22252B', red: '#C93636', pie: ['#D9A05B', '#1769E8', '#6941C6', '#087E8B', '#52657E', '#C11574', '#AAB4C4', '#B54708'] };
 // Хар горимд графикийн өнгө: бараан хөх, хар бичиг харагдахгүй тул зөөлөн, цайвар өнгө
-var FD_LIGHT = JSON.parse(JSON.stringify(FD_C)), FD_DARK = { in: '#6DBE8A', out: '#8FA8C8', profit: '#E0A06A', cash: '#7F9CC0', red: '#E08A84', pie: ['#8FA8C8', '#5E7391', '#B9C7DA', '#46586F', '#7F9CC0', '#A3B4CA', '#6B7F99', '#9AA6B5'] };
+var FD_LIGHT = JSON.parse(JSON.stringify(FD_C)), FD_DARK = { in: '#6EA8FF', out: '#E2B373', profit: '#3CCB8F', cash: '#F4F6FA', red: '#FF7B7B', pie: ['#E2B373', '#6EA8FF', '#A98BFA', '#2EC4D3', '#9AA9BF', '#F17DBB', '#5B6677', '#F59E5B'] };
 function fdDark() { var t = document.documentElement.getAttribute('data-theme'); return t === 'dark' || (t !== 'light' && !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)); }
 function fdTheme() { var d = fdDark() ? FD_DARK : FD_LIGHT; Object.keys(d).forEach(function (k) { FD_C[k] = d[k]; }); }
 fdTheme(); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { fdTheme(); if (typeof render === 'function') render(); }); } catch (e) {}
@@ -71,8 +72,8 @@ function drawFin() {
   var mk = function (id, cfg) { var el = $(id); if (el) _fdCharts.push(new Chart(el, cfg)); };
   var money = { callbacks: { label: function (c) { return (c.dataset.label || c.label) + ': ' + fmt(c.raw); } } };
   var leg = { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, padding: 12, font: { size: 12 } } };
-  var ax = { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: fdDark() ? '#2A3340' : '#EEF2F7' }, ticks: { callback: fdShort } } };
-  Chart.defaults.font.family = "Inter,-apple-system,'Segoe UI',Roboto,sans-serif"; Chart.defaults.color = fdDark() ? '#A3ADBB' : '#64748B';
+  var ax = { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: fdDark() ? '#2C3440' : '#E4E7EC' }, ticks: { callback: fdShort } } };
+  Chart.defaults.font.family = "Inter,-apple-system,'Segoe UI',Roboto,sans-serif"; Chart.defaults.color = fdDark() ? '#A8B2C1' : '#596273';
   if (D.daily) mk('fdDaily', { type: 'bar', data: { labels: D.daily.l, datasets: [{ label: 'Орлого', data: D.daily.v, backgroundColor: FD_C.in, borderRadius: 4, maxBarThickness: 22 }] },
     options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: money }, scales: ax } });
   if (D.M) mk('fdYear', { data: { labels: D.M.l, datasets: [

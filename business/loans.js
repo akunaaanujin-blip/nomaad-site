@@ -411,7 +411,7 @@ function saveLoan(id) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(L.date) || !(L.amount > 0)) { toast('Огноо, дүнгээ оруулна уу'); return; }
   if (L.payDay && (L.payDay < 1 || L.payDay > 31)) { toast('Төлөх өдөр 1–31'); return; }
   var bl = id ? null : lnBank, money = id || bl || fx || !$('lnMoney') ? '' : $('lnMoney').value, remind = !id && !L.schedule.length && $('lnRemind') && $('lnRemind').checked && L.payDay;   // хуваарьтай бол календарь өөрөө харуулна
-  if (bl && Math.abs((bl.credit || bl.debit) - L.amount) > 0.5 && !confirm('Зээлийн дүн (' + fmt(L.amount) + ') банкны гүйлгээнээс (' + fmt(bl.credit || bl.debit) + ') өөр байна. Банкны дүнгээр мөнгө нь бүртгэгдэнэ. Үргэлжлүүлэх үү?')) return;
+  var __ptK = function () {
   var after = function (lid) {
     var taken = L.kind === 'Авсан', E = [], tag = ' #' + lid;
     if (bl) {   // банкны мөрийг энэ зээлийн мөнгө болгож тулгана
@@ -441,15 +441,15 @@ function saveLoan(id) {
     save('nb_demo_loans', window.loans); after(id || L.id); return;
   }
   post({ type: 'admin_loan', loan: L, updateId: id || undefined }, function (err, d) { if (err) { toast(err === 'total' ? 'Төлөх нийт дүн (хүүтэй) зээлийн дүнгээс бага байна' : 'Алдаа: ' + err); return; } after(d.id); });
+}; if (bl && Math.abs((bl.credit || bl.debit) - L.amount) > 0.5) ptConfirm('Зээлийн дүн (' + fmt(L.amount) + ') банкны гүйлгээнээс (' + fmt(bl.credit || bl.debit) + ') өөр байна. Банкны дүнгээр мөнгө нь бүртгэгдэнэ. Үргэлжлүүлэх үү?', __ptK); else __ptK();
 }
 function loanStatus(id, what) {
   var L = loanById(id); if (!L) return;
   var js = journal.filter(function (j) { return hasTag(j.desc, id); });
   var bl = (typeof bankLines !== 'undefined' ? bankLines : []).filter(function (x) { return hasTag(x.link, id); });
   if (what === 'cancel' && (js.length || (typeof pfLoanTx === 'function' && pfLoanTx(id).length))) { toast('Гүйлгээтэй зээлийг устгах боломжгүй — төлөгдөж дуусахад «Хаагдсан» болно'); return; }
-  if (what === 'cancel' && !confirm('«' + L.partner + '» зээлийг устгах уу?' + (js.length ? '\n\nХолбоотой ' + js.length + ' санхүүгийн бичилт мөн цуцлагдана.' : '') +
-    (bl.length ? '\n' + bl.length + ' банкны гүйлгээ дахин «Тулгах» жагсаалтад орно.' : ''))) return;
-  if (what === 'close' && !confirm('«' + L.partner + '» зээлийг төлөгдсөн гэж хаах уу?')) return;
+  var __ptK = function () {
+  var __ptK = function () {
   if (!API_URL) {
     L.status = what === 'cancel' ? 'Устгасан' : 'Хаагдсан';
     if (what === 'cancel') { var ids = {}; js.forEach(function (j) { ids[j.id] = 1; }); journal = journal.filter(function (j) { return !ids[j.id]; }); save('nb_demo_journal', journal);
@@ -461,6 +461,9 @@ function loanStatus(id, what) {
   if (what === 'cancel') js.forEach(function (j) { post({ type: 'admin_journal', cancelId: j.id }, function () { fin(); }); });
   if (what === 'cancel' && bl.length) post({ type: 'admin_bank', by: ownerName, updates: bl.map(function (x) { return { id: x.id, status: 'Шинэ', link: '' }; }) }, function () { fin(); });
   post(what === 'cancel' ? { type: 'admin_loan', cancelId: id } : { type: 'admin_loan', closeId: id }, function () { fin(); });
+}; if (what === 'close') ptConfirm('«' + L.partner + '» зээлийг төлөгдсөн гэж хаах уу?', __ptK); else __ptK();
+}; if (what === 'cancel') ptConfirm('«' + L.partner + '» зээлийг устгах уу?' + (js.length ? '\n\nХолбоотой ' + js.length + ' санхүүгийн бичилт мөн цуцлагдана.' : '') +
+    (bl.length ? '\n' + bl.length + ' банкны гүйлгээ дахин «Тулгах» жагсаалтад орно.' : ''), __ptK); else __ptK();
 }
 // mode: 'pay' — төлөлт (авсан: би төлнө, өгсөн: надад төлнө), 'disb' — зээлийн мөнгө орсон / олгосон
 function openLoanPay(id, mode) {
@@ -612,8 +615,9 @@ function saveBankLink() {
   post({ type: 'admin_setting', key: 'accounts', value: accountsX }, function (err) { if (err) { toast('Алдаа: ' + err); return; } done(); });
 }
 function delBankLink(no) {
-  if (!confirm('Энэ дансыг салгах уу? (Өмнө оруулсан гүйлгээ хэвээр үлдэнэ)')) return;
+  ptConfirm('Энэ дансыг салгах уу? (Өмнө оруулсан гүйлгээ хэвээр үлдэнэ)', function () {
   var links = (window.bankLinks || []).filter(function (l) { return l.no !== no; }); window.bankLinks = links;
   if (!API_URL) { save('nb_demo_banklinks', links); render(); return; }
   post({ type: 'admin_setting', key: 'banklinks', value: links }, function (err) { toast(err ? 'Алдаа: ' + err : 'Салгалаа'); refresh(); });
+});
 }

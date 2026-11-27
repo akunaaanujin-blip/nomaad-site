@@ -46,7 +46,14 @@ function boostWkView() {
   var prev = function (k) { return '<small class="muted" style="display:block">өмнөх 7 хоног: ' + fmt(pm[k] || 0) + '</small>'; };
   var kpi = function (label, val, extra, neg) { return '<div class="fn-kpi"><small>' + label + '</small><b' + (neg ? ' class="neg"' : '') + '>' + val + '</b>' + (extra || '') + '</div>'; };
   var paid = bwkJ7120(BWK.biz, BWK.mon, sun);
-  var K = '<div class="fn-kpis">' +
+  // MASTER 2026 (§22): долоо хоногийн төсөв нэг progress bar-аар — бодит (нил ягаан) · хуваарилсан ч зарцуулаагүй (цайвар нил) · хуваарилаагүй (саарал) · хэтэрсэн (улаан)
+  var T = Math.max(m.total || 0, (m.actual || 0)), pc = function (v) { return T ? Math.max(0, Math.min(100, v / T * 100)) : 0; };
+  var spent = Math.min(m.actual || 0, m.total || 0), allocUn = Math.max(0, (m.allocated || 0) - (m.actual || 0) - (m.unverified || 0)), near = m.total && (m.actual || 0) >= 0.9 * m.total && !(m.overrun > 0);
+  var BAR = '<div class="card pt-bst"><div class="pt-bst-h"><b>Долоо хоногийн төсөв</b><span class="' + (m.overrun > 0 ? 'v-loss' : near ? 'v-opex' : '') + '">' + (m.overrun > 0 ? 'Төсөв хэтэрсэн ' + fmt(m.overrun) : near ? 'Төсөв дуусах дөхсөн' : !(m.total || m.actual || m.allocated) ? '<span class="v-unknown">Энэ долоо хоногт төсөв батлаагүй</span>' : fmt(m.actual || 0) + ' / ' + fmt(m.total || 0)) + '</span></div>' +
+    '<div class="pt-bar" role="img" aria-label="Бодит ' + fmt(m.actual || 0) + ', хуваарилсан ч зарцуулаагүй ' + fmt(allocUn) + ', баталгаажаагүй ' + fmt(m.unverified || 0) + ', хуваарилаагүй ' + fmt(m.unallocated || 0) + '">' +
+    '<i class="spent" style="width:' + pc(spent) + '%"></i><i class="unver" style="width:' + pc(m.unverified || 0) + '%"></i><i class="unspent" style="width:' + pc(allocUn) + '%"></i>' + (m.overrun > 0 ? '<i class="over" style="width:' + pc(m.overrun) + '%"></i>' : '') + '</div>' +
+    '<div class="pt-leg"><span><i class="spent"></i>Бодит ' + fmt(m.actual || 0) + '</span><span><i class="unver"></i>Баталгаажаагүй ' + fmt(m.unverified || 0) + '</span><span><i class="unspent"></i>Хуваарилсан ч зарцуулаагүй ' + fmt(allocUn) + '</span><span><i class="un"></i>Хуваарилаагүй ' + fmt(m.unallocated || 0) + '</span></div></div>';
+  var K = BAR + '<div class="fn-kpis">' +
     kpi('1. Батлагдсан төсөв', fmt(m.approved || 0) + usd(m.approved), prev('approved')) +
     kpi('2. Нэмэлт төсөв', fmt(m.additional || 0), (m.pending ? '<small class="neg" style="display:block">' + m.pending + ' хүсэлт хүлээгдэж байна</small>' : prev('additional'))) +
     kpi('3. Шилжүүлсэн', '+' + fmt(m.carriedIn || 0) + ' / −' + fmt(m.carriedOut || 0), m.voided ? '<small class="muted" style="display:block">Хүчингүй: ' + fmt(m.voided) + '</small>' : '<small class="muted" style="display:block">орсон / гарсан</small>') +

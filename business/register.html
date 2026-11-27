@@ -2,12 +2,16 @@
 <html lang="mn">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://script.google.com https://script.googleusercontent.com http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!-- Phase 1 (U-14): ажилтны хуудасны CSP — Google API, PosAPI (localhost:7080), CDN (SRI-тэй); бусад гадаад скрипт, холболт хаалттай -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ажилтны бүртгэл</title>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261119v">
+<link rel="stylesheet" href="platinum.css?v=20261127a3">
 </head>
 <body>
 <div class="login" style="margin-top:4vh;max-width:460px">
@@ -55,8 +59,8 @@
 </div>
 <div class="toast" id="toast"></div>
 <script src="products.js?v=20261105f"></script>
-<script src="config.js?v=20261125p1c2"></script>
-<script src="common.js?v=20261125p1b"></script>
+<script src="config.js?v=20261128r1"></script>
+<script src="common.js?v=20261127a3"></script>
 <script>
 var params = new URLSearchParams(location.search);
 $('rBiz').innerHTML = Object.keys(BUSINESSES).filter(function (k) { return !BUSINESSES[k].hidden; }).map(function (k) {

@@ -221,7 +221,9 @@ function costEngine(biz, R, until) {
   // Өртөг тодорхойгүй (орлого / тооллогын илүүдэлд өртөг бичээгүй, эсвэл үлдэгдэлгүй зарсан) бол өртөг = борлуулах үнэ × 0.85 (COST_FALLBACK)
   var PR = {}; ((typeof BUSINESSES !== 'undefined' && BUSINESSES[biz] && BUSINESSES[biz].products) || []).forEach(function (p) { if (Number(p.price) > 0) PR[p.name] = Number(p.price); });
   R.records.forEach(function (x) { if (x.biz === biz && x.type === 'sale' && Number(x.qty) > 0 && Number(x.amount) > 0 && !PR[baseItem(x.item)]) PR[baseItem(x.item)] = x.amount / x.qty; });
-  var fb = function (name) { var c = Math.round((PR[name] || 0) * COST_FALLBACK); if (c) est[name] = 1; return c; };
+  var fb = function (name, d) { if (finV2(d)) return 0;   // MASTER 2026 (§6, F-05): FIN_V2_FROM-оос хойш дур мэдэн 85% оноохгүй — өртөг тодорхойгүй (урьдчилсан ашиг)
+    var c = Math.round((PR[name] || 0) * COST_FALLBACK); if (c) est[name] = 1; return c; };
+  var pend = {};   // F-06/U-10: эхний үлдэгдлээс өмнө өртөггүй зарсан борлуулалт — дараа нь эхний үлдэгдлийн БАРИМТТАЙ өртгөөр нөхнө (шинэ орлогын үнээр биш)
   var out = function (o, q) { var c = o.q > 0 ? o.v / o.q : o.avg; o.avg = c; o.q -= q; o.v -= q * c; if (Math.abs(o.q) < 1e-9) { o.q = 0; o.v = 0; } return q * c; };
   ev.forEach(function (e) {
     if (e.j) {   // ирсний дараах карго: бараа нь үлдэгдэлд байвал өртөгт нэмнэ, зарагдаад дууссан бол шууд борлуулсан барааны өртөгт (6101)
@@ -238,18 +240,22 @@ function costEngine(biz, R, until) {
     if (e.m) {
       var m = e.m, o = get(m.item), q = Number(m.qty) || 0;
       if (q > 0 && (m.kind === 'Орлого' || m.kind === 'Эхний үлдэгдэл' || m.kind === 'Он нээлт')) {
-        var c = m.cost || (o.q > 0 ? o.v / o.q : o.avg) || fb(m.item);
+        var c = m.cost || (o.q > 0 ? o.v / o.q : o.avg) || fb(m.item, m.date);
         o.q += q; o.v += q * c; o.avg = o.q ? o.v / o.q : c; mv[m.id] = q * c;
+        if (Number(m.cost) > 0 && (m.kind === 'Эхний үлдэгдэл' || m.kind === 'Он нээлт') && finV2(m.date) && pend[m.item]) {   // нөхөлт: тэр барааны үлдэгдэлгүй үеийн борлуулалт
+          pend[m.item].forEach(function (p) { if (R.closed && p.d <= R.closed) return; var v = p.q * Number(m.cost); rec[p.id] = v; o.v -= v; if (noCost[m.item]) { noCost[m.item] -= p.q; if (noCost[m.item] <= 0) delete noCost[m.item]; } });
+          delete pend[m.item]; o.avg = o.q > 0 ? o.v / o.q : o.avg;
+        }
       } else if (q > 0) {   // тооллогын илүүдэл: тооллогын мөрөнд нэгж өртөг (cost) оруулсан бол түүгээр (орлоготой адил), үгүй бол тэр үеийн дундаж, тэр нь ч байхгүй бол таамаг (2026-11-25)
-        var a = (m.kind === 'Тооллого' && Number(m.cost) > 0 ? Number(m.cost) : 0) || (o.q > 0 ? o.v / o.q : o.avg) || fb(m.item);
+        var a = (m.kind === 'Тооллого' && Number(m.cost) > 0 ? Number(m.cost) : 0) || (o.q > 0 ? o.v / o.q : o.avg) || fb(m.item, m.date);
         o.q += q; o.v += q * a; mv[m.id] = q * a;
       }
       else mv[m.id] = -out(o, -q);
     } else {
       var x = e.x, name = String(x.item).replace(/ \(буцаалт\)$/, ''), o2 = get(name), q2 = Number(x.qty) || 0;
       if (q2 > 0) {
-        if (!(o2.q > 0 ? o2.v : o2.avg)) { o2.avg = fb(name); if (o2.q > 0) o2.v = o2.q * o2.avg; }   // өртөггүй үлдэгдэл / үлдэгдэлгүй борлуулалт
-        var cg = out(o2, q2); rec[x.id] = cg; if (!cg) noCost[name] = (noCost[name] || 0) + q2;
+        if (!(o2.q > 0 ? o2.v : o2.avg)) { o2.avg = fb(name, x.date); if (o2.q > 0) o2.v = o2.q * o2.avg; }   // өртөггүй үлдэгдэл / үлдэгдэлгүй борлуулалт
+        var cg = out(o2, q2); rec[x.id] = cg; if (!cg) { noCost[name] = (noCost[name] || 0) + q2; (pend[name] = pend[name] || []).push({ id: x.id, q: q2, d: String(x.date).slice(0, 10) }); }
         if (x.bill && cg) su[x.bill + '|' + name] = cg / q2;
       }
       else if (q2 < 0) { var a2 = su[x.bill + '|' + name] || (o2.q > 0 ? o2.v / o2.q : o2.avg); o2.q += -q2; o2.v += -q2 * a2; rec[x.id] = q2 * a2; }   // буцаалт — тэр баримтаар зарсан өртгөөр
@@ -336,11 +342,13 @@ function buildJournal(biz, R) {
       if (oo && isFee(item) && (!EB_FEE_DATE[oo.id] || d < EB_FEE_DATE[oo.id])) EB_FEE_DATE[oo.id] = d;
       var ownFee = isNonGoods(item) && !isAdj(item);   // хүргэлтийн төлбөр, үйлчилгээ — 5102 үйлчилгээний (хүргэлтийн) орлого, барааны орлогоос тусдаа
       if (a >= 0) {
+        var ri = E.length;   // MASTER 2026 (F-06): өртөггүй (тодорхойгүй) барааны борлуулалтыг тэмдэглэхэд
         add(d, 'Борлуулалт', x.id, cash, ownFee ? '5102' : '5101', a, item + ' × ' + x.qty + ' (' + (oo ? 'захиалга, авлага' : x.pay || 'Бэлэн') + ')' + (bt ? ' · ' + (oo.customer ? oo.customer + ' ' : '') + oo.phone : ''), cust, x.bill);
         if (spf) add(d, 'StorePay шимтгэл', x.id + '-spf', '7201', '1201', spf, 'StorePay шимтгэл ' + SP_FEE * 100 + '% · ' + item + ' #' + x.bill, 'StorePay', x.bill);   // борлуулалтын дараа — авлагаас «хассан» гэж харагдана
         // Хуучин (EB_PAY_FROM-оос өмнө буухиад өгсөн) захиалга: буухиад өгмөгц Дт 7124 / Кт 3101 Өглөг (Буухиа). Шинэд өглөг зөвхөн тооцоо нийлэхэд үүснэ
         if (oo && isFee(item) && oo.ebCode !== 'бусад' && ebFeeAuto(d)) add(d, 'Буухиагийн хөлс', x.id, '7124', '3101', a, 'Хүргэлт · ' + oo.phone + ' #' + oo.id, BUUHIA, x.bill);
-        if (c) { add(d, 'Борлуулалт · өртөг', x.id, '6101', '1404', c, item + ' × ' + x.qty); if (ce.est[item]) E[E.length - 1].est = 1; }   // Phase 2 (F-2): тооцоолсон (85%) өртөг — баталгаажаагүй
+        if (c) { add(d, 'Борлуулалт · өртөг', x.id, '6101', '1404', c, item + ' × ' + x.qty); if (ce.est[item]) E[E.length - 1].est = 1; }
+        else if (!ownFee && !isAdj(item) && E[ri] && E[ri].cr === '5101') E[ri].nc = 1;   // өртөг 0 = тодорхойгүй (эхний үлдэгдлээс өмнө зарсан г.м.) — ашиг урьдчилсан   // Phase 2 (F-2): тооцоолсон (85%) өртөг — баталгаажаагүй
         var kc = EBC[x.bill];
         if (kc && !(R.closed && kc.date <= R.closed)) {
           add(kc.date, 'Буухиа цуцалсан', x.id + '-ebc', '6001', cash, a, 'Буухиа ' + kc.kind + ' · ' + item + ' × ' + x.qty + (kc.why ? ' · ' + kc.why : '') + ' #EBC:' + x.bill + bt, cust, x.bill);
@@ -364,7 +372,7 @@ function buildJournal(biz, R) {
       var sup = ea === '3101' ? (R.partners || []).filter(function (p) { return p.biz === biz && x.note && String(x.note).indexOf(p.name) >= 0; })[0] : null;
       add(d, 'Зарлага', x.id, ea, '10003', a, x.category + (x.note ? ' · ' + x.note : ''), sup ? sup.name : '');
     } else if (x.type === 'close') {
-      if (x.diff < 0) add(d, 'Касс хаалт', x.id, '7404', '10003', -x.diff, 'Кассын дутагдал · ' + (x.staff || ''));
+      if (x.diff < 0) add(d, 'Касс хаалт', x.id, finV2(d) ? '1207' : '7404', '10003', -x.diff, 'Кассын дутагдал · ' + (x.staff || ''), finV2(d) ? (x.staff || '') : '');   // Болормаа 11-28: V2-оос дутагдал = ажилтны авлага (шалтгаан тогтоогдвол зардал болгоно)
       else if (x.diff > 0) add(d, 'Касс хаалт', x.id, '10003', '5201', x.diff, 'Кассын илүүдэл · ' + (x.staff || ''));
       if (finV2(d) && Number(x.hand) > 0) add(d, 'Касс → менежер', x.id + '-hand', '1207', '10003', Number(x.hand), 'Менежерт хүлээлгэсэн бэлэн · ' + (x.staff || ''), x.staff || '');   // Phase 2 (F-6)
     }
@@ -470,10 +478,12 @@ function buildJournal(biz, R) {
     E.push({ date: e.date, doc: 'Посын өглөг', ref: e.ref ? e.ref + '-pos' : '', dr: inc ? '110106' : '3101', cr: inc ? '3101' : '110106', amount: e.amount, desc: e.desc, partner: POS_SHARE.pay, bill: e.bill, time: e.time });
   });
   // Phase 2 (F-9): НӨАТ төлөгч компанид борлуулалтаас 1/11-ийг 3402 НӨАТ-ын өрт (FIN_V2_FROM-оос)
-  if (typeof EBARIMT !== 'undefined' && EBARIMT[biz] && EBARIMT[biz].taxType === 'VAT_ABLE') {
+  if (typeof EBARIMT !== 'undefined' && EBARIMT[biz] && (EBARIMT[biz].taxType === 'VAT_ABLE' || EBARIMT[biz].vatFrom)) {   // vatFrom — тайлангийн НӨАТ; taxType — И-баримтын төрөл (тусдаа)
+    // MASTER 2026: компани бүрийн НӨАТ-ын хүчин төгөлдөр огноо (EBARIMT[biz].vatFrom, жишээ Вайс 2026-11-20); байхгүй бол FIN_V2_FROM. Хаагдсан хугацааг хөндөхгүй.
+    var vatFrom = String(EBARIMT[biz].vatFrom || ''), vatOn = function (d) { d = String(d || '').slice(0, 10); if (R.closed && d <= R.closed) return false; return vatFrom ? d >= vatFrom : finV2(d); };
     var vatE = [];
     E.forEach(function (e) {
-      if (!finV2(e.date)) return; var rv = e.cr === '5101' || e.cr === '5102', cn = e.dr === '6001' || e.dr === '6002'; if (!rv && !cn) return;
+      if (!vatOn(e.date)) return; var rv = e.cr === '5101' || e.cr === '5102', cn = e.dr === '6001' || e.dr === '6002'; if (!rv && !cn) return;
       var vat = Math.round(e.amount / 11); if (!vat) return; e.amount = r0(e.amount - vat);
       var v = { date: e.date, doc: 'НӨАТ', ref: (e.ref || '') + '-vat', dr: rv ? e.dr : '3402', cr: rv ? '3402' : e.cr, amount: vat, desc: 'НӨАТ 10% · ' + (e.desc || ''), partner: e.partner, bill: e.bill, time: e.time };
       if (e.pos) v.pos = 1; vatE.push(v);
@@ -580,19 +590,64 @@ function plData(E, from, to) {
   var goods = -g('5101'), svc = -g('5102'), sales = goods + svc, ret = g('6001'), disc = g('6002'), net = sales - ret - disc, cogs = g('6101'), gross = net - cogs;   // 5201/5202 — «бусад орлого»
   var exps = ACCOUNTS.filter(function (a) { return a[2] === 'exp'; }).map(function (a) { return { code: a[0], name: a[1], v: g(a[0]) }; }).filter(function (x) { return x.v; });
   var expT = exps.reduce(function (s, x) { return s + x.v; }, 0), other = accsOf('rev').filter(function (k) { return k !== '5101' && k !== '5102'; }).reduce(function (t, k) { return t - g(k); }, 0);   // бусад орлого (5201, 5202, 8101 …)
-  var cogsEst = 0; E.forEach(function (e) { if (e.est && e.dr === '6101' && (!from || e.date >= from) && (!to || e.date <= to)) cogsEst += e.amount; });   // Phase 2 (F-2)
-  return { goods: goods, svc: svc, sales: sales, ret: ret, disc: disc, net: net, cogs: cogs, gross: gross, exps: exps, expT: expT, other: other, profit: gross - expT + other, cogsEst: r0(cogsEst) };
+  var cogsEst = 0, estRef = {}, salesEst = 0, inP = function (e) { return (!from || e.date >= from) && (!to || e.date <= to); };
+  E.forEach(function (e) { if (e.est && e.dr === '6101' && inP(e)) { cogsEst += e.amount; estRef[e.ref] = 1; } });   // Phase 2 (F-2)
+  E.forEach(function (e) { if ((estRef[e.ref] || e.nc) && e.cr === '5101' && inP(e)) salesEst += e.amount; });   // MASTER 2026 (F-05, F-06): тооцоолсон эсвэл 0 өртөгтэй барааны борлуулалт
+  var profit = gross - expT + other;
+  // Баталгаатай ашиг: өртөг тодорхойгүй борлуулалтын ашгийг (борлуулалт − тооцоолсон өртөг) ОРУУЛАХГҮЙ. Урьдчилсан = бүх дүн (тооцоолсон өртөгтэй).
+  return { goods: goods, svc: svc, sales: sales, ret: ret, disc: disc, net: net, cogs: cogs, gross: gross, exps: exps, expT: expT, other: other, profit: profit, cogsEst: r0(cogsEst),
+    salesEst: r0(salesEst), profitConfirmed: r0(profit - salesEst + cogsEst), provisional: cogsEst > 0 || salesEst > 0 };
 }
 function repPL(E, from, to) {
-  var p = plData(E, from, to), rows = [];
+  var p = plData(E, from, to), rows = [], sc = typeof state !== 'undefined' && state.biz ? finSnapCheck(state.biz, from, to, p) : null;
   var L = function (name, v, bold) { rows.push({ name: name, v: v === '' ? '' : r0(v), _b: bold }); };
   L('Барааны борлуулалт', p.goods); L('Хүргэлтийн орлого', p.svc); L('Хасах: борлуулалтын буцаалт', -p.ret); L('Хасах: борлуулалтын хөнгөлөлт', -p.disc); L('Цэвэр борлуулалт', p.net, 1);
   L('Борлуулсан барааны өртөг', -p.cogs); L('Нийт ашиг', p.gross, 1);
   p.exps.forEach(function (x) { L('  ' + x.code + ' ' + x.name, -x.v); });
-  L('Үйл ажиллагааны зардал, нийт', -p.expT, 1); L('Бусад орлого', p.other); L('Цэвэр ашиг (алдагдал)', p.profit, 1);
+  L('Үйл ажиллагааны зардал, нийт', -p.expT, 1); L('Бусад орлого', p.other);
+  if (p.provisional) {   // MASTER 2026 (F-05): өртөг тодорхойгүй бол ашгийг «урьдчилсан», баталгаатайг тусад нь
+    L('Цэвэр ашиг (алдагдал) — УРЬДЧИЛСАН', p.profit, 1); rows[rows.length - 1]._st = 'prov';
+    L('  үүнээс: өртөг тодорхойгүй барааны борлуулалт', p.salesEst); L('  үүнээс: тооцоолсон өртөг (баталгаажаагүй)', -p.cogsEst);
+    L('Баталгаатай цэвэр ашиг (өртөг тодорхойгүй борлуулалтгүйгээр)', p.profitConfirmed, 1); rows[rows.length - 1]._st = 'ok';
+  } else L('Цэвэр ашиг (алдагдал)', p.profit, 1);
   return { title: 'Орлогын дэлгэрэнгүй тайлан (ашиг, алдагдал)', cols: [c('name', 'Үзүүлэлт'), m('v', 'Дүн')], rows: rows,
     note: (p.net ? 'Нийт ашгийн хувь: ' + Math.round(p.gross / p.net * 100) + '% · Цэвэр ашгийн хувь: ' + Math.round(p.profit / p.net * 100) + '%' : '') +
-      (p.cogsEst ? ' · ⚠ Барааны өртгийн ' + fmt(p.cogsEst) + ' нь ТООЦООЛСОН (үнийн 85%) — баталгаажаагүй; бараанд өртөг оруулбал бодит болно' : '') };
+      (sc ? ' · Хаагдсан сар: snapshot ' + sc.id + ' (' + sc.at + ')' + (!sc.intact ? ' — ⚠ snapshot-ийг Sheet дээр гараар өөрчилсөн байна' : sc.same ? ' — одоогийн тооцоо ижил ✓' : ' — ⚠ одоогийн тооцоо ' + fmt(sc.diff) + '-ээр зөрж байна; албан ёсны дүн = snapshot ' + fmt(sc.snapProfit) + ', засварыг залруулах бичилтээр') : '') +
+      (p.provisional ? ' · ⚠ Өртөг тодорхойгүй ' + fmt(p.salesEst) + '-ийн борлуулалт (' + (p.cogsEst ? 'ТООЦООЛСОН өртөг ' + fmt(p.cogsEst) : 'өртөг 0 — эхний үлдэгдлээс өмнө зарсан') + ') — ашиг УРЬДЧИЛСАН. «Бараа → Өртөг тодорхойгүй бараа»-аас бодит өртөг оруулбал баталгаажна' : '') };
+}
+// MASTER 2026 (F-08): хаагдсан сарын snapshot — сар бүтэн түгжигдмэгц ОТ + гүйлгээ балансыг серверт (hash-тай, дарж бичихгүй) хадгална
+function monthEndStr(m) { var y = +m.slice(0, 4), mo = +m.slice(5, 7); return todayStr(new Date(y, mo, 0)); }
+function finSnapData(E, m) {
+  var from = m + '-01', to = monthEndStr(m), p = plData(E, from, to), b = balances(E, to), tb = {};
+  Object.keys(b).sort().forEach(function (k) { if (Math.abs(b[k]) >= 0.005) tb[k] = Math.round(b[k] * 100) / 100; });
+  return { pl: { net: r0(p.net), cogs: r0(p.cogs), gross: r0(p.gross), expT: r0(p.expT), other: r0(p.other), profit: r0(p.profit), profitConfirmed: p.profitConfirmed, cogsEst: p.cogsEst, salesEst: p.salesEst }, tb: tb };
+}
+function finSnapMonths(E, lock) {   // журналын эхний сараас түгжээ хүртэлх БҮТЭН сарууд
+  if (!lock || !E.length) return [];
+  var first = E.reduce(function (a, e) { return !a || e.date < a ? e.date : a; }, '').slice(0, 7), out = [];
+  for (var y = +first.slice(0, 4), mo = +first.slice(5, 7); ; ) { var m = y + '-' + String(mo).padStart(2, '0'); if (monthEndStr(m) > lock) break; out.push(m); mo++; if (mo > 12) { mo = 1; y++; } if (out.length > 120) break; }
+  return out;
+}
+function finSnapCheck(biz, from, to, p) {   // тайлангийн хугацаа = хаагдсан бүтэн сар бол snapshot-той тулгана
+  var S = (typeof window !== 'undefined' && window.finSnaps) || [], m = String(from || '').slice(0, 7);
+  if (!m || from !== m + '-01' || to !== monthEndStr(m)) return null;
+  var sn = S.filter(function (x) { return x.month === m && x.biz === biz && x.kind === 'pl'; })[0]; if (!sn || !sn.data) return null;
+  var d = Math.round(p.profit) - Number(sn.data.profit || 0);
+  return { id: sn.id, ver: sn.ver, at: sn.at, intact: sn.intact !== false, same: Math.abs(d) < 1, snapProfit: Number(sn.data.profit || 0), diff: d };
+}
+// MASTER 2026 (F-05): өртөг тодорхойгүй (тооцоолсон) барааны жагсаалт + засах ноорог. Түүхийн бичлэгийг өөрчлөхгүй — зөвхөн харуулна.
+function estCostRows(biz, R0, E, from, to) {
+  var ce = costEngine(biz, R0), rows = [], by = {};
+  E.forEach(function (e) { if (e.est && e.dr === '6101' && (!from || e.date >= from) && (!to || e.date <= to)) { var n = String(e.desc || '').replace(/ × [\d.,-]+$/, ''); var o = by[n] = by[n] || { cogs: 0, n: 0, last: '' }; o.cogs += e.amount; o.n++; if (e.date > o.last) o.last = e.date; } });
+  Object.keys(ce.est).forEach(function (name) { var o = by[name] || { cogs: 0, n: 0, last: '' }, it = ce.items[name] || { q: 0 };
+    rows.push({ item: name, sold: o.n, cogs: r0(o.cogs), stock: Math.round((it.q || 0) * 100) / 100, last: o.last || '—', st: 'Өртөг тодорхойгүй', need: 'Худалдан авалтын баримт / нийлүүлэгчийн нэхэмжлэх (нэгж өртөг, огноо)', fix: 'Бараа → Орлогын жагсаалт: тухайн орлогод нэгж өртөг оруулах (эсвэл тооллогод нэгж өртөг)' }); });
+  rows.sort(function (a, b) { return b.cogs - a.cogs; });
+  return rows;
+}
+function repEstCost(E, from, to) {
+  var rows = estCostRows(state.biz, R(), E, from, to);
+  return { title: 'Өртөг тодорхойгүй бараа (тооцоолсон өртөгтэй) — засах ноорог', cols: [c('item', 'Бараа'), c('st', 'Төлөв'), m('sold', 'Борлуулалтын мөр'), m('cogs', 'Тооцоолсон өртөг'), m('stock', 'Үлдэгдэл'), c('last', 'Сүүлд зарсан'), c('need', 'Шаардлагатай эх баримт'), c('fix', 'Засах арга')], rows: rows,
+    note: rows.length ? rows.length + ' бараанд бодит өртөг алга — эдгээрийн ашиг «урьдчилсан». Хуучин бараанд шинэ захиалгын үнийг нотолгоогүйгээр бүү оноо.' : 'Бүх бараа бодит өртөгтэй ✓' };
 }
 function repBalance(E, to) {   // үлдэгдэл «to» огноогоор; ашгийг оны эхнээс тусгаарлана
   var b = balances(E, to), rows = [];

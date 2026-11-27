@@ -110,8 +110,9 @@ function saveAsset(id) {
 }
 function faDelete(id) {
   if (journal.some(function (j) { return hasTag(j.desc, id); })) { toast('Гүйлгээтэй хөрөнгийг устгахгүй — «Актлах»-аар хасна'); return; }
-  if (!confirm('Энэ бүртгэлийг устгах уу?')) return;
+  ptConfirm('Энэ бүртгэлийг устгах уу?', function () {
   faSave((window.assets || []).filter(function (x) { return x.id !== id; }), function () { gClose(); render(); toast('Устгагдлаа'); });
+});
 }
 function faDispose(id) {
   var A = faById(id); if (!A) return;
@@ -119,10 +120,11 @@ function faDispose(id) {
   if (!date) return;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayStr()) { toast('Огноо буруу'); return; }
   var s = faStat(A, Jc(), date);   // тэр өдөр хүртэлх элэгдэл
-  if (!confirm('Өртөг ' + fmt(A.cost) + ', хуримтлагдсан элэгдэл ' + fmt(s.acc) + '\nҮлдэгдэл өртөг ' + fmt(s.book) + ' гарзаар (7412) бичигдэнэ. Актлах уу?')) return;
+  ptConfirm('Өртөг ' + fmt(A.cost) + ', хуримтлагдсан элэгдэл ' + fmt(s.acc) + '\nҮлдэгдэл өртөг ' + fmt(s.book) + ' гарзаар (7412) бичигдэнэ. Актлах уу?', function () {
   var d = '#' + A.id + ' ' + A.name, E = [];
   if (s.acc > 0) E.push({ biz: A.biz, date: date, dr: '2002', cr: '2001', amount: s.acc, partner: '', desc: 'Актласан — элэгдэл хаасан ' + d });
   if (s.book > 0) E.push({ biz: A.biz, date: date, dr: '7412', cr: '2001', amount: s.book, partner: '', desc: 'Актласан — үлдэгдэл өртөг гарз ' + d });
   var list = (window.assets || []).map(function (x) { return x.id === id ? Object.assign({}, x, { status: 'Актласан', gone: date }) : x; });
   postEntries(E, function () { faSave(list, function () { toast('Актлагдлаа'); if (API_URL) refresh(); else render(); }); });
+});
 }

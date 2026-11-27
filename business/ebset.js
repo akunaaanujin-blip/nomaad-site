@@ -256,7 +256,7 @@ function ebBankSave(sel) {
   if (Math.abs(S.diff) >= 1) E.push({ biz: biz, date: d, dr: S.diff < 0 ? '7124' : acc, cr: S.diff < 0 ? acc : '7124', amount: Math.abs(S.diff), partner: BUUHIA, desc: 'Буухиа тооцоо · хөлсний зөрүү' });
   E.forEach(function (e) { e.bankId = l.id; });
   var upd = [{ id: l.id, status: 'Тулгасан', link: 'Буухиа тооцоо · ' + S.r.length + ' захиалга' }];
-  if (!sel && !confirm('Буухиагийн тооцоо ' + d + ': ' + S.r.length + ' захиалга, банкаар ' + mny(ebBkAmt(l)) + '\nХураасан ' + fmt(S.col) + ' − хөлс ' + fmt(S.fee + S.unl) + (S.old ? ' − хуучин өр ' + fmt(S.old) : '') + (S.ext ? ' − нэмэлт төлбөр ' + fmt(S.ext) : '') + (Math.abs(S.diff) >= 1 ? '\nХөлсний зөрүү ' + mny(S.diff) : '') + '\n\n' + E.length + ' журналын бичилт үүснэ. Тулгах уу?')) return;
+  var __ptK = function () {
   gClose();
   if (!API_URL) { E.forEach(function (e, i) { e.id = 'J' + Date.now() + '-' + i; e.by = ownerName; journal.push(e); }); l.status = 'Тулгасан'; l.link = upd[0].link; render(); return; }
   l.status = 'Тулгасан'; l.link = upd[0].link; delete bankPick[l.id];
@@ -266,6 +266,7 @@ function ebBankSave(sel) {
     if (err) { if (err !== 'locked') toast('Журнал бичигдсэнгүй: ' + err); refresh(); return; }
     fin(); post({ type: 'admin_bank', by: ownerName, updates: upd }, function (e2) { if (e2) toast('Алдаа: ' + e2); fin(); });
   });
+}; if (!sel) ptConfirm('Буухиагийн тооцоо ' + d + ': ' + S.r.length + ' захиалга, банкаар ' + mny(ebBkAmt(l)) + '\nХураасан ' + fmt(S.col) + ' − хөлс ' + fmt(S.fee + S.unl) + (S.old ? ' − хуучин өр ' + fmt(S.old) : '') + (S.ext ? ' − нэмэлт төлбөр ' + fmt(S.ext) : '') + (Math.abs(S.diff) >= 1 ? '\nХөлсний зөрүү ' + mny(S.diff) : '') + '\n\n' + E.length + ' журналын бичилт үүснэ. Тулгах уу?', __ptK); else __ptK();
 }
 // Автомат: Буухиатай тайлан нийлсэн ганц багцын цэвэр дүн банкны гүйлгээтэй яг таарвал цонхгүйгээр тулгана.
 // Нэмэлт төлбөр, хуучин өр зэргээс болж зөрвөл (diff ≥ 1₮) тулгахгүй — гараар үлдэнэ. true — тулгаж эхэлсэн

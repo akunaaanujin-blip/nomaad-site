@@ -25,7 +25,7 @@ var sale = {};
 var expense = {};
 
 document.title = BIZ.name + ' · Ажилтан';
-document.documentElement.style.setProperty('--accent', BIZ.color);
+document.documentElement.style.setProperty('--accent', BIZ.color); document.documentElement.style.setProperty('--co', BIZ.color);   // MASTER 2026 (§14): компанийн өнгө зөвхөн тэмдэгт; үндсэн үйлдэл цэнхэр (platinum.css)
 
 function init() {
   $('bizIcon').textContent = BIZ.icon;
@@ -125,9 +125,10 @@ function loginFail(msg) {
   $('codeInput').focus();
 }
 function logout() {
-  if (!confirm('Гарах уу? Дараагийн ажилтан өөрийн кодоор нэвтэрнэ.')) return;
+  ptConfirm('Гарах уу? Дараагийн ажилтан өөрийн кодоор нэвтэрнэ.', function () {
   Object.keys(BUSINESSES).forEach(function (b) { sesSave(null, b); });   // бусад дэлгүүрийн нэвтрэлтийг ч хаана
   location.reload();
+});
 }
 function showMain() {
   $('login').style.display = 'none';
@@ -283,9 +284,10 @@ function myToday() {   // зөвхөн өөрийн өнөөдрийн борл�
   t.n = Object.keys(t.bills).length; return t;
 }
 var homeBoost = null, homeBoostAt = 0;
+try { var hb0 = load('nb_home_boost_' + BIZ_KEY, null); if (hb0 && hb0.d) { homeBoost = hb0.d; homeBoost._at = hb0.at; } } catch (e) {}   // MASTER 2026 (U-25): офлайнд сүүлийн мэдээ
 function homeBoostLoad() {
   if (!BIZ.boost || !API_URL || !session || !session.token || Date.now() - homeBoostAt < 5 * 60000) return; homeBoostAt = Date.now();
-  postJSON({ type: 'staff_boost', token: session.token, op: 'state' }, function (err, d) { if (!err && d && d.status === 'ok') { homeBoost = d; if (shellView === 'home') renderHome(); } });
+  postJSON({ type: 'staff_boost', token: session.token, op: 'state' }, function (err, d) { if (!err && d && d.status === 'ok') { homeBoost = d; try { save('nb_home_boost_' + BIZ_KEY, { at: Date.now(), d: { left: d.left, leftUsd: d.leftUsd } }); } catch (e) {} if (shellView === 'home') renderHome(); } });
 }
 function homeTile(k, label, ic, badge) { return '<button type="button" class="home-tile" onclick="homeAct(\'' + k + '\')">' + nic(ic) + '<span>' + label + '</span>' + (badge ? '<i>' + badge + '</i>' : '') + '</button>'; }
 function renderHome() {
@@ -308,7 +310,7 @@ function renderHome() {
     '<div class="home-card" style="padding:4px 16px">' +
     '<button type="button" class="home-row" onclick="homeAct(\'close\')"><span class="ic">' + nic('lock') + '</span><span class="g">Ажлын төлөв<small>' + (closed ? 'Өнөөдрийн касс хаагдсан' : 'Касс хаагдаагүй') + '</small></span><span class="n-badge ' + (closed ? 'ok' : 'warn') + '">' + (closed ? 'Хаасан' : 'Нээлттэй') + '</span></button>' +
     (BIZ.orders ? '<button type="button" class="home-row" onclick="homeAct(\'orders\')"><span class="ic">' + nic('truck') + '</span><span class="g">Хүлээгдэж буй захиалга<small>' + newO.length + ' шинэ' + (web ? ' · ' + web + ' вэбээс' : '') + '</small></span>' + nic('chev') + '</button>' : '') +
-    (BIZ.boost ? '<button type="button" class="home-row" onclick="homeAct(\'boost\')"><span class="ic">' + nic('mega') + '</span><span class="g">Boost төсвийн үлдэгдэл<small>' + (bl || 'Ачаалж байна…') + '</small></span>' + nic('chev') + '</button>' : '') +
+    (BIZ.boost ? '<button type="button" class="home-row" onclick="homeAct(\'boost\')"><span class="ic">' + nic('mega') + '</span><span class="g">Boost төсвийн үлдэгдэл<small>' + (bl ? bl + (homeBoost && homeBoost._at && !navigator.onLine ? ' · офлайн (' + new Date(homeBoost._at).toTimeString().slice(0, 5) + '-ийн)' : '') : (navigator.onLine ? 'Ачаалж байна…' : 'Офлайн — интернэт орвол шинэчлэгдэнэ')) + '</small></span>' + nic('chev') + '</button>' : '') +
     '</div></div></div>';
 }
 function homeAct(k) {
@@ -450,7 +452,7 @@ function bbSaveRows() {
   if (!API_URL || !session) { toast('Сервертэй холбогдоогүй байна'); return; }
   var usd = rows.reduce(function (a, r) { return a + (parseFloat(r.usd) || 0); }, 0), done = bbMine(b.id).reduce(function (a, r) { return a + (Number(r.price) || 0); }, 0);
   var over = b.usd && done + usd > b.usd + 0.004 ? '\n\nАнхаар: төсвөөс $' + Math.round((done + usd - b.usd) * 100) / 100 + ' хэтэрч байна.' : '';
-  if (!confirm('Төсөв ' + b.id + ' задаргаа\n' + rows.map(function (r) { return r.items.join(', ') + ' · $' + r.usd + ' · ' + r.kind; }).join('\n') + over + '\n\nХадгалах уу?')) return;
+  ptConfirm('Төсөв ' + b.id + ' задаргаа\n' + rows.map(function (r) { return r.items.join(', ') + ' · $' + r.usd + ' · ' + r.kind; }).join('\n') + over + '\n\nХадгалах уу?', function () {
   var list = [];
   rows.forEach(function (r) {
     var cents = Math.round((parseFloat(r.usd) || 0) * 100), k = r.items.length, each = Math.floor(cents / k);
@@ -462,6 +464,7 @@ function bbSaveRows() {
   addRecords(list);
   toast('✓ ' + b.id + ' задаргаа бичигдлээ');
   renderBoostOld();
+});
 }
 
 // ── Барааны үлдэгдэл (ажилтны хуудас): нөөц + хараахан борлуулалт болоогүй («Шинэ») захиалгад байгаа тоо ──
@@ -630,8 +633,9 @@ function spPoll() {
 }
 function spRecheck() { spWaitStart = Date.now(); spOverlay('Хэрэглэгч StorePay апп дээрээ баталгаажуулна', fmt(cartTotal()) + ' · ' + sale.spPhone + ' · хүсэлт #' + sale.spId); spPoll(); }
 function spCancel() {
-  if (sale.spId && !confirm('StorePay-ийн хүлээлтийг зогсоох уу?\nХэрэглэгч дараа нь баталгаажуулбал борлуулалт энд бүртгэгдэхгүй — StorePay merchant-аас шалгана уу.')) return;
+  var __ptK = function () {
   clearTimeout(spTimer); sale.spId = null; spOverlay();
+}; if (sale.spId) ptConfirm('StorePay-ийн хүлээлтийг зогсоох уу?\nХэрэглэгч дараа нь баталгаажуулбал борлуулалт энд бүртгэгдэхгүй — StorePay merchant-аас шалгана уу.', __ptK); else __ptK();
 }
 function spOverlay(title, sub, stuck) {
   var el = $('spWait'); if (!el) return;
@@ -939,10 +943,11 @@ function openParked() {
 }
 function unpark(id) {
   var list = load(LS_PARK, []), p = list.filter(function (x) { return x.id === id; })[0]; if (!p) return;
-  if (sale.cart.length && !confirm('Одоогийн сагсыг солих уу? (Одоогийн сагсыг түр хадгалах бол «Болих» дараад «Түр хадгалах»)')) return;
+  var __ptK = function () {
   save(LS_PARK, list.filter(function (x) { return x.id !== id; }));
   openSale(); sale.cart = p.cart; setPay(p.pay || 'Бэлэн'); $('saleDisc').value = p.disc || ''; setDiscU(p.discU || '%'); $('salePhone').value = p.phone || ''; salePhoneHint();
   $('spWait').style.display = 'none'; renderChips(); renderCart();
+}; if (sale.cart.length) ptConfirm('Одоогийн сагсыг солих уу? (Одоогийн сагсыг түр хадгалах бол «Болих» дараад «Түр хадгалах»)', __ptK); else __ptK();
 }
 function dropPark(id) { save(LS_PARK, load(LS_PARK, []).filter(function (x) { return x.id !== id; })); parkBtnUpd(); openParked(); }
 function calcSale() {
@@ -1034,10 +1039,10 @@ function submitSale() {
     btn.textContent = 'Төлбөр авах';
     if (err && edit) { alert('Засварын баримт гарсангүй:\n' + err.message + '\n\nХуучин баримт хэвээр байна.'); return; }
     if (err) {
-      if (confirm('И-баримт гарсангүй:\n' + err.message + '\n\nБаримтгүйгээр борлуулалтаа хадгалах уу?')) {
+      ptConfirm('И-баримт гарсангүй:\n' + err.message + '\n\nБаримтгүйгээр борлуулалтаа хадгалах уу?', function () {
         lines.forEach(function (r) { r.note = 'И-баримт гараагүй'; });
         finishSale(lines);
-      }
+      }, { danger: false, ok: 'Баримтгүй хадгалах' });   // U-22
       return;
     }
     lines.forEach(function (r) {
@@ -1099,10 +1104,11 @@ function submitExpense() {
   if (amt <= 0) { toast('Дүн оруулна уу'); $('expAmount').focus(); return; }
   if (expense.mode === 'cash') {
     if (!note) { toast('Юунд зарцуулсныг бичнэ үү'); $('expNote').focus(); return; }
-    if (!confirm('Кассаас ' + fmt(amt) + ' гарсныг бүртгэх үү?\n\n' + expense.category + ' · ' + note)) return;
+    ptConfirm('Кассаас ' + fmt(amt) + ' гарсныг бүртгэх үү?\n\n' + expense.category + ' · ' + note, function () {
     addRecord({ type: 'expense', category: expense.category, amount: amt, note: note });
     closeSheet('expSheet');
     toast('✓ Кассын зардал бүртгэгдлээ: ' + fmt(amt));
+    }, { danger: false, ok: 'Бүртгэх' });   // U-22
     return;
   }
   var to = $('expTo').value.trim();
@@ -1153,10 +1159,11 @@ function renderCount() {
 }
 function cntLocSet(L) {   // байршил солиход тоолсон тоо цэвэрлэгдэнэ (өөр байршлын тоо холилдохгүй)
   if ($('cntLoc').value === L) return;
-  if (Object.keys(cntVals).some(function (k) { return cntVals[k] !== ''; }) && !confirm('Оруулсан тоо арилна. ' + L + ' руу шилжих үү?')) return;
+  var __ptK = function () {
   cntVals = {}; $('cntLoc').value = L;
   [].forEach.call(document.querySelectorAll('#cntLocSeg button'), function (b) { b.classList.toggle('on', b.textContent.indexOf(L.slice(0, 5)) === 0); });
   renderCount();
+}; if (Object.keys(cntVals).some(function (k) { return cntVals[k] !== ''; })) ptConfirm('Оруулсан тоо арилна. ' + L + ' руу шилжих үү?', __ptK); else __ptK();
 }
 function cntDiffTxt(v, sys) { if (v == null || v === '' || !isFinite(Number(v))) return ''; var d = Math.round((Number(v) - sys) * 1000) / 1000; return d ? '<b style="color:' + (d < 0 ? 'var(--red,#DC2626)' : 'var(--green,#16A34A)') + '">' + (d > 0 ? '+' : '') + d + '</b>' : '<span class="muted">0</span>'; }
 function cntDiff(i, v, sys) { var c = $('cntD' + i); if (c) c.innerHTML = cntDiffTxt(v, sys); }
@@ -1520,9 +1527,10 @@ function renderAttend() {
     (!inn ? '<button class="btn sm" onclick="attend(\'Ирлээ\')">Ирлээ</button>' : !out ? '<button class="btn sm ghost" onclick="attend(\'Явлаа\')">Явлаа</button>' : '');
 }
 function attend(kind) {
-  if (kind === 'Явлаа' && !confirm('Ажлаа дуусгаж явж байна уу?')) return;
+  var __ptK = function () {
   addRecord({ type: 'attend', item: kind, amount: 0 });
   toast(kind === 'Ирлээ' ? 'Ирц бүртгэгдлээ' : 'Явсан цаг бүртгэгдлээ');
+}; if (kind === 'Явлаа') ptConfirm('Ажлаа дуусгаж явж байна уу?', __ptK); else __ptK();
 }
 function renderToday() {
   if (typeof renderHome === 'function' && shellView === 'home') setTimeout(renderHome, 0);
@@ -1683,9 +1691,10 @@ function billReturnSave(key) {
   });
   if (!out.length) { toast('Буцаах бараа, тоогоо сонгоно уу'); return; }
   var tot = -out.reduce(function (a, r) { return a + r.amount; }, 0);
-  if (!confirm('Буцаалт: ' + out.map(function (r) { return baseItem(r.item) + ' ×' + (-r.qty); }).join(', ') + '\nХэрэглэгчид буцаах: ' + fmt(tot) + ' (' + mainPay + ')\nШалтгаан: ' + why)) return;
+  ptConfirm('Буцаалт: ' + out.map(function (r) { return baseItem(r.item) + ' ×' + (-r.qty); }).join(', ') + '\nХэрэглэгчид буцаах: ' + fmt(tot) + ' (' + mainPay + ')\nШалтгаан: ' + why, function () {
   out.forEach(function (r) { stockTake(r.item, r.qty); });
   addRecords(out); toast('Буцаалт бүртгэгдлээ — бараа үлдэгдэлд нэмэгдлээ'); openBill(key);
+});
 }
 // Баримтыг бүтнээр цуцлах: И-баримттай бол PosAPI-аар буцаана, үгүй бол буцаалтын мөр бичиж бараа үлдэгдэлд нэмнэ
 function billCancel(key) {
@@ -1699,9 +1708,10 @@ function billCancel(key) {
   });
   if (!out.length) return;
   var tot = -out.reduce(function (a, r) { return a + r.amount; }, 0);
-  if (!confirm('Баримтыг бүтнээр цуцлах уу?\n' + b.items.join(', ') + '\nБуцаах: ' + fmt(tot) + ' (' + mainPay + ')' + (mainPay === 'StorePay' ? '\nStorePay-ийн мөнгийг StorePay-аас өөрөө буцаана уу.' : ''))) return;
+  ptConfirm('Баримтыг бүтнээр цуцлах уу?\n' + b.items.join(', ') + '\nБуцаах: ' + fmt(tot) + ' (' + mainPay + ')' + (mainPay === 'StorePay' ? '\nStorePay-ийн мөнгийг StorePay-аас өөрөө буцаана уу.' : ''), function () {
   out.forEach(function (r) { stockTake(r.item, r.qty); });
   addRecords(out); closeSheet('billSheet'); toast('Баримт цуцлагдлаа — бараа үлдэгдэлд нэмэгдлээ');
+});
 }
 // ── Баркод: утасны камераар уншуулж барааг сагсанд нэмнэ (Chrome Android / компьютер) ──
 // Бүртгэлгүй баркод уншигдвал «аль бараа вэ?» гэж асууж холбоно — дараа нь автоматаар таньна.
@@ -1956,10 +1966,11 @@ function submitResearch() {
   });
 }
 function resCancel(id) {
-  if (!confirm('Энэ судалгааг цуцлах уу?')) return;
+  ptConfirm('Энэ судалгааг цуцлах уу?', function () {
   fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'research', cancelId: id, token: session.token }) })
     .then(function (r) { return r.json(); }).then(function (d) { if (d && d.status === 'ok') { toast('Цуцаллаа'); loadResearch(); } else toast('Алдаа гарлаа'); })
     .catch(function () { toast('Интернэт холболтоо шалгана уу'); });
+});
 }
 function resImgOpen(id) {
   var r = (resItems || []).filter(function (x) { return x.id === id; })[0]; if (!r) return;

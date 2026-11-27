@@ -57,16 +57,18 @@ function bbSave() {
   if (!biz || !f || !(n >= 1)) { toast('Эхлэх өдөр, хоногоо бөглөнө үү'); return; }
   if (!(mnt > 0) && !(usd > 0)) { toast('Төгрөг эсвэл долларын дүнгээ бичнэ үү'); return; }
   var b = { id: bbNewId(f), biz: biz, from: f, days: n, mnt: mnt, usd: usd, note: $('bbNote').value.trim().slice(0, 80), by: ownerName || '', at: todayStr() };
-  if (!confirm('Boost төсөв ' + b.id + '\n' + BUSINESSES[biz].name + ' · ' + f + ' – ' + bbTo(b) + ' (' + n + ' хоног)\n' + bbAmt(b) + '\n\nХадгалах уу?')) return;
+  ptConfirm('Boost төсөв ' + b.id + '\n' + BUSINESSES[biz].name + ' · ' + f + ' – ' + bbTo(b) + ' (' + n + ' хоног)\n' + bbAmt(b) + '\n\nХадгалах уу?', function () {
   gClose();
   bbSaveAll(bbAll().concat([b]), 'Төсөв ' + b.id + ' гарлаа — ажилтанд харагдана');
+});
 }
 function bbCancel(id) {
   var b = bbFind(id); if (!b) return;
   if (bbPaid(b).ok) { toast('Банкаар тулгасан төсвийг цуцлахгүй — эхлээд банкны тулгалтыг буцаана'); return; }
   var n = bbRows(b).length;
-  if (!confirm('Төсөв ' + id + ' (' + bbAmt(b) + ') цуцлах уу?' + (n ? '\n\nАжилтны бичсэн ' + n + ' мөр задаргаа хэвээр үлдэнэ.' : ''))) return;
+  ptConfirm('Төсөв ' + id + ' (' + bbAmt(b) + ') цуцлах уу?' + (n ? '\n\nАжилтны бичсэн ' + n + ' мөр задаргаа хэвээр үлдэнэ.' : ''), function () {
   bbSaveAll(bbAll().filter(function (x) { return x.id !== id; }), 'Төсөв цуцлагдлаа');
+});
 }
 function boostBudView() {
   var cos = bstCos(), many = cos.length > 1, t = todayStr();

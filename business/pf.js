@@ -143,7 +143,7 @@ var PF_LEGACY = /^(api|ledger|audit|trash)$/;
   mgmtCard = function () {
     var cash = pfCash(), debt = pfDebt(), as = pfAssetSum();
     return '<h2 class="sec-title">Хувийн санхүү</h2><div class="co-grid"><div class="co-card" style="--co:#374151">' +
-      '<div class="co-head"><span class="mono" style="--co:#374151">Х</span><div><b>Хувийн санхүү</b><small>Данс, гүйлгээ, төсөв, зээл, хөрөнгө</small></div></div>' +
+      '<div class="co-head"><span class="mono" style="--co:var(--co-personal)">Х</span><div><b>Хувийн санхүү</b><small>Данс, гүйлгээ, төсөв, зээл, хөрөнгө</small></div></div>' +
       '<div class="co-stats"><div><span>Нийт мөнгө</span><b>' + mny(cash) + '</b></div><div><span>Нийт өр</span><b>' + mny(debt) + '</b></div>' +
       '<div><span>Хөрөнгө</span><b>' + mny(as) + '</b></div><div><span>Цэвэр хөрөнгө</span><b>' + mny(cash + as + pfRecv() - debt) + '</b></div></div>' +
       '<button class="btn" style="background:#374151" onclick="state.sub.pf=\'home\';go(\'company\',\'mgmt\')">Нэвтрэх →</button></div></div>';
@@ -258,14 +258,15 @@ function pfLoanDel(id) {
   var L = loanById(id); if (!L) return;
   var T = pfLoanTx(id), js = journal.filter(function (j) { return j.biz === 'mgmt' && hasTag(j.desc, id); });
   if (T.some(function (t) { return t.virt; })) { toast('Компаниас төлсөн төлөлттэй — эхлээд тухайн компанийн журналаас цуцална уу'); return; }
-  if (!confirm('«' + L.partner + '» зээлийг устгах уу?' + (T.length ? '\n\n' + T.length + ' төлөлт (' + fmt(T.reduce(function (a, t) { return a + t.amount; }, 0)) + ') мөн цуцлагдаж, дансны үлдэгдэлд буцна.' : '') +
-    (js.length ? '\nХуучин журналын ' + js.length + ' бичилт хогийн саванд орно (сэргээж болно).' : '') + '\n\nТүүх Sheet-д хадгалагдана.')) return;
+  ptConfirm('«' + L.partner + '» зээлийг устгах уу?' + (T.length ? '\n\n' + T.length + ' төлөлт (' + fmt(T.reduce(function (a, t) { return a + t.amount; }, 0)) + ') мөн цуцлагдаж, дансны үлдэгдэлд буцна.' : '') +
+    (js.length ? '\nХуучин журналын ' + js.length + ' бичилт хогийн саванд орно (сэргээж болно).' : '') + '\n\nТүүх Sheet-д хадгалагдана.', function () {
   var fin = function () {
     if (!API_URL) { L.status = 'Устгасан'; save('nb_demo_loans', window.loans); render(); toast('Устгагдлаа'); return; }
     post({ type: 'admin_loan', cancelId: id }, function (err) { if (err) { toast('Алдаа: ' + err); return; } toast('Устгагдлаа'); refresh(); });
   };
   var next = function () { pfJCancel(js, fin); };
   if (T.length) pfSave('tx', [], T.map(function (t) { return t.id; }), next); else next();
+});
 }
 function pfLoanHist(id) {
   var L = loanById(id); if (!L) return;
@@ -383,8 +384,9 @@ function pfLinkBank(no, name) {
 }
 function pfAccCancel(id) {
   var n = pfL('tx').filter(function (t) { return t.acc === id || t.toAcc === id; }).length;
-  if (!confirm('Энэ дансыг цуцлах уу?' + (n ? '\n\n' + n + ' гүйлгээ хэвээр үлдэнэ (түүх хадгалагдана).' : ''))) return;
+  ptConfirm('Энэ дансыг цуцлах уу?' + (n ? '\n\n' + n + ' гүйлгээ хэвээр үлдэнэ (түүх хадгалагдана).' : ''), function () {
   pfSave('acc', [], [id], function () { gClose(); toast('Цуцлагдлаа'); });
+});
 }
 // ── Банкны хуулга тулгах (одоо байгаа «Банкны хуулга» импорт — bankLines, biz='mgmt') ──
 function pfBankLines(a) { return (typeof bankLines !== 'undefined' ? bankLines : []).filter(function (l) { return l.biz === 'mgmt' && l.status === 'Шинэ' && a.bank4 && String(l.acct).slice(-4) === a.bank4; }); }
@@ -525,7 +527,7 @@ function pfTxType(cat) {
   if (co) $('ptCoHint').textContent = c.value === 'Компанид өгсөн' ? 'Компанийн журналд: Дт мөнгө / Кт 1208 «Удирдлагын авлага» (удирдлага мөнгө оруулсан) автоматаар бичигдэнэ.' :
     'Компанийн журналд: Дт 1208 «Удирдлагын авлага» / Кт мөнгө (компаниас удирдлагад өгсөн) автоматаар бичигдэнэ.';
 }
-function pfTxSave(id) {
+function pfTxSave(id, __y) {
   var old = id ? (PF.tx || []).filter(function (x) { return x.id === id; })[0] : null, pre = window.pfTxPre || {};
   var t = Object.assign({}, old || { link: '', rec: pre.rec || '', bankId: pre.bankId || '', prin: 0, intr: 0, fee: 0, co: '', jids: '' });
   t.type = $('ptType').value; t.date = $('ptDate').value; t.amount = Number($('ptAmt').value) || 0; t.acc = $('ptAcc').value;
@@ -536,7 +538,7 @@ function pfTxSave(id) {
   if (t.type === 'Шилжүүлэг' && (!t.toAcc || t.toAcc === t.acc)) { toast('Хүлээн авах өөр данс сонгоно уу'); return; }
   if (t.cat === 'Зээлийн төлөлт' && !old) {
     var Ls = pfLoans('Авсан').filter(pfLoanOpen);
-    if (Ls.length && confirm('Зээлийн төлөлтийг «Зээл» хэсгийн «Төлөлт»-өөр бүртгэвэл үлдэгдэл, хүү автоматаар шинэчлэгдэнэ.\n\n«' + Ls[0].partner + '» зээлийн төлөлт болгох уу?')) { gClose(); pfLoanPay(Ls[0].id, 'pay'); return; }
+    if (Ls.length && !__y) { ptConfirm('Зээлийн төлөлтийг «Зээл» хэсгийн «Төлөлт»-өөр бүртгэвэл үлдэгдэл, хүү автоматаар шинэчлэгдэнэ.\n\n«' + Ls[0].partner + '» зээлийн төлөлт болгох уу?', function () { gClose(); pfLoanPay(Ls[0].id, 'pay'); }, { danger: false, ok: 'Зээлийн төлөлт болгох', onNo: function () { pfTxSave(id, true); } }); return; }   // U-22
   }
   state.pfLastAcc = t.acc;
   var co = !old && PF_CO.test(t.cat) && t.type !== 'Шилжүүлэг' ? $('ptCo').value : '', coAcc = co ? $('ptCoAcc').value : '';
@@ -569,14 +571,15 @@ function pfJCancel(list, cb) {
 function pfTxCancel(id) {
   var t = (PF.tx || []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
   var js = journal.filter(function (j) { return hasTag(j.desc, id); }), L = t.link ? loanById(t.link) : null;
-  if (!confirm('Энэ гүйлгээг цуцлах уу? (' + t.date + ' · ' + fmt(t.amount) + ')' + (js.length ? '\n\n' + (BUSINESSES[t.co] || {}).name + '-ийн эсрэг бичилт мөн цуцлагдана.' : '') +
-    (t.bankId ? '\nБанкны гүйлгээ дахин «тулгаагүй» болно.' : '') + (L ? '\nЗээлийн үлдэгдэл ' + fmt(t.prin || 0) + '-өөр нэмэгдэнэ.' : ''))) return;
+  ptConfirm('Энэ гүйлгээг цуцлах уу? (' + t.date + ' · ' + fmt(t.amount) + ')' + (js.length ? '\n\n' + (BUSINESSES[t.co] || {}).name + '-ийн эсрэг бичилт мөн цуцлагдана.' : '') +
+    (t.bankId ? '\nБанкны гүйлгээ дахин «тулгаагүй» болно.' : '') + (L ? '\nЗээлийн үлдэгдэл ' + fmt(t.prin || 0) + '-өөр нэмэгдэнэ.' : ''), function () {
   pfSave('tx', [], [id], function () {
     gClose(); toast('Цуцлагдлаа');
     pfJCancel(js);
     if (t.bankId) pfBankUpd(t.bankId, 'Шинэ', '');
     if (L && L.status === 'Хаагдсан') pfLoanReopen(L);
   });
+});
 }
 
 // ═══════════ ТӨСӨВ ═══════════
@@ -638,7 +641,7 @@ function pfAssetOpen(id) {
     '<label for="asDate">Үнэлсэн огноо</label><input id="asDate" type="date" value="' + (a && a.date ? a.date : todayStr()) + '">' +
     '<label for="asNote">Тэмдэглэл</label><input id="asNote" value="' + esc(a ? a.note : '') + '">' +
     '<button class="btn" onclick="pfAssetSave(' + (a ? '\'' + a.id + '\'' : '') + ')">Хадгалах</button><button class="btn ghost" onclick="gClose()">Болих</button>' +
-    (a ? '<p style="margin-top:8px"><button class="b-btn" onclick="if(confirm(\'Цуцлах уу?\'))pfSave(\'asset\',[],[\'' + a.id + '\'],function(){gClose();toast(\'Цуцлагдлаа\')})">Цуцлах</button></p>' : ''));
+    (a ? '<p style="margin-top:8px"><button class="b-btn" onclick="ptConfirm(\'Цуцлах уу?\',function(){pfSave(\'asset\',[],[\'' + a.id + '\'],function(){gClose();toast(\'Цуцлагдлаа\')})})">Цуцлах</button></p>' : ''));
 }
 function pfAssetSave(id) {
   var a = id ? Object.assign({}, pfL('asset').filter(function (x) { return x.id === id; })[0]) : {};
