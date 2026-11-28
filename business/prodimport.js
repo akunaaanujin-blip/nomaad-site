@@ -143,7 +143,7 @@ function piSave() {
   }
   if (!prods.length) { step2(); return; }
   post({ type: 'admin_product', products: prods, by: ownerName }, function (err) {
-    if (err) { $('piSave').disabled = false; toast('Бараа хадгалахад алдаа: ' + err); return; }
+    if (err) { $('piSave').disabled = false; toast(err === 'price_owner' ? 'Үнэтэй барааны үнийг зөвхөн эзэн солино — Excel-ийн үнийг хуучнаар нь үлдээнэ үү' : 'Бараа хадгалахад алдаа: ' + err); return; }
     step2();
   });
 }

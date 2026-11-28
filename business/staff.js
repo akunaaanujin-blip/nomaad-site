@@ -514,9 +514,42 @@ function renderStockPage() {
     return '<tr><td>' + esc(n) + '</td><td class="num">' + (s.shop || 0) + '</td>' + (hasOrd ? '<td class="num">' + (p || '<span class="muted">0</span>') + '</td>' : '') +
       '<td class="num"><b' + (can < 0 ? ' style="color:var(--red)"' : '') + '>' + can + '</b></td>' + (hasWh ? '<td class="num">' + (s.wh || 0) + '</td>' : '') + '</tr>';
   });
-  el.innerHTML = stock || Object.keys(pend).length
+  el.innerHTML = npBlock() + (stock || Object.keys(pend).length
     ? '<table class="rep-t"><tr><th>Бараа</th><th class="num">Дэлгүүр</th>' + (hasOrd ? '<th class="num" title="«Шинэ» захиалгад байгаа">Захиалгад</th>' : '') + '<th class="num">Зарж болох</th>' + (hasWh ? '<th class="num">Агуулах</th>' : '') + '</tr>' + rows.join('') + '</table>'
-    : '<p class="muted">Үлдэгдэл бүртгэгдээгүй байна.</p>';
+    : '<p class="muted">Үлдэгдэл бүртгэгдээгүй байна.</p>');
+}
+// ── Шинэ барааны зарах үнэ (эзэн 2026-11-28: зөвхөн менежер — Батжаргал, Содхүү; ажилтны хуудаснаас, НЭГ удаа; солих бол эзэн) ──
+// Ирсэн (үлдэгдэлд байгаа) боловч үнэгүй бараа. Сервер staff_newprice дахин шалгана: менежер, ₮0, үлдэгдэлд байгаа бараа л.
+function npList() {
+  if (!isManager || !stock) return [];
+  var pr = {}; (BIZ.products || []).concat(sheetProducts || []).forEach(function (p) { var k = String(p.name || '').toLowerCase(); pr[k] = Math.max(pr[k] || 0, Number(p.price) || 0); });
+  return Object.keys(stock).filter(function (n) { var x = stock[n] || {}; return !isNonGoods(n) && (Number(x.shop) || 0) + (Number(x.wh) || 0) > 0 && !(pr[n.toLowerCase()] > 0); }).sort();
+}
+function npBlock() {
+  var L = npList(); if (!L.length) return '';
+  return '<div style="border:1px solid var(--line, #ddd);border-radius:10px;padding:10px;margin-bottom:12px"><b>Үнэ оруулаагүй шинэ бараа (' + L.length + ')</b>' +
+    '<p class="muted" style="font-size:12.5px;margin:4px 0 8px">Зарах үнийг Анужинтай тохироод НЭГ удаа бичнэ — дараа нь солих бол Анужин солино. Дараа нь «Вэб дэлгүүр»-т ангилал, 2–3 зураг, богино тайлбар нэмнэ.</p>' +
+    L.map(function (n, i) { return '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">' + esc(n) + '</span>' +
+      '<input id="npP' + i + '" type="number" min="1" inputmode="numeric" placeholder="Зарах үнэ ₮" style="width:120px;margin:0" oninput="npArm(-1)">' +
+      '<button class="btn" id="npB' + i + '" style="width:auto;margin:0;padding:6px 12px" onclick="npSave(' + i + ')">Хадгалах</button></div>'; }).join('') + '</div>';
+}
+var npArmed = -1, npSending = false;
+function npArm(i) { if (npArmed >= 0 && $('npB' + npArmed)) $('npB' + npArmed).textContent = 'Хадгалах'; npArmed = i; }
+function npSave(i) {
+  var n = npList()[i], v = Math.round(Number(($('npP' + i) || {}).value) || 0);
+  if (!n) return;
+  if (!(v > 0)) { toast('Зарах үнээ бичнэ үү'); return; }
+  if (npArmed !== i) { npArm(i); $('npB' + i).textContent = fmt(v) + ' — тийм үү?'; return; }   // 2 дахь даралтаар хадгална (дараа нь солихгүй)
+  if (npSending || !API_URL || !session) return;
+  npSending = true; $('npB' + i).disabled = true;
+  postJSON({ type: 'staff_newprice', token: session.token, name: n, price: v, unit: unitShort(BIZ.unit) }, function (err, d) {
+    npSending = false; npArmed = -1;
+    if (err || !d || d.status !== 'ok') { if ($('npB' + i)) { $('npB' + i).disabled = false; $('npB' + i).textContent = 'Хадгалах'; }
+      toast(d && d.error === 'price_owner' ? 'Энэ бараа аль хэдийн үнэтэй — солих бол Анужин солино' : d && d.error === 'role' ? 'Зөвхөн менежер үнэ оруулна' : d && d.error === 'auth' ? 'Дахин нэвтэрнэ үү' : 'Хадгалж чадсангүй — дахин оролдоно уу'); return; }
+    sheetProducts = (sheetProducts || []).filter(function (x) { return String(x.name).toLowerCase() !== n.toLowerCase(); }).concat([{ name: d.name || n, price: v, unit: unitShort(BIZ.unit) }]);
+    save(LS_PROD, sheetProducts); products = mergeProducts(BIZ.products, sheetProducts);
+    toast(n + ' — зарах үнэ ' + fmt(v) + ' хадгалагдлаа'); renderStockPage(); loadProducts();
+  });
 }
 // ── Бараа ──
 // Үндсэн жагсаалт config.js / products.js-д (БҮНА кодтой), Sheet-ийн "Бараа" хуудас үнэ/нэгжийг давхарлаж, шинэ бараа нэмнэ.
@@ -839,13 +872,13 @@ function renderCart() {
   } else {
     // Нэг мөр = нэг бараа: нэр | − тоо ＋ | үнэ | дүн | ✕ — бүх сагс нэг дор харагдана
     el.innerHTML = sale.cart.map(function (l, i) {
-      var lock = !isManager && l.listPrice > 0;   // худалдагч жагсаалтын үнийг сольж чадахгүй
+      var lock = l.listPrice > 0;   // худалдагч, менежер жагсаалтын үнийг сольж чадахгүй (2026-11-28 эзэн; хямдрал — «Хөнг. үнэ»)
       return '<li class="cart-line cl1"><span class="cl-name">' + esc(l.name) + '</span>' +
         '<input class="cl-dprice" type="number" inputmode="numeric" min="0" placeholder="Хөнг. үнэ" title="Хөнгөлөлттэй үнэ (нэгжийн)" value="' + (l.dprice || '') + '" oninput="setLine(' + i + ',\'dprice\',this.value)">' +
         '<span class="cl-qty"><button onclick="stepQty(' + i + ',-1)">−</button>' +
         '<input type="number" inputmode="decimal" step="any" min="0" value="' + l.qty + '" oninput="setLine(' + i + ',\'qty\',this.value)">' +
         '<button onclick="stepQty(' + i + ',1)">＋</button></span>' +
-        '<input class="cl-price" type="number" inputmode="numeric" min="0" value="' + l.price + '"' + (lock ? ' readonly title="Үнийг менежер л солино"' : '') + ' oninput="setLine(' + i + ',\'price\',this.value)">' +
+        '<input class="cl-price" type="number" inputmode="numeric" min="0" value="' + l.price + '"' + (lock ? ' readonly title="Үнийг эзэн л солино — хямдралыг «Хөнг. үнэ»-д"' : '') + ' oninput="setLine(' + i + ',\'price\',this.value)">' +
         '<b class="cl-sum" id="clSum' + i + '">' + fmt(lineNet(l)) + '</b>' +
         '<button class="cl-del" onclick="removeLine(' + i + ')" aria-label="Хасах">✕</button></li>';
     }).join('');

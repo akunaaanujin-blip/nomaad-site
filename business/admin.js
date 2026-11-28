@@ -2695,6 +2695,8 @@ function openProduct(name) {
   $('pdTitle').textContent = p ? 'Бараа засах' : 'Шинэ бараа';
   $('pdName').value = p ? p.name : ''; $('pdName').readOnly = !!p;   // нэр солиход үлдэгдэл, түүх тасрах тул солихгүй
   $('pdUnit').value = p ? p.unit : BUSINESSES[biz].unit; $('pdPrice').value = p ? p.price : ''; $('pdPrice').placeholder = '';
+  var plk = !!(p && Number(p.price) > 0 && !isOwner());   // 2026-11-28 эзэн: менежер шинэ (₮0) барааны үнийг л тавина, дахин засахгүй
+  $('pdPrice').readOnly = plk; $('pdPrice').title = plk ? 'Үнийг эзэн л солино' : '';
   $('pdCat').value = p ? p.cat : ''; $('pdCls').value = p ? p.cls : ''; $('pdOff').checked = p ? !!p.off : false;
   if (name && !p) { $('pdName').value = name; $('pdName').readOnly = true; }   // үлдэгдэлд байгаа нэрээр нь бүртгэнэ — нэр зөрвөл үлдэгдэл, өртөг тусдаа болно
   var cats = {}; BUSINESSES[biz].products.forEach(function (x) { if (x.cat) cats[x.cat] = 1; });
@@ -2715,7 +2717,7 @@ function saveProduct() {
     save('nb_demo_products', sheetProducts); applyProducts(); closeSheet('productSheet'); if (typeof prNewRender === 'function') prNewRender(p.name); render(); return;
   }
   post({ type: 'admin_product', product: p, by: ownerName }, function (err) {
-    if (err) { toast('Алдаа: ' + err); return; }
+    if (err) { toast(err === 'price_owner' ? 'Үнэтэй барааны үнийг зөвхөн эзэн солино' : 'Алдаа: ' + err); return; }
     var fin = function () { closeSheet('productSheet'); toast('Хадгалагдлаа'); if (typeof prNewRender === 'function') prNewRender(p.name); refresh(); };
     if (typeof shopAdmSave === 'function') shopAdmSave(p.name, fin); else fin();
   });
