@@ -42,7 +42,7 @@ function loadOrders() {
       var keep = orders.filter(function (x) { return x.pending || x.failed; });   // хадгалагдаж байгаа шинэ захиалгыг алдахгүй
       orders = d.orders.concat(keep); save(LS_ORD, orders.filter(function (x) { return !x.pending; }));
     }
-    renderOrders(); ordWebCheck();
+    renderOrders(); ordWebCheck(); ordHomeRedraw();
     if (typeof syncToday === 'function') syncToday();
   });
 }
@@ -312,8 +312,18 @@ function shipOrders(ids, to, done) {
 }
 
 // ── Жагсаалт ──
-var ORD_TABS = [['new', 'Илгээх'], ['sent', 'Хүргэлтэд'], ['done', 'Хүргэгдсэн'], ['back', 'Буцаасан, цуцалсан'], ['all', 'Бүгд']];   // 2026-11-23: Захиалга + Хүргэлт нэгдсэн — вэб захиалга «Илгээх»-д (🌐), буухиа буцаалт «Буцаасан»-д
+var ORD_TABS = [['new', 'Илгээх'], ['sent', 'Хүргэлтэд'], ['done', 'Хүргэгдсэн'], ['mg', 'Мөнгө ороогүй'], ['back', 'Буцаасан, цуцалсан'], ['all', 'Бүгд']];   // 2026-11-23: Захиалга + Хүргэлт нэгдсэн — вэб захиалга «Илгээх»-д (🌐), буухиа буцаалт «Буцаасан»-д; 2026-11-28: «Мөнгө ороогүй»
 var ordRPc = null;   // захиалгын борлуулалтын төлбөрийн хэлбэр (StorePay г.м) — нэг зурахад нэг удаа
+function ordRP(id) { if (!ordRPc) { ordRPc = {}; load(LS_REC, []).forEach(function (r) { if (r.type === 'sale' && r.bill && r.pay && !ordRPc[r.bill]) ordRPc[r.bill] = r.pay; }); } return ordRPc[id] || ''; }
+// Захиалгын Буухиагийн мөр (сүүлд татсан жагсаалтаас): захиалгын кодтой нь → хүргэгдсэн нь → эхнийх
+function ordEbX(o) {
+  if (!dlvAll || !o.ebCode || o.ebCode === 'бусад') return null;
+  var L = dlvAll.filter(function (y) { return y.code === o.ebCode || y.id === o.id; });
+  return L.filter(function (y) { return y.code === o.ebCode; })[0] || L.filter(function (y) { return y.st === 10; })[0] || L[0] || null;
+}
+// Мөнгө ороогүй (common.js mgOf, журналгүй — зөвхөн харуулна): хүргэгдсэн ч хэрэглэгч төлөөгүй, эсвэл «Буухиа хураасан» гэсэн ч Буухиагийн тайланд «авсан» хоосон
+function ordMg(o) { return o.pending || o.failed ? null : mgOf(o, ordEbX(o), null, ordRP(o.id)); }
+function ordMgList() { return orders.map(ordMg).filter(Boolean).sort(function (a, b) { return b.days - a.days; }); }
 // Вэб дэлгүүрээс (wise.ub.mn/cozy/) үйлчлүүлэгч өөрөө өгсөн захиалга — сервер ажилтныг «Вэб захиалга» гэж бичнэ
 function ordIsWeb(o) { return o.staff === 'Вэб захиалга'; }
 function ordWebOn() { return (typeof BIZ_KEY !== 'undefined' && BIZ_KEY === 'cozy') || orders.some(ordIsWeb); }
@@ -322,6 +332,7 @@ function ordFilter(o) {
   if (ordTab === 'new') return o.status === 'Шинэ';
   if (ordTab === 'sent') return o.status === 'Буухиад өгсөн';
   if (ordTab === 'done') return o.status === 'Хүргэгдсэн';
+  if (ordTab === 'mg') return !!ordMg(o);
   if (ordTab === 'back') return ordDead(o);   // буухиа буцаалт (бараа ирээгүй) ч энд — дээр нь
   return true;
 }
@@ -375,8 +386,7 @@ function ordActsHtml(o) {
 function ordEbInfo(o) {
   if (!o.ebCode || o.ebCode === 'бусад' || !dlvAll) return '';
   var x = dlvAll.filter(function (y) { return y.code === o.ebCode || y.id === o.id; })[0]; if (!x) return '';
-  if (!ordRPc) { ordRPc = {}; load(LS_REC, []).forEach(function (r) { if (r.type === 'sale' && r.bill && r.pay && !ordRPc[r.bill]) ordRPc[r.bill] = r.pay; }); }
-  var pw = typeof ebPayWhere === 'function' ? ebPayWhere(x, o, ordRPc[o.id] || '') : '';
+  var pw = typeof ebPayWhere === 'function' ? ebPayWhere(x, o, ordRP(o.id)) : '';
   return '<small class="muted" style="display:block">Буухиа: ' + esc(EB_UNI[x.st] || x.name || '') + (x.driver ? ' · ' + esc(x.driver) : '') + (x.dphone ? ' ' + esc(x.dphone) : '') + '</small>' + (pw ? '<small><span class="st ' + EB_PAY[pw][0] + '">' + EB_PAY[pw][1] + '</span></small>' : '');
 }
 function renderOrders() {
@@ -387,8 +397,11 @@ function renderOrders() {
   var bills = ordTab === 'bills';
   if (ordTab === 'web') ordTab = 'new'; if (ordTab === 'ret') ordTab = 'back';   // хуучин табууд нэгдсэн
   if (!dlvBusy && window.API_URL !== '' && Date.now() - dlvPulled > 5 * 60000) { dlvPulled = Date.now(); setTimeout(dlvPull, 0); }   // Буухиагийн төлөв (5 мин тутам)
+  ordRPc = null;
   $('orderTabs').innerHTML = ORD_TABS.map(function (t) {
-    var n = cnt(t[0]), wait = t[0] === 'back' ? orders.filter(ordAwaitReturn).length : 0, wn = t[0] === 'new' ? orders.filter(function (o) { return ordIsWeb(o) && o.status === 'Шинэ'; }).length : 0;
+    var n = cnt(t[0]); if (t[0] === 'mg' && !n && ordTab !== 'mg') return '';   // «Мөнгө ороогүй» — байхгүй бол таб харагдахгүй
+    if (t[0] === 'mg') return '<button class="' + (ordTab === 'mg' ? 'on' : '') + ' tab-alert" onclick="ordTab=\'mg\';renderOrders()" title="Хүргэгдсэн боловч мөнгө нь ороогүй — хэрэглэгч рүү залгах, эсвэл Буухиагаас лавлах"><b style="color:var(--st-bad,#C93636)">' + t[1] + '</b> <small>' + n + '</small></button>';
+    var wait = t[0] === 'back' ? orders.filter(ordAwaitReturn).length : 0, wn = t[0] === 'new' ? orders.filter(function (o) { return ordIsWeb(o) && o.status === 'Шинэ'; }).length : 0;
     var tip = wait ? wait + ' захиалгын бараа хүлээн аваагүй' : wn ? wn + ' шинэ вэб захиалга — утсаар баталгаажуулна уу' : '';
     return '<button class="' + (ordTab === t[0] ? 'on' : '') + (tip ? ' tab-alert' : '') + '" onclick="ordTab=\'' + t[0] + '\';renderOrders()"' + (tip ? ' title="' + tip + '"' : '') + '>' + t[1] + ' <small>' + (wait ? wait + ' ирээгүй · ' : wn ? wn + ' 🌐 · ' : '') + n + '</small></button>'; }).join('');
   if (typeof renderNav === 'function') renderNav();
@@ -415,11 +428,12 @@ function renderOrders() {
       '<td class="c-i" data-l="Бараа">' + esc(ordItemsText(o)) + '</td>' +
       '<td class="c-m num" data-l="Дүн">' + fmt(o.amount) + (fee ? '<small>хүргэлт ' + fmt(fee) + '</small>' : '') + '</td>' +
       '<td class="c-s" data-l="Төлөв"><span class="st ' + (o.ebCode === 'бусад' && o.status === 'Буухиад өгсөн' ? 'y' : STC[o.status] || 'b') + '">' + esc(ordStName(o)) + '</span>' + ret + ordEbInfo(o) +
-        '<small><span class="st ' + (o.confirmed || o.paid === 'Орсон' ? 'g' : 'n') + '">' + (o.confirmed ? 'Төлбөр баталгаажсан' : 'Төлбөр ' + esc((o.paid || 'Ороогүй').toLowerCase())) + '</span></small></td>' +
+        '<small><span class="st ' + (o.confirmed || o.paid === 'Орсон' ? 'g' : 'n') + '">' + (o.confirmed ? 'Төлбөр баталгаажсан' : 'Төлбөр ' + esc((o.paid || 'Ороогүй').toLowerCase())) + '</span></small>' + mgTag(ordMg(o)) + '</td>' +
       '<td class="c-x" data-l="">' + (o.pending ? '' : '<button class="mini lbl-q" onclick="lblQuick([\'' + o.id + '\'])" title="Шошго хэвлэх">Хэвлэх</button>') + acts + '</td></tr>';
   };
   // Хүргэгдсэн захиалга доороо хураагдана (дарж дэлгэнэ); хайлт хийж байхад дэлгэгдсэн
-  var doneL = list.filter(function (o) { return o.status === 'Хүргэгдсэн'; }), openL = list.filter(function (o) { return o.status !== 'Хүргэгдсэн'; });
+  var fold = function (o) { return o.status === 'Хүргэгдсэн' && (ordTab === 'done' || !ordMg(o)); };   // мөнгө ороогүй нь хураагдахгүй (2026-11-28; «Хүргэгдсэн» таб бүгд дэлгэгдсэн)
+  var doneL = list.filter(fold), openL = list.filter(function (o) { return !fold(o); });
   var doneOpen = ordDoneOpen || !!ordQ.trim() || !openL.length;
   var rows = openL.map(row).join('') + (doneL.length ? '<tr class="ord-fold" onclick="ordDoneOpen=!ordDoneOpen;renderOrders()" style="cursor:pointer"><td colspan="7" style="background:#F1F5F9;text-align:left"><b>' + (doneOpen ? '▾' : '▸') + ' Хүргэгдсэн ' + doneL.length + ' захиалга</b> <span class="muted">· ' +
     fmt(doneL.reduce(function (a, o) { return a + (Number(o.amount) || 0); }, 0)) + ' · ' + (doneOpen ? 'хураах' : 'дарж харах') + '</span></td></tr>' + (doneOpen ? doneL.map(row).join('') : '') : '');
@@ -639,9 +653,10 @@ function dlvPull(fresh) {
     dlvErr = ''; dlvAll = d.list || []; dlvGone = d.gone || []; dlvSync = {}; dlvAll.forEach(function (x) { if (x.id) dlvSync[x.id] = x; }); dlvSyncAt = new Date().toTimeString().slice(0, 5); dlvPulled = Date.now(); save('nb_eb_' + BIZ_KEY, { list: dlvAll, at: dlvSyncAt });
     if (d.delivered) { toast(d.delivered + ' захиалга «Хүргэгдсэн» боллоо'); loadOrders(); if (typeof syncToday === 'function') syncToday(); }
     dlvMarkPaid();
-    renderDlv();
+    renderDlv(); ordHomeRedraw();
   });
 }
+function ordHomeRedraw() { if (typeof shellView !== 'undefined' && shellView === 'home' && typeof renderHome === 'function') renderHome(); }   // нүүрний «Мөнгө нь ороогүй захиалга» карт
 // Үнийн дүнтэй илгээсэн хүргэлт ХҮРГЭГДСЭН (10) бөгөөд буухиа мөнгө авсан бол (Авсан мөнгө > 0) манай захиалгад ажилтны «Төлбөр орсон» тэмдэглэгээ болно
 // (зөвхөн тэмдэглэл — санхүүд буухиатай тооцоо нийлэхэд бичигдэнэ)
 function dlvMarkPaid() {

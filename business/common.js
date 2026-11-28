@@ -159,8 +159,8 @@ document.addEventListener('focusin', function (e) {
 // list — серверийн ebNorm хэлбэр. ebF — шүүлтүүр (төлөв, хайлт, нээсэн мөр). Дахин зурахдаа window.ebRedraw()-г дуудна.
 // Захиалга, Хүргэлт хоёр хуудсанд нэг нэр томьёо: Шинэ → Буухиад өгсөн → Жолоочид → Хүргэгдсэн / Цуцалсан / Буцаасан
 var EB_UNI = { 1: 'Буухиад өгсөн', 2: 'Буухиад өгсөн', 3: 'Жолоочид', 5: 'Жолоочид', 10: 'Хүргэгдсэн', 11: 'Цуцалсан', 12: 'Буцаасан' };
-var EB_TABS = [['all', 'Бүгд'], ['sent', 'Буухиад өгсөн'], ['drv', 'Жолоочид'], ['other', 'Бусад хүргэлтээр гарсан'], [10, 'Хүргэгдсэн'], ['back', 'Цуцалсан, буцаасан']];
-function ebIn(x, t) { return t === 'all' || (t === 'back' ? x.st === 11 || x.st === 12 : t === 'sent' ? x.st === 1 || x.st === 2 : t === 'drv' ? x.st === 3 || x.st === 5 : String(x.st) === String(t)); }
+var EB_TABS = [['all', 'Бүгд'], ['sent', 'Буухиад өгсөн'], ['drv', 'Жолоочид'], ['other', 'Бусад хүргэлтээр гарсан'], [10, 'Хүргэгдсэн'], ['mg', 'Мөнгө ороогүй'], ['back', 'Цуцалсан, буцаасан']];
+function ebIn(x, t) { return t === 'all' || (t === 'mg' ? !!x._mg : t === 'back' ? x.st === 11 || x.st === 12 : t === 'sent' ? x.st === 1 || x.st === 2 : t === 'drv' ? x.st === 3 || x.st === 5 : String(x.st) === String(t)); }
 // Буцаасан/цуцалсан хүргэлтийн бараа: буухиад өгөхөд борлуулалт бичигдэж үлдэгдлээс хасагдсан тул гарт ирэхэд «Хүлээн авсан» дарж л үлдэгдэлд буцаана.
 // window.ebRecv байвал (ажилтны хуудас) товч, үгүй бол (удирдлага) зөвхөн төлөв.
 function ebBack(x) {
@@ -243,6 +243,60 @@ function ebPaySum(L) {
   }).filter(Boolean);
   return out.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%">' + out.join('') + '</div>' : '';
 }
+// ═══ МӨНГӨ ОРООГҮЙ захиалга (эзэн 2026-11-28: «төлбөр нь ороогүй барааны мөнгө ажилтан, удирдлагын хуудсанд ялгарахгүй, Буухиа хураасан гэсэн ч ороогүй») ═══
+// ЗӨВХӨН ХАРУУЛНА — журнал, захиалга, Sheet-д юу ч бичихгүй. Удирдлагын (admin) ба ажилтны (cozy) хуудас хоёулаа ашиглана.
+//   none — хүргэгдсэн, хэрэглэгч төлөөгүй (баталгаагүй, ажилтан «орсон» гэж ч тэмдэглээгүй) — хугацаа харгалзахгүй улаан
+//   part — төлбөр баталгаажсан ч үлдэгдэлтэй (зөвхөн удирдлага — журналаас)
+//   eb   — мөнгө Буухиа дээр (хураасан), манай дансанд MG_WAIT хоногоос удаан ороогүй (удирдлага — журналын 1201 Буухиа);
+//          ask — Буухиагийн тайланд «авсан» хоосон/0 боловч манайд «Буухиа хураасан» → «Буухиа шилжүүлээгүй — Буухиагаас лавла» (хугацаа харгалзахгүй)
+//   sp   — StorePay-аас авах мөнгө MG_WAIT хоногоос удаан ороогүй (зөвхөн удирдлага — журналын 1201 StorePay)
+// J — удирдлагын журналаас тухайн захиалгын нээлттэй авлага { c: хэрэглэгч, eb: Буухиа, sp: StorePay } (finance.js mgJMap); ажилтны хуудсанд null.
+// x — Буухиагийн мөр (ebNorm), rp — захиалгын борлуулалтын баримтын төлбөрийн хэлбэр (StorePay, Карт, Бэлэн).
+var MG_WAIT = 3;   // Буухиа, StorePay-аас авах мөнгө 3 хоногоос удвал
+function mgDay(s) { s = String(s || '').slice(0, 10).replace(/\//g, '-'); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+function mgDays(d) { d = mgDay(d); return d ? Math.max(0, Math.round((new Date(todayStr() + 'T00:00:00') - new Date(d + 'T00:00:00')) / 864e5)) : 0; }
+// Хүргэгдсэн өдөр: Буухиагийн «хүргэсэн» огноо → хүргэх огноо (өнгөрсөн бол) → захиалгын огноо
+function mgSince(o, x) {
+  var t = todayStr(), a = x && x.st === 10 ? mgDay(x.at) : '', dd = mgDay(o.deliverDate), od = mgDay(o.date);
+  if (a && a <= t) return a;
+  if (dd && dd <= t && (!od || dd >= od)) return dd;
+  return od || t;
+}
+function mgOf(o, x, J, rp) {
+  if (!o || ordDead(o) || o.saleDone === 'returned' || ebOwnPh(o.phone) || !(Number(o.amount) > 0.5)) return null;
+  var cf = String(o.confirmed || ''), ebc = /буухиа/i.test(cf), since = mgSince(o, x), n = mgDays(since);
+  var ask = !!x && x.st === 10 && !(Number(x.got) > 0);   // Буухиагийн тайланд «авсан» хоосон / 0
+  var r = function (k, amt, d, who, a) { return { k: k, amt: Math.round(Number(amt) || 0), days: d, since: since, who: who || '', ask: !!a, id: o.id, phone: o.phone }; };
+  if (J) {
+    if (J.eb && J.eb.left > 0.5) { var ne = mgDays(J.eb.d || since); return ask || ne > MG_WAIT ? r('eb', J.eb.left, ne, 'Буухиа', ask) : null; }
+    if (J.sp && J.sp.left > 0.5) { var ns = mgDays(J.sp.d || since); return ns > MG_WAIT ? r('sp', J.sp.left, ns, 'StorePay') : null; }
+  }
+  if (o.status !== 'Хүргэгдсэн') return null;
+  if (ebc) return !J && ask ? r('eb', o.amount, n, 'Буухиа', true) : null;   // удирдлага: журналаар (дээр); ажилтан: Буухиагийн тайланд «авсан» хоосон
+  if (cf) { if (!J) return null; var due = typeof ordDue === 'function' ? ordDue(o) - (J.sp ? J.sp.left : 0) : J.c ? J.c.left : 0; return due > 0.5 ? r('part', due, n) : null; }
+  if (o.paid === 'Орсон') return null;   // ажилтан «орсон» гэж тэмдэглэсэн — удирдлага банкаар шалгана («Шалгах»)
+  if (x && x.st === 10 && Number(x.got) > 0) return null;   // Буухиа хураасан — удирдлага журналд бичнэ
+  if (EB_PAY_REC[rp]) return null;   // StorePay, карт, бэлнээр төлсөн баримттай
+  if (J) {
+    if (typeof ordEbDone === 'function' && ordEbDone(o)) return null;
+    if (J.sp) return null;
+    if (J.c && J.c.had && J.c.left < 0.5) return null;   // авлага өөр замаар (жишээ нь харилцагчийн тулгалтаар) хаагдсан
+    return r('none', J.c && J.c.left > 0.5 ? J.c.left : o.amount, n);
+  }
+  return r('none', o.amount, n);
+}
+function mgTxt(m) { return m ? 'Мөнгө ороогүй · ' + m.days + ' хоног' : ''; }
+function mgSub(m) { return !m ? '' : m.k === 'eb' ? 'Буухиагаас ' + fmt(m.amt) + ' ирээгүй' : m.k === 'sp' ? 'StorePay-аас ' + fmt(m.amt) + ' ирээгүй' : m.k === 'part' ? 'Үлдэгдэл ' + fmt(m.amt) + ' ороогүй' : 'Хэрэглэгчээс ' + fmt(m.amt) + ' ороогүй'; }
+var MG_ASK = 'Буухиа шилжүүлээгүй — Буухиагаас лавла';
+// Улаан шошго (хоёр хуудсанд ижил): «Мөнгө ороогүй · N хоног» (+ «Буухиа шилжүүлээгүй — Буухиагаас лавла») + хаанаас хэд ороогүй
+function mgTag(m, noSub) {
+  if (!m) return '';
+  var s = 'display:inline-block;margin:3px 4px 0 0;white-space:nowrap;font-weight:700;color:var(--st-bad,#C93636);background:var(--st-bad-bg,#FFF0F0)';   // улаан хоёр сэдэвт (удирдлагын бараан сэдэвт .st.r → --expense шар болдог)
+  return '<small class="mg-tags" style="display:block"><span class="st r mg-tag" style="' + s + '" title="' + esc(mgSub(m) + ' · ' + m.since + '-наас хойш') + '">' + esc(mgTxt(m)) + '</span>' +
+    (m.ask ? '<span class="st r mg-tag" style="' + s + '">' + MG_ASK + '</span>' : '') + '</small>' + (noSub ? '' : '<small class="mg-sub" style="display:block;color:var(--st-bad,#C93636)">' + esc(mgSub(m)) + '</small>');
+}
+function mgSum(L) { return L.reduce(function (a, m) { return a + (m.amt || 0); }, 0); }
+function mgFor(o, x, rp) { return typeof mgAdm === 'function' ? mgAdm(o, x) : mgOf(o, x, null, rp); }   // удирдлага — журналтай (finance.js), ажилтан — журналгүй
 // «Бүгд» табад бусад хүргэлтээр гарсан захиалгыг Буухиагийн мөртэй хамт, огноогоор нь харуулна (эзэн 2026-11-23: «бүгд хэсэгт бусад хүргэлт гарахгүй байна»)
 function ebOthSt(o) { var dead = o.status === 'Цуцалсан' || o.status === 'Буцаасан'; return o.status === 'Буухиад өгсөн' ? ['Бусад хүргэлтэд', 'y'] : o.status === 'Хүргэгдсэн' ? ['Хүргэгдсэн', 'g'] : [o.status, dead ? 'r' : 'n']; }
 function ebOthRow(o, rp) {
@@ -251,14 +305,14 @@ function ebOthRow(o, rp) {
     addr: [o.city, o.district, o.khoroo ? o.khoroo + '-р хороо' : '', o.address].filter(function (v) { return v !== '' && v != null; }).join(', '),
     price: Number(o.amount) || 0, got: 0, st: o.status === 'Хүргэгдсэн' ? 10 : 0, id: o.id, name: s[0], our: o.status,
     driver: 'Бусад хүргэлт' + (o.courier && o.courier !== 'Бусад' && o.courier !== 'Буухиа' ? ' · ' + o.courier : '') };
-  x._pw = ebPayWhere(x, o, rp); x._amt = x.price; return x;
+  x._pw = ebPayWhere(x, o, rp); x._amt = x.price; x._mg = mgFor(o, null, rp); return x;
 }
 function ebOthTr(x) {
   var o = x._oth, s = ebOthSt(o), act = o.status === 'Буухиад өгсөн' && typeof quickOrd === 'function' ? '<br><button class="mini" onclick="quickOrd(\'' + o.id + '\',\'status\',\'Хүргэгдсэн\')">Хүргэгдсэн</button> <button class="mini" onclick="quickOrd(\'' + o.id + '\',\'status\',\'Буцаасан\')">Буцаасан</button>' : '';
   return '<tr class="eb-r eb-oth"><td><small class="st n" style="white-space:nowrap">Бусад хүргэлт</small><br><small class="muted">' + esc(x.created) + '</small></td>' +
     '<td><b>' + esc(x.phone) + '</b>' + (x.cust ? '<br><small class="muted">' + esc(x.cust) + '</small>' : '') + (ordUserNote(o) ? '<br><small style="color:#B45309">📝 ' + esc(ordUserNote(o)) + '</small>' : '') + '</td><td class="eb-addr">' + esc(x.addr) + '</td><td>' + esc(x.item) + '</td>' +
     '<td class="n">' + fmt(x.price) + '</td><td class="n">' + (x._pw ? '<small class="st ' + EB_PAY[x._pw][0] + '" style="white-space:nowrap">' + EB_PAY[x._pw][1] + '</small>' : '') + '</td>' +
-    '<td><span class="st ' + s[1] + '">' + esc(s[0]) + '</span>' + act + '</td><td>' + esc(x.driver) + '</td><td></td></tr>';
+    '<td><span class="st ' + s[1] + '">' + esc(s[0]) + '</span>' + act + mgTag(x._mg) + '</td><td>' + esc(x.driver) + '</td><td></td></tr>';
 }
 // Захиалгын тайлбар (эзэн 2026-11-23: «асуудал гарсан захиалга дээр тайлбар бичих»): тэмдэглэлийн «Тайлбар: …» хэсэг — системийн бичсэнээс тусдаа
 function ordUserNote(o) { var m = String(o && o.note || '').match(/Тайлбар: ([^·]*)/); return m ? m[1].trim() : ''; }
@@ -269,12 +323,14 @@ function ebBoard(list, at) {
     .sort(function (a, b) { return (b.created || '') < (a.created || '') ? -1 : 1; });
   var recSrc = typeof records !== 'undefined' && Array.isArray(records) ? records : typeof LS_REC !== 'undefined' && typeof load === 'function' ? load(LS_REC, []) : [];   // ажилтны хуудас: төхөөрөмжийн бичлэг (StorePay г.м танина)
   var RP = {}; recSrc.forEach(function (r) { if (r.type === 'sale' && r.bill && OM[r.bill] && r.pay && !RP[r.bill]) RP[r.bill] = r.pay; });   // захиалгын борлуулалтын төлбөрийн хэлбэр
-  list.forEach(function (x) { var o = x.id ? OM[x.id] : null; x._pw = ebPayWhere(x, o, x.id ? RP[x.id] : ''); x._amt = o && Number(o.amount) ? Number(o.amount) : Number(x.price) || 0; x._note = o ? ordUserNote(o) : ''; });   // _note — захиалгын тайлбар (📝)
-  var cnt = {}; list.forEach(function (x) { cnt[x.st] = (cnt[x.st] || 0) + 1; ['back', 'sent', 'drv'].forEach(function (t) { if (ebIn(x, t)) cnt[t] = (cnt[t] || 0) + 1; }); });
+  list.forEach(function (x) { var o = x.id ? OM[x.id] : null; x._pw = ebPayWhere(x, o, x.id ? RP[x.id] : ''); x._amt = o && Number(o.amount) ? Number(o.amount) : Number(x.price) || 0; x._note = o ? ordUserNote(o) : '';
+    x._mg = o && x.st === 10 ? mgFor(o, x, RP[x.id] || '') : null; });   // _note — захиалгын тайлбар (📝); _mg — мөнгө ороогүй (2026-11-28)
+  var cnt = {}; list.forEach(function (x) { cnt[x.st] = (cnt[x.st] || 0) + 1; ['back', 'sent', 'drv', 'mg'].forEach(function (t) { if (ebIn(x, t)) cnt[t] = (cnt[t] || 0) + 1; }); });
   if (ebF.st === '11' || ebF.st === '12') ebF.st = 'back'; if (ebF.st === '1' || ebF.st === '2') ebF.st = 'sent'; if (ebF.st === '3' || ebF.st === '5') ebF.st = 'drv';
   if (ebF.st === 'rec' && !window.ebRecPanel) ebF.st = 'all';
   var oth = typeof window.ebOtherSrc === 'function' ? window.ebOtherSrc() : []; cnt.other = oth.length;   // буухиагүй, бусад хүргэлтээр гарсан захиалга
-  var othX = ebF.st === 'all' ? oth.map(function (o) { return ebOthRow(o, RP[o.id] || ''); }) : [];
+  var othA = oth.map(function (o) { return ebOthRow(o, RP[o.id] || ''); }), othX = ebF.st === 'all' ? othA : ebF.st === 'mg' ? othA.filter(function (x) { return x._mg; }) : [];
+  cnt.mg = (cnt.mg || 0) + othA.filter(function (x) { return x._mg; }).length;   // бусад хүргэлтээр гарсан захиалгын мөнгө ороогүй ч
   var q = ebF.q.toLowerCase().trim();
   var L = list.filter(function (x) { return ebIn(x, ebF.st) && (!q || ebHay(x).indexOf(q) >= 0); })
     .concat(othX.filter(function (x) { return !q || ebHay(x).indexOf(q) >= 0; }));
@@ -284,7 +340,7 @@ function ebBoard(list, at) {
     var n = t[0] === 'all' ? list.length + oth.length : cnt[t[0]] || 0;
     if (t[0] !== 'all' && !n && String(ebF.st) !== String(t[0])) return '';
     var wait = t[0] === 'back' ? list.filter(function (x) { return (x.st === 11 || x.st === 12) && x.id && /^yes:/.test(x.sd || ''); }).length : 0;   // буцсан ч бараа нь хүлээн аваагүй
-    return '<button class="' + (String(ebF.st) === String(t[0]) ? 'on' : '') + '" onclick="ebF.st=\'' + t[0] + '\';ebF.open=\'\';ebRedraw()">' + t[1] + ' <small>' + n + '</small>' + (wait ? ' <b class="eb-wait">' + wait + ' бараа ирээгүй</b>' : '') + '</button>';
+    return '<button class="' + (String(ebF.st) === String(t[0]) ? 'on' : '') + '" onclick="ebF.st=\'' + t[0] + '\';ebF.open=\'\';ebRedraw()"' + (t[0] === 'mg' ? ' title="Хүргэгдсэн боловч мөнгө нь ороогүй — хэрэглэгч төлөөгүй, эсвэл Буухиа / StorePay ' + MG_WAIT + ' хоногоос удаан шилжүүлээгүй"' : '') + '>' + (t[0] === 'mg' ? '<b style="color:var(--st-bad,#C93636)">' + t[1] + '</b>' : t[1]) + ' <small>' + n + '</small>' + (wait ? ' <b class="eb-wait">' + wait + ' бараа ирээгүй</b>' : '') + '</button>';
   }).join('') + (window.ebRecPanel ? '<button class="' + (ebF.st === 'rec' ? 'on' : '') + '" title="Манай захиалгатай холбогдоогүй, эсвэл мөнгө нь буухиатай тооцоо нийлээгүй хүргэлт" onclick="ebF.st=\'rec\';ebF.open=\'\';ebRedraw()">Нийлээгүй' + (window.ebRecCount ? ' <small>' + window.ebRecCount() + '</small>' : '') + '</button>' : '') + '</div>';
   if (ebF.st === 'rec') return tabs + window.ebRecPanel();
   if (ebF.st === 'other') return tabs + ebOtherTable(oth);
@@ -299,7 +355,7 @@ function ebBoard(list, at) {
       '<td><b>' + esc(x.phone) + '</b>' + (own ? ebOwnTag() : x.cust && x.cust !== x.phone ? '<br><small class="muted">' + esc(x.cust) + '</small>' : '') + (x._note ? '<br><small style="color:#B45309">📝 ' + esc(x._note) + '</small>' : '') + '</td>' +
       '<td class="eb-addr">' + esc(x.addr) + '</td><td>' + esc(x.item) + (x.qty ? ' <small class="muted">· ' + x.qty + 'ш</small>' : '') + '</td>' +
       '<td class="n">' + (x.price ? fmt(x.price) : '<small class="muted">0</small>') + '</td><td class="n">' + (x.got ? fmt(x.got) : '') + (x._pw ? (x.got ? '<br>' : '') + '<small class="st ' + EB_PAY[x._pw][0] + '" style="white-space:nowrap">' + EB_PAY[x._pw][1] + '</small>' : '') + '</td>' +
-      '<td><span class="st ' + (EB_CLS[x.st] || 'y') + '" title="Буухиа: ' + esc(x.name || '') + '">' + esc(EB_UNI[x.st] || x.name || '—') + '</span>' + (x.at && x.at !== x.created ? '<br><small class="muted">' + esc(x.at) + '</small>' : '') + ebBack(x) + '</td>' +
+      '<td><span class="st ' + (EB_CLS[x.st] || 'y') + '" title="Буухиа: ' + esc(x.name || '') + '">' + esc(EB_UNI[x.st] || x.name || '—') + '</span>' + (x.at && x.at !== x.created ? '<br><small class="muted">' + esc(x.at) + '</small>' : '') + ebBack(x) + mgTag(x._mg) + '</td>' +
       '<td>' + esc(x.driver) + (x.dphone ? '<br><small class="muted">' + esc(x.dphone) + '</small>' : '') + '</td><td>' + (x.ok === 'Тийм' ? 'Тийм' : x.ok ? '<small class="muted">' + esc(x.ok) + '</small>' : '') + '</td></tr>';
     if (open) tr += '<tr class="eb-d"><td colspan="9"><div class="eb-kv">' + (x.raw || []).map(function (p) {
       return '<div><small>' + esc(EB_LBL[p[0]] || p[0]) + '</small><span>' + esc(p[0] === 'status' ? x.name : p[1]) + '</span></div>';

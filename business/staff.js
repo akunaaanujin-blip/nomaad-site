@@ -299,12 +299,13 @@ function renderHome() {
   var tiles = (BIZ.orders ? homeTile('orders', 'Захиалга', 'truck', newO.length) : '') + homeTile('exp', 'Зарлага', 'out') + homeTile('req', 'Мөнгөний хүсэлт', 'send') + (BIZ.boost ? homeTile('boost', 'Boost', 'mega') : '') +
     homeTile('stock', 'Үлдэгдэл', 'box') + homeTile('count', 'Тооллого', 'clip') + homeTile('close', 'Касс хаах', 'lock') + homeTile('tasks', 'Даалгавар', 'task', tasksN);
   var bl = homeBoost && homeBoost.left != null ? (homeBoost.leftUsd != null ? '$' + (Math.round(homeBoost.leftUsd * 100) / 100) + ' · ' : '') + fmt(homeBoost.left) : '';
+  var mgC = homeMgCard();
   el.innerHTML = '<div class="home"><div class="home-col">' +
     '<div class="home-hello"><small>Өнөөдөр · ' + esc(todayStr()) + '</small><b>Сайн байна уу, ' + esc(staffName) + '</b></div>' +
     '<button type="button" class="home-sell" onclick="openSale()"><span style="display:flex;align-items:center;gap:12px">' + nic('bag') + 'Борлуулалт хийх</span>' + nic('chev') + '</button>' +
     '<div class="home-tiles">' + tiles + '</div>' +
     (q ? '<div class="n-note"><b>' + q + ' бүртгэл илгээгдээгүй.</b> Утсанд хадгалагдсан, интернэт орохоор өөрөө илгээгдэнэ.</div>' : '') +
-    '</div><div class="home-col">' +
+    '</div><div class="home-col">' + mgC +
     '<div class="home-card"><h3>Миний өнөөдрийн борлуулалт <button type="button" class="home-link" onclick="showView(\'dash\')">' + t.n + ' баримт ›</button></h3><div class="home-amt">' + fmt(t.sum) + '</div>' +
     '<div class="home-split"><div><small>Бэлэн</small><span class="v">' + fmt(t.cash) + '</span></div><div><small>Карт</small><span class="v">' + fmt(t.card) + '</span></div><div><small>Данс, бусад</small><span class="v">' + fmt(t.bank) + '</span></div></div></div>' +
     '<div class="home-card" style="padding:4px 16px">' +
@@ -312,6 +313,24 @@ function renderHome() {
     (BIZ.orders ? '<button type="button" class="home-row" onclick="homeAct(\'orders\')"><span class="ic">' + nic('truck') + '</span><span class="g">Хүлээгдэж буй захиалга<small>' + newO.length + ' шинэ' + (web ? ' · ' + web + ' вэбээс' : '') + '</small></span>' + nic('chev') + '</button>' : '') +
     (BIZ.boost ? '<button type="button" class="home-row" onclick="homeAct(\'boost\')"><span class="ic">' + nic('mega') + '</span><span class="g">Boost төсвийн үлдэгдэл<small>' + (bl ? bl + (homeBoost && homeBoost._at && !navigator.onLine ? ' · офлайн (' + new Date(homeBoost._at).toTimeString().slice(0, 5) + '-ийн)' : '') : (navigator.onLine ? 'Ачаалж байна…' : 'Офлайн — интернэт орвол шинэчлэгдэнэ')) + '</small></span>' + nic('chev') + '</button>' : '') +
     '</div></div></div>';
+}
+// «Мөнгө нь ороогүй захиалга (N)» (эзэн 2026-11-28): хүргэгдсэн ч мөнгө нь ороогүй — хэрэглэгч рүү залгах утас, хэд хоног болсон.
+// Зөвхөн захиалгын мэдээлэл (утас, нэр, дүн) — банкны үлдэгдэл, ашиг харуулахгүй. Юу ч бичихгүй.
+function homeMgCard() {
+  if (!BIZ.orders || typeof ordMgList !== 'function') return '';
+  var L = ordMgList(); if (!L.length) return '';   // Буухиагийн мэдээ — сүүлд татсан жагсаалт (нүүрээс шинээр татахгүй: татах үед сервер төлөв бичдэг)
+  var O = {}; orders.forEach(function (o) { O[o.id] = o; });
+  return '<div class="home-card mg-card" style="border-left:4px solid var(--st-bad,#C93636)"><h3 style="color:var(--st-bad,#C93636)">Мөнгө нь ороогүй захиалга (' + L.length + ')' +
+    ' <button type="button" class="home-link" onclick="showView(\'orders\',\'mg\')">Бүгдийг харах ›</button></h3>' +
+    '<p class="muted" style="margin:0 0 4px;font-size:12.5px">Хүргэгдсэн боловч мөнгө нь ороогүй. Хэрэглэгч рүү залгаж төлбөрийг асууна уу' + (L.some(function (m) { return m.ask; }) ? '; «Буухиагаас лавла» гэснийг удирдлагад хэлнэ үү' : '') + '.</p>' +
+    L.slice(0, 8).map(function (m) {
+      var o = O[m.id] || {}, x = typeof ordEbX === 'function' ? ordEbX(o) : null, ph = String(m.phone || '').replace(/\D/g, '');
+      return '<div class="mg-row" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#E5E7EB)">' +
+        '<span style="flex:1;min-width:0">' + (ph ? '<a href="tel:' + esc(ph) + '" style="font-weight:700;font-size:15px;text-decoration:none;color:inherit" title="Залгах">📞 ' + esc(m.phone) + '</a>' : '<b>' + esc(m.phone || '—') + '</b>') +
+        (o.customer ? ' <small class="muted">' + esc(o.customer) + '</small>' : '') + '<small class="muted" style="display:block">' + esc(typeof ordItemsText === 'function' ? ordItemsText(o) : '') + ' · ' + esc(String(m.since).slice(5).replace('-', '/')) + '</small>' +
+        mgTag(m, true) + (m.ask && x && (x.driver || x.dphone) ? '<small class="muted" style="display:block">Жолооч: ' + esc([x.driver, x.dphone].filter(Boolean).join(' ')) + '</small>' : '') + '</span>' +
+        '<b class="num" style="white-space:nowrap;color:var(--st-bad,#C93636)">' + fmt(m.amt) + '</b></div>';
+    }).join('') + (L.length > 8 ? '<small class="muted">+' + (L.length - 8) + ' захиалга — «Бүгдийг харах»</small>' : '') + '</div>';
 }
 function homeAct(k) {
   if (k === 'orders') showView('orders'); else if (k === 'exp') openExpense('cash'); else if (k === 'req') openExpense('req'); else if (k === 'boost') showView('boost');

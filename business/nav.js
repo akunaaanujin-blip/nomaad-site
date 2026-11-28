@@ -246,6 +246,11 @@ function alertsOf(biz) {
   add(pendCounts(biz).length + ' тооллого батлах', pendCounts(biz).length, "navGo('products/counts')");
   add(poInPend(biz).length + ' бараа ирсэн / карго батлах', poInPend(biz).length, "navGo('products/po')");
   if (B.orders) add(navCount('orders') + ' шинэ захиалга илгээгдээгүй', navCount('orders'), "navGo('sales/orders')");
+  // Хүргэгдсэн ч мөнгө нь ороогүй захиалга (эзэн 2026-11-28) — «Шийдэх →» «Мөнгө ороогүй» шүүлтүүрээр нээгдэнэ
+  if (B.orders && typeof mgAdmList === 'function') try {
+    var mgL = mgAdmList(biz), mgA = mgL.filter(function (m) { return m.ask; }).length;
+    if (mgL.length) out.push({ txt: 'Хүргэгдсэн ч мөнгө ороогүй ' + mgL.length + ' захиалга · ' + mny(mgSum(mgL)) + (mgA ? ' · Буухиа шилжүүлээгүй ' + mgA + ' — Буухиагаас лавла' : ''), n: mgL.length, fn: "state.ordF='mg';state.oq='';navGo('sales/orders')", bad: true, red: true });   // red — улаан (бусад «чухал» нь шар)
+  } catch (e) {}
   if (!B.finOnly) {
     var sold = records.some(function (x) { return x.biz === biz && x.type === 'sale' && x.date === t && x.pay === 'Бэлэн'; }),
         closed = records.some(function (x) { return x.biz === biz && x.type === 'close' && x.date === t; });
@@ -258,7 +263,8 @@ function alertsOf(biz) {
     var np = preStockSales(biz, R()).length; add(np + ' бараа эхний үлдэгдлээс өмнө зарагдсан (өртөг 0)', np, "navGo('products/stock')", true);   // Phase 2 (F-3)
   }
   // Посын мөнгө: Cozy-ийн картын мөнгө аяллын дэлгүүрийн посоор орж ирдэг — шилжүүлээгүй үлдэгдлийг хоёр компанийн нүүрэнд сануулна
-  try { if (biz === POS_SHARE.to || biz === POS_SHARE.from) { var pv = posOwed(); if (pv >= 1000) out.push({ txt: 'Cozy-ийн посын мөнгө ' + mny(pv) + ' шилжүүлэх', n: 1, fn: 'posHelp()', bad: false }); } } catch (e) {}
+  // 2026-11-28: «Мөнгө ороогүй» гэж улаанаар (хоёр компанид ижил текст — AI төвийн бүртгэлд нэг асуудал)
+  try { if (biz === POS_SHARE.to || biz === POS_SHARE.from) { var pv = posOwed(); if (pv >= 1000) out.push({ txt: 'Мөнгө ороогүй: Cozy-ийн посын мөнгө ' + mny(pv) + ' — Вайсын посоор орсон, Cozy руу шилжүүлээгүй', n: 1, fn: 'posHelp()', bad: true, red: true }); } } catch (e) {}
   // 30 хоногоос удсан авлага
   try {
     var E = J(), lim = todayStr(new Date(Date.now() - 30 * 864e5)), by = {};
@@ -282,7 +288,7 @@ function bellRender() {
   var L = state.biz && BUSINESSES[state.biz] && state.view !== 'companies' ? alertsOf(state.biz) : [];
   b.innerHTML = '<button class="fn-bell" onclick="bellToggle()" title="Мэдэгдэл">' + ico('bell') + (L.length ? '<i class="fn-badge">' + L.length + '</i>' : '') + '</button>' +
     '<div class="fn-pop" id="bellPop"' + (window.__bellOpen ? '' : ' style="display:none"') + '>' + (L.length ? L.map(function (a) {
-      return '<button class="fn-al' + (a.bad ? ' bad' : '') + '" onclick="window.__bellOpen=false;' + a.fn + '"><span>' + esc(a.txt) + '</span><b>Шийдэх →</b></button>'; }).join('') : '<p class="muted" style="padding:10px 12px;margin:0">Шийдэх зүйл алга</p>') + '</div>';
+      return '<button class="fn-al' + (a.bad ? ' bad' : '') + '" onclick="window.__bellOpen=false;' + a.fn + '"><span' + (a.red ? ' style="color:var(--st-bad,#C93636);font-weight:600"' : '') + '>' + esc(a.txt) + '</span><b>Шийдэх →</b></button>'; }).join('') : '<p class="muted" style="padding:10px 12px;margin:0">Шийдэх зүйл алга</p>') + '</div>';
 }
 function bellToggle() { window.__bellOpen = !window.__bellOpen; var p = $('bellPop'); if (p) p.style.display = window.__bellOpen ? '' : 'none'; }
 document.addEventListener('click', function (e) { if (window.__bellOpen && !e.target.closest('#hdBell')) { window.__bellOpen = false; var p = $('bellPop'); if (p) p.style.display = 'none'; } });
@@ -322,7 +328,7 @@ function homeView() {
   daily.push({ txt: 'Банкны хуулга оруулж тулгах', ok: !navCount('bank') && lastBk >= todayStr(new Date(Date.now() - 7 * 864e5)), fn: "navGo('finance/bank')", hint: lastBk ? 'сүүлд ' + lastBk : 'хуулга оруулаагүй' });
   if (!B.finOnly) daily.push({ txt: 'Мөнгөний хүсэлт шийдэх', ok: !pendRequests(biz).length, fn: "navGo('finance/requests')" });
   var todo = '<div class="card"><h2>Хийх ажил</h2>' + (L.length ? L.map(function (a) {
-      return '<div class="fn-todo' + (a.bad ? ' bad' : ' warn') + '"><span class="fn-ck">!</span><span>' + esc(a.txt) + '</span><button class="link" onclick="' + a.fn + '">Шийдэх →</button></div>'; }).join('') : '') +
+      return '<div class="fn-todo' + (a.bad ? ' bad' : ' warn') + '"' + (a.red ? ' style="background:var(--st-bad-bg,#FFF0F0)"><span class="fn-ck" style="background:var(--st-bad,#C93636)">!</span><span style="color:var(--st-bad,#C93636);font-weight:600">' : '><span class="fn-ck">!</span><span>') + esc(a.txt) + '</span><button class="link" onclick="' + a.fn + '">Шийдэх →</button></div>'; }).join('') : '') +
     daily.filter(function (d) { return !d.ok && !L.some(function (a) { return a.fn === d.fn; }); }).map(function (d) { return '<div class="fn-todo"><span class="fn-ck fn-o">○</span><span>' + d.txt + (d.hint ? ' <small class="muted">· ' + esc(d.hint) + '</small>' : '') + '</span><button class="link" onclick="' + d.fn + '">Хийх →</button></div>'; }).join('') +
     daily.filter(function (d) { return d.ok; }).map(function (d) { return '<div class="fn-todo ok"><span class="fn-ck">✓</span><span>' + d.txt + '</span></div>'; }).join('') +
     (!L.length ? '<p class="muted" style="margin:6px 0 0">Шийдэх зүйл алга — бүх ажил хийгдсэн.</p>' : '') + '</div>';

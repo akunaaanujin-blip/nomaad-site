@@ -173,7 +173,8 @@ function repOrders(biz) {
     act += ' <button class="mini" title="Асуудал, анхаарах зүйл бичих" onclick="admOrdNote(\'' + o.id + '\')">📝 Тайлбар</button>';
     if (!ordDead(o)) act += ' <button class="mini dd-btn" title="Бусад үйлдэл" aria-haspopup="menu" onclick="ddMenu(this,[[\'Засах\',\'ordEditOpen(&quot;' + o.id + '&quot;)\'],[\'Цуцлах\',\'ordCancelOpen(&quot;' + o.id + '&quot;)\']])">⋯</button>';
     var ebx = typeof ebOfOrder === 'function' ? ebOfOrder(o) : null, ebw = ebx && ebMismatch(o, ebx);   // буухиагийн төлөв манайхтай зөрвөл ⚠
-    return { _cls: o.status === 'Цуцалсан' ? 'ord-canc' : '', date: o.date + ' ' + o.time, phone: o.phone, customer: (dupOf(o) || ebw ? '⚠ ' : '') + (o.customer ? o.customer + ' (' + o.phone + ')' : o.phone) + (ebw ? ' · Буухиа: ' + ebw : '') + (ordUserNote(o) ? ' · 📝 ' + ordUserNote(o) : ''), items: items(o), status: ordStTag(o), pay: payStTag(o), payType: o.payType,
+    var mg = mgAdm(o, ebx), pt = payStTag(o), pay = mg ? { __html: pt.__html + mgTag(mg), toString: function () { return pt + ' · ' + mgTxt(mg) + (mg.ask ? ' · ' + MG_ASK : ''); } } : pt;   // 2026-11-28: мөнгө ороогүй — улаан
+    return { _cls: o.status === 'Цуцалсан' ? 'ord-canc' : '', date: o.date + ' ' + o.time, phone: o.phone, customer: (dupOf(o) || ebw ? '⚠ ' : '') + (o.customer ? o.customer + ' (' + o.phone + ')' : o.phone) + (ebw ? ' · Буухиа: ' + ebw : '') + (ordUserNote(o) ? ' · 📝 ' + ordUserNote(o) : ''), items: items(o), status: ordStTag(o), pay: pay, payType: o.payType,
              bank: bk, amount: o.amount, staff: o.staff, _act: act };
   });
   // Дүрэм: захиалга «Буухиад өгсөн» (илгээгдсэн) болмогц борлуулалт, авлага үүснэ; «Шинэ» нь авлагад ороогүй
@@ -251,6 +252,7 @@ function ordFilt(f) {
     if (f === 'wait') return !o.confirmed && !ordDead(o) && !ordEbDone(o);
     if (f === 'conf') return (!!o.confirmed || ordEbDone(o)) && !ordDead(o);
     if (f === 'canc') return ordDead(o);   // цуцалсан + буухиа цуцалсан/буцаасан
+    if (f === 'mg') return !!mgAdm(o);   // хүргэгдсэн ч мөнгө нь ороогүй (хэрэглэгч, Буухиа, StorePay) — 2026-11-28
     return !ordDead(o);   // «Бүгд» — цуцалсан, буцаасан орохгүй
   };
 }

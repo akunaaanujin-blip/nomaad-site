@@ -681,6 +681,27 @@ function debtCache() {   // render бүрт нэг удаа
   }
   return _debtCache;
 }
+// «Мөнгө ороогүй» (common.js mgOf): захиалга бүрийн 1201 авлага журналаас — c хэрэглэгч, eb Буухиа (#EBR хураасан), sp StorePay.
+// { left: нээлттэй үлдэгдэл, d: хамгийн хуучин нээлттэй мөрийн огноо, had: авлага үүсч байсан }. Зөвхөн уншина; render бүрт нэг удаа (debtCache-тэй хамт).
+function mgJMap() {
+  var c = debtCache(); if (c.mg) return c.mg;
+  var O = {}, M = {}; (window.adminOrders || []).forEach(function (o) { if (o.biz === state.biz) O[o.id] = 1; });
+  openItems(typeof Jc === 'function' ? Jc() : J(), ['1201'], 1, '9999-12-31').items.forEach(function (it) {
+    var k = it.who === BUUHIA ? 'eb' : it.who === 'StorePay' ? 'sp' : 'c', ids = (k === 'eb' ? [] : [it.bill]).concat(it.tags || []);
+    var id = ids.filter(function (x) { return x && O[x]; })[0]; if (!id) return;
+    var e = (M[id] = M[id] || {})[k] = M[id][k] || { left: 0, d: '', had: 1 }, left = it.closed ? 0 : r0(it.amt - it.paid);
+    if (left > 0.5) { e.left = r0(e.left + left); if (!e.d || it.date < e.d) e.d = it.date; }
+  });
+  return c.mg = M;
+}
+function mgAdm(o, x) {   // удирдлага: захиалгын «Мөнгө ороогүй» (Буухиагийн мөр x — татсан бол)
+  if (!o || o.biz !== state.biz) return null;
+  if (x === undefined) x = typeof ebOfOrder === 'function' ? ebOfOrder(o) : null;
+  var c = debtCache();
+  if (!c.mgRP) { c.mgRP = {}; (window.records || []).forEach(function (r) { if (r.type === 'sale' && r.bill && EB_PAY_REC[r.pay] && !c.mgRP[r.bill]) c.mgRP[r.bill] = r.pay; }); }   // StorePay, карт, бэлэн баримттай захиалга
+  return mgOf(o, x, mgJMap()[o.id] || {}, c.mgRP[o.id] || '');
+}
+function mgAdmList(biz) { return biz && biz !== state.biz ? [] : (window.adminOrders || []).map(function (o) { return mgAdm(o); }).filter(Boolean).sort(function (a, b) { return b.days - a.days; }); }
 function debtTag(it) { return it.bill || it.ref; }
 function debtLabel(it) { return (it.acc === '1201' ? 'Авлага' : /^35/.test(it.acc) ? 'Зээл' : 'Өглөг') + ' · ' + it.who + ' · ' + mny(it.left) + ' (' + it.date + ' · ' + String(it.desc).split(' · ')[0].slice(0, 30) + ')'; }
 function vcDebtSign(acc) { return acc === '1201' || acc === '1503' ? 1 : acc === '3101' ? -1 : 0; }
