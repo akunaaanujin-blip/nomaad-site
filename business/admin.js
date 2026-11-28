@@ -1710,7 +1710,7 @@ function subBody() {
   if (mod === 'sales' && sub === 'customers') pre = '<div class="filter"><label>Хайх<input class="search" placeholder="Утас эсвэл нэр…" value="' + esc(state.cq || '') + '" oninput="state.cq=this.value;render();var e=document.querySelector(\'.filter .search\');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></label></div>';
   if (mod === 'sales' && sub === 'orders') { var oAll = (window.adminOrders || []).filter(function (o) { return o.biz === state.biz; }), oN = function (k) { return oAll.filter(ordFilt(k)).length; };
     pre = salesSumCard() + stBar('Төлбөр', [['wait', 'Төлөөгүй', oN('wait'), 'Удирдлага төлбөрийг нь баталгаажуулаагүй бүх захиалга'], ['mg', oN('mg') ? '<b style="color:var(--st-bad,#C93636)">Мөнгө ороогүй</b>' : 'Мөнгө ороогүй', oN('mg'),'Хүргэгдсэн боловч мөнгө нь ороогүй: хэрэглэгч төлөөгүй, эсвэл Буухиа / StorePay ' + MG_WAIT + ' хоногоос удаан шилжүүлээгүй'], ['check', 'Шалгах', oN('check'), 'Ажилтан «төлбөр орсон» гэж тэмдэглэсэн — банкны хуулгаар шалгаж баталгаажуулна'],
-      ['conf', 'Төлсөн', oN('conf'), 'Удирдлага баталгаажуулсан'], ['all', 'Бүгд', oN('all')], ['canc', 'Цуцалсан', oN('canc'), 'Цуцалсан захиалга (хогийн савнаас сэргээж болно)']], state.ordF || 'wait', "state.ordF='%'"); }
+      ['conf', 'Төлсөн', oN('conf'), 'Удирдлага баталгаажуулсан'], ['all', 'Бүгд', oN('all')], ['canc', 'Цуцалсан', oN('canc'), 'Цуцалсан захиалга (хогийн савнаас сэргээж болно)']], state.ordF || 'wait', "state.ordF='%'") + (state.ordF === 'mg' ? '<div id="mgProbBox">' + mgProbHtml() + '</div>' : ''); }
   if (mod === 'finance' && sub === 'pstmt') {
     var names = {}; J().forEach(function (e) { if (e.partner && /^(1201|1503|3101)$/.test(e.dr + '') || e.partner && /^(1201|1503|3101)$/.test(e.cr + '')) names[e.partner] = 1; });
     partners.filter(function (p) { return p.biz === state.biz; }).forEach(function (p) { names[p.name] = 1; });
@@ -1736,6 +1736,7 @@ function subBody() {
 var ebAdm = { biz: '', list: null, at: '', t: 0, busy: false, err: '', sel: {}, rec: false, off: {}, fee: {}, line: null };
 window.ebRedraw = function (keep) {
   var el = document.getElementById('ebAdmBox'); if (el) el.innerHTML = ebAdmBody();
+  var pb = document.getElementById('mgProbBox'); if (pb && !keep) { _debtCache = null; pb.innerHTML = mgProbHtml(); }   // Буухиа татсаны дараа «тайланд 0» шинэчлэгдэнэ
   if (keep) { var q = document.getElementById('ebQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
 };
 function ebAdmErr(err) { return err === 'eb_off' ? 'Буухиа API тохируулаагүй байна (Санхүү → Холболт → «API холболт»).' : String(err); }
@@ -2178,7 +2179,7 @@ function ebAdmView() {
     if (ebAdm.biz !== state.biz) { var mem = null; try { mem = JSON.parse(sessionStorage.getItem('nb_ebadm_' + state.biz) || 'null'); } catch (e) {} ebAdm.list = mem ? mem.list : null; ebAdm.at = mem ? mem.at : ''; ebAdm.biz = state.biz; }
     setTimeout(ebAdmPull, 0);
   }
-  return '<div class="card" id="ebAdmBox">' + ebAdmBody() + '</div>';
+  return '<div id="mgProbBox">' + mgProbHtml() + '</div><div class="card" id="ebAdmBox">' + ebAdmBody() + '</div>';   // 2026-11-28: асуудалтай захиалга дээр нь
 }
 
 function cellVal(col, v) {

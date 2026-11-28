@@ -248,8 +248,10 @@ function alertsOf(biz) {
   if (B.orders) add(navCount('orders') + ' шинэ захиалга илгээгдээгүй', navCount('orders'), "navGo('sales/orders')");
   // Хүргэгдсэн ч мөнгө нь ороогүй захиалга (эзэн 2026-11-28) — «Шийдэх →» «Мөнгө ороогүй» шүүлтүүрээр нээгдэнэ
   if (B.orders && typeof mgAdmList === 'function') try {
-    var mgL = mgAdmList(biz), mgA = mgL.filter(function (m) { return m.ask; }).length;
-    if (mgL.length) out.push({ txt: 'Хүргэгдсэн ч мөнгө ороогүй ' + mgL.length + ' захиалга · ' + mny(mgSum(mgL)) + (mgA ? ' · Буухиа шилжүүлээгүй ' + mgA + ' — Буухиагаас лавла' : ''), n: mgL.length, fn: "state.ordF='mg';state.oq='';navGo('sales/orders')", bad: true, red: true });   // red — улаан (бусад «чухал» нь шар)
+    var mgL = mgAdmList(biz), mgA = mgL.filter(function (m) { return m.ask; }).length, mgS = mgL.filter(function (m) { return m.k === 'sp'; }).length;
+    if (mgL.length) out.push({ txt: 'Хүргэгдсэн ч мөнгө ороогүй ' + mgL.length + ' захиалга · ' + mny(mgSum(mgL)) + (mgA ? ' · Буухиа шилжүүлээгүй ' + mgA + ' — Буухиагаас лавла' : '') + (mgS ? ' · StorePay-ээс авах ' + mgS : ''), n: mgL.length, fn: "state.ordF='mg';state.oq='';navGo('sales/orders')", bad: true, red: true });   // red — улаан (бусад «чухал» нь шар)
+    var mgR = typeof mgProblems === 'function' ? mgProblems().rows.filter(function (m) { return m.k === 'ret'; }).length : 0;   // г) Буухиа цуцалсан, бараа ирснийг бүртгээгүй
+    if (mgR) out.push({ txt: 'Буухиа цуцалсан ' + mgR + ' захиалгын бараа буцаж ирснийг бүртгээгүй', n: mgR, fn: "navGo('sales/buuhia')", bad: true });
   } catch (e) {}
   if (!B.finOnly) {
     var sold = records.some(function (x) { return x.biz === biz && x.type === 'sale' && x.date === t && x.pay === 'Бэлэн'; }),

@@ -1505,6 +1505,7 @@ function syncPast() {
       var keep = all.filter(function (r) { return !(r.biz === BIZ_KEY && r.type === 'sale' && r.date < d0) || q[r.id]; });
       d.records.forEach(function (s) { if (q[s.id] || s.type !== 'sale' || !(s.date < d0)) return; var l = byId[s.id]; keep.push(l ? Object.assign({}, l, s, { ddtd: l.ddtd || s.ddtd }) : s); });
       save(LS_REC, keep); renderPast();
+      if (typeof ordAfterPast === 'function') ordAfterPast();   // захиалгын StorePay төлбөр (2026-11-28)
     })
     .catch(function () { pastLoading = false; pastErr = true; renderPast(); });
 }

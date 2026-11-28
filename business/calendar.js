@@ -141,6 +141,7 @@ function payStTag(o) {
   if (o.saleDone === 'returned' && o.confirmed) return stTag('Буцаан олгосон', 'r');
   if (o.confirmed && /буухиа хураасан/.test(o.confirmed)) return stTag('Буухиа хураасан', 'b');   // мөнгө буухиа дээр — шилжүүлэхэд хаагдана
   if (o.confirmed) return ordDue(o) > 0.5 ? stTag('Хэсэгчлэн төлсөн · үлдэгдэл ' + fmt(ordDue(o)), 'y') : stTag('Төлсөн', 'g');
+  if (!ordDead(o) && typeof mgRP === 'function' && mgRP(o.id) === 'StorePay') { var spj = mgJMap()[o.id] || {}; return spj.sp && spj.sp.left > 0.5 ? stTag('StorePay · ' + fmt(spj.sp.left) + ' ирээгүй', 'sp') : stTag('Төлсөн · StorePay', 'g'); }   // 2026-11-28: StorePay ягаан («Төлөөгүй» биш)
   if (ordEbDone(o)) return stTag('Төлсөн · буухиа тооцоо', 'g');
   if (ordDead(o)) return stTag('—', 'n');
   return stTag(o.paid === 'Орсон' ? 'Төлөөгүй · ажилтан «орсон»' : 'Төлөөгүй', 'y');
@@ -255,6 +256,81 @@ function ordFilt(f) {
     if (f === 'mg') return !!mgAdm(o);   // хүргэгдсэн ч мөнгө нь ороогүй (хэрэглэгч, Буухиа, StorePay) — 2026-11-28
     return !ordDead(o);   // «Бүгд» — цуцалсан, буцаасан орохгүй
   };
+}
+// ═══ АСУУДАЛТАЙ ЗАХИАЛГА (эзэн 2026-11-28: «99976592 мэт асуудал маш тодорхой байх, асуудал гарах бүрт хайх хэцүү») ═══
+// Нэг жагсаалт: утас · Буухиа код · жолооч · дүн · огноо · хоног · асуудал · юу хийх. ЗӨВХӨН ХАРУУЛНА — эзэн «Шийдсэн» дарвал л захиалгын 📝 тайлбарт бичигдэнэ.
+// а) Буухиа хураасан ч шилжүүлээгүй / тайланд 0 · б) хэрэглэгч төлөөгүй · в) StorePay-ээс авах · г) Буухиа цуцалсан, бараа ирснийг бүртгээгүй
+var MG_CAT = [['eb', 'а', 'Буухиа хураасан ч шилжүүлээгүй'], ['none', 'б', 'Хэрэглэгч төлөөгүй'], ['sp', 'в', 'StorePay-ээс авах'], ['ret', 'г', 'Буухиа цуцалсан — бараа ирснийг бүртгээгүй']];
+function mgRetOf(o) {   // г) цуцалсан/буцаасан, борлуулалт хийгдсэн бараа буцаж ирснийг бүртгээгүй
+  if (!ordDead(o) || !/^yes:/.test(o.saleDone || '') || ebOwnPh(o.phone)) return null;
+  var k = ordEbCancel(o), d = (k && k.date) || mgDay(o.updated) || o.date;
+  return { k: 'ret', amt: Math.round(Number(o.amount) || 0), days: mgDays(d), since: d, id: o.id, phone: o.phone, why: k ? (k.kind === 'буцаасан' ? 'буцаасан' : 'цуцалсан') + (k.why ? ' — ' + k.why : '') : o.status.toLowerCase() };
+}
+function mgProblems() {
+  var rows = [], hid = [], ord = { eb: 0, none: 1, part: 1, sp: 2, ret: 3 };
+  (window.adminOrders || []).forEach(function (o) {
+    if (o.biz !== state.biz) return;
+    var x = typeof ebOfOrder === 'function' ? ebOfOrder(o) : null, m = mgRetOf(o) || mgAdmCalc(o, x);
+    if (!m) return; m.o = o; m.x = x; (mgDone(o) ? hid : rows).push(m);
+  });
+  rows.sort(function (a, b) { return ord[a.k] - ord[b.k] || b.days - a.days; });
+  return { rows: rows, hid: hid };
+}
+function mgFee(m) { var f = m.x && typeof ebXFee === 'function' ? ebXFee(m.x) : typeof ebFeeOf === 'function' ? ebFeeOf(m.o.biz, m.since) : 0; f = Number(f) || 0; return f > 0 && f < m.amt ? f : 0; }
+function mgProbText(m) {   // [асуудал, юу хийх, Буухиа руу мессеж]
+  var o = m.o, x = m.x, a = fmt(m.amt), dr = x && x.driver ? x.driver : '';
+  if (m.k === 'eb') {
+    var fee = mgFee(m), claim = m.amt - fee, code = o.ebCode && o.ebCode !== 'бусад' ? o.ebCode : x ? x.code : '';
+    var msg = 'Сайн байна уу. ' + (BUSINESSES[o.biz] || {}).name + ' — хүргэлт ' + (code || o.phone) + ' (хүлээн авагч ' + o.phone + ', ' + m.since + '-нд хүргэгдсэн' + (dr ? ', жолооч ' + dr : '') + '). ' +
+      (m.ask ? 'Жолооч ' + a + ' хураасан боловч таны тайланд «авсан мөнгө» 0 гэж харагдаж, манай дансанд шилжээгүй байна.' : a + ' хураасан, ' + m.days + ' хоног болсон ч манай дансанд шилжээгүй байна.') +
+      ' Шалгаад ' + (fee ? 'хөлс ' + fmt(fee) + '-г хасаж ' : '') + fmt(claim) + '-г шилжүүлнэ үү. Баярлалаа.';
+    return [m.ask ? 'Манайд «Буухиа хураасан», Буухиагийн тайланд авсан 0' : 'Буухиа ' + a + ' хураасан, ' + m.days + ' хоног шилжүүлээгүй', 'Буухиагаас ' + fmt(claim) + ' нэхэх' + (fee ? ' (' + a + ' − хөлс ' + fmt(fee) + ')' : ''), msg];
+  }
+  if (m.k === 'none') return ['Хэрэглэгч төлөөгүй' + (x && x.st === 10 && !(Number(x.got) > 0) ? ' (Буухиа хураасан 0)' : ''), 'Хэрэглэгч рүү залгаж ' + a + ' нэхэх', ''];
+  if (m.k === 'part') return ['Дутуу төлсөн — үлдэгдэл ' + a, 'Хэрэглэгчээс үлдэгдэл ' + a + ' нэхэх', ''];
+  if (m.k === 'sp') return ['Хэрэглэгч StorePay-ээр төлсөн, ' + a + ' Cozy-ийн дансанд ирээгүй', 'StorePay-ээс шалгах; Вайсын дансанд орсон бол Cozy руу шилжүүлэх', ''];
+  return ['Буухиа ' + m.why + ', бараа буцаж ирснийг бүртгээгүй', 'Бараа ирсэн бол «Бараа буцаж ирсэн» дарах', ''];
+}
+function mgCopy(id) {
+  var t = (window.__mgMsg || {})[id]; if (!t) return;
+  var done = function () { toast('Мессеж хуулагдлаа — Буухиагийн чат руу буулгана уу'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { prompt('Хуулж аваарай:', t); }); else prompt('Хуулж аваарай:', t);
+}
+// «Шийдсэн» — эзэн өөрөө дарна: захиалгын 📝 тайлбарт «шийдсэн — …» (admOrdNote-тай ижил хадгалалт); «Буцаах» — тэмдэглэгээг арилгана
+function mgDoneSet(id, undo) {
+  var o = (window.adminOrders || []).filter(function (x) { return x.id === id; })[0]; if (!o) return;
+  var cur = ordUserNote(o), t;
+  if (undo) t = cur.replace(/^шийдсэн\s*[—-]?\s*/i, '');
+  else { t = prompt('Захиалга ' + o.phone + ' — «Шийдсэн» гэж тэмдэглэх үү? Асуудалтай жагсаалт, «Мөнгө ороогүй»-ээс далдлагдана (захиалгын 📝 тайлбарт хадгалагдана).\nТайлбар:', cur || 'эзэн мэдэж байгаа'); if (t === null) return; t = 'шийдсэн — ' + (t.trim() || 'эзэн мэдэж байгаа'); }
+  var nn = ordNoteSet(o, t); o.note = nn; render();
+  post({ type: 'admin_order', id: id, by: ownerName, fields: { edit: { note: nn } } }, function (err) { toast(err ? 'Алдаа: ' + err : undo ? 'Жагсаалтад буцаалаа' : 'Шийдсэн гэж тэмдэглэлээ'); if (err) refresh(); });
+}
+function mgProbHtml() {
+  var P = mgProblems(), n = P.rows.length; window.__mgMsg = {};
+  if (!n && !P.hid.length) return '';
+  var cnt = function (k) { return P.rows.filter(function (m) { return (k === 'none' ? m.k === 'none' || m.k === 'part' : m.k === k); }).length; };
+  var tr = function (m, hidden) {
+    var o = m.o, x = m.x, t = mgProbText(m), sp = m.k === 'sp', col = m.k === 'ret' ? 'var(--st-wait,#B45309)' : sp ? 'var(--st-approve,#6941C6)' : 'var(--st-bad,#C93636)';
+    if (t[2]) window.__mgMsg[o.id] = t[2];
+    var ph = String(o.phone || '').replace(/\D/g, ''), btn = hidden ? '<button class="mini" onclick="mgDoneSet(\'' + o.id + '\',1)">Буцаах</button>' :
+      (t[2] ? '<button class="mini" onclick="mgCopy(\'' + o.id + '\')" title="Буухиа руу явуулах мессеж">Мессеж хуулах</button> ' : '') +
+      (m.k === 'ret' && typeof ordRecvOpen === 'function' ? '<button class="mini" onclick="ordRecvOpen(\'' + o.id + '\')">Бараа буцаж ирсэн</button> ' : '') +
+      '<button class="mini" onclick="mgDoneSet(\'' + o.id + '\')" title="Эзэн мэдэж байгаа / шийдсэн — жагсаалтаас далдлах">Шийдсэн</button>';
+    var code = o.ebCode && o.ebCode !== 'бусад' ? o.ebCode : x ? x.code : o.ebCode === 'бусад' ? 'бусад хүргэлт' : '';
+    return '<tr' + (hidden ? ' style="opacity:.6"' : '') + '><td>' + (ph ? '<a href="tel:' + esc(ph) + '" style="color:inherit;font-weight:700;text-decoration:none" title="Залгах">' + esc(o.phone) + '</a>' : '<b>' + esc(o.phone || '—') + '</b>') + (o.customer ? ' <small class="muted">' + esc(o.customer) + '</small>' : '') +
+      '<small class="muted" style="display:block">' + esc([code ? 'Буухиа ' + code : '', x && x.driver ? 'жолооч ' + x.driver : ''].filter(Boolean).join(' · ') || '—') + '</small></td>' +
+      '<td class="n nw"><b>' + fmt(m.amt) + '</b><small class="muted" style="display:block">' + esc(String(m.since || '').slice(5)) + ' · <b style="color:' + col + '">' + m.days + ' хоног</b></small></td>' +
+      '<td><span style="color:' + col + ';font-weight:600">' + esc(t[0]) + '</span><small style="display:block;font-weight:700;margin-top:2px">→ ' + esc(t[1]) + '</small>' + (ordUserNote(o) ? '<small class="muted" style="display:block">📝 ' + esc(ordUserNote(o)) + '</small>' : '') + '</td>' +
+      '<td style="text-align:right">' + btn.replace(/<\/button> /g, '</button><br>') + '</td></tr>';
+  };
+  var body = MG_CAT.map(function (c) {
+    var L = P.rows.filter(function (m) { return c[0] === 'none' ? m.k === 'none' || m.k === 'part' : m.k === c[0]; }); if (!L.length) return '';
+    return '<tr><th colspan="4" style="text-align:left">' + c[1] + ') ' + c[2] + ' · ' + L.length + '</th></tr>' + L.map(function (m) { return tr(m); }).join('');
+  }).join('');
+  return '<div class="card" style="border-left:4px solid var(--st-bad,#C93636)"><h2 style="color:var(--st-bad,#C93636);margin-bottom:4px">Асуудалтай захиалга (' + n + ')</h2>' +
+    '<p class="muted" style="margin:0 0 8px;font-size:12.5px">' + MG_CAT.map(function (c) { var k = cnt(c[0]); return k ? c[2] + ' ' + k : ''; }).filter(Boolean).join(' · ') + '. «Шийдсэн» дарвал эндээс далдлагдана (захиалгын 📝 тайлбарт бичигдэнэ).</p>' +
+    (n ? '<div class="scroll"><table class="rep-t"><tr><th>Захиалга · Буухиа · жолооч</th><th class="n">Дүн · огноо · хоног</th><th>Асуудал → юу хийх</th><th></th></tr>' + body + '</table></div>' : '<p class="muted">Асуудалтай захиалга алга.</p>') +
+    (P.hid.length ? '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Шийдсэн гэж далдалсан ' + P.hid.length + '</summary><div class="scroll"><table class="rep-t">' + P.hid.map(function (m) { return tr(m, true); }).join('') + '</table></div></details>' : '') + '</div>';
 }
 function importCozyOld() {
   if (!API_URL) { toast('Google Sheet-тэй холбогдсон үед ажиллана'); return; }

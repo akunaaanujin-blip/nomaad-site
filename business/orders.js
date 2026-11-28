@@ -44,6 +44,7 @@ function loadOrders() {
     }
     renderOrders(); ordWebCheck(); ordHomeRedraw();
     if (typeof syncToday === 'function') syncToday();
+    if (typeof syncPast === 'function' && Date.now() - ordPastAt > 10 * 60000) { ordPastAt = Date.now(); syncPast(); }   // өмнөх баримт (зөвхөн унших) — удирдлага StorePay болгосон захиалгыг «хэрэглэгч төлөөгүй» гэж харуулахгүй
   });
 }
 // Шинэ вэб захиалга: 2 минут тутам шалгаж (хуудас харагдаж байхад), шинэ ирвэл мэдэгдэнэ; цонхны гарчигт тоо
@@ -428,7 +429,8 @@ function renderOrders() {
       '<td class="c-i" data-l="Бараа">' + esc(ordItemsText(o)) + '</td>' +
       '<td class="c-m num" data-l="Дүн">' + fmt(o.amount) + (fee ? '<small>хүргэлт ' + fmt(fee) + '</small>' : '') + '</td>' +
       '<td class="c-s" data-l="Төлөв"><span class="st ' + (o.ebCode === 'бусад' && o.status === 'Буухиад өгсөн' ? 'y' : STC[o.status] || 'b') + '">' + esc(ordStName(o)) + '</span>' + ret + ordEbInfo(o) +
-        '<small><span class="st ' + (o.confirmed || o.paid === 'Орсон' ? 'g' : 'n') + '">' + (o.confirmed ? 'Төлбөр баталгаажсан' : 'Төлбөр ' + esc((o.paid || 'Ороогүй').toLowerCase())) + '</span></small>' + mgTag(ordMg(o)) + '</td>' +
+        '<small><span class="st ' + (o.confirmed || o.paid === 'Орсон' ? 'g' : 'n') + '">' + (o.confirmed ? 'Төлбөр баталгаажсан' : 'Төлбөр ' + esc((o.paid || 'Ороогүй').toLowerCase())) + '</span></small>' + mgTag(ordMg(o)) +
+        (!o.confirmed && ordRP(o.id) === 'StorePay' && ordEbInfo(o).indexOf('StorePay') < 0 ? mgSpTag() : '') + '</td>' +   // StorePay-ээр төлсөн — ягаан (2026-11-28)
       '<td class="c-x" data-l="">' + (o.pending ? '' : '<button class="mini lbl-q" onclick="lblQuick([\'' + o.id + '\'])" title="Шошго хэвлэх">Хэвлэх</button>') + acts + '</td></tr>';
   };
   // Хүргэгдсэн захиалга доороо хураагдана (дарж дэлгэнэ); хайлт хийж байхад дэлгэгдсэн
@@ -656,6 +658,8 @@ function dlvPull(fresh) {
     renderDlv(); ordHomeRedraw();
   });
 }
+var ordPastAt = 0;
+function ordAfterPast() { ordRPc = null; if (typeof shellView !== 'undefined' && shellView === 'orders') renderOrders(); ordHomeRedraw(); }   // staff.js syncPast-ийн дараа
 function ordHomeRedraw() { if (typeof shellView !== 'undefined' && shellView === 'home' && typeof renderHome === 'function') renderHome(); }   // нүүрний «Мөнгө нь ороогүй захиалга» карт
 // Үнийн дүнтэй илгээсэн хүргэлт ХҮРГЭГДСЭН (10) бөгөөд буухиа мөнгө авсан бол (Авсан мөнгө > 0) манай захиалгад ажилтны «Төлбөр орсон» тэмдэглэгээ болно
 // (зөвхөн тэмдэглэл — санхүүд буухиатай тооцоо нийлэхэд бичигдэнэ)

@@ -694,13 +694,17 @@ function mgJMap() {
   });
   return c.mg = M;
 }
-function mgAdm(o, x) {   // удирдлага: захиалгын «Мөнгө ороогүй» (Буухиагийн мөр x — татсан бол)
+function mgRP(id) {   // захиалгын борлуулалтын баримтын төлбөр StorePay / карт / бэлэн (удирдлага «Төлбөрийн хэлбэр засах»-аар сольсон ч)
+  var c = debtCache();
+  if (!c.mgRP) { c.mgRP = {}; (window.records || []).forEach(function (r) { if (r.type === 'sale' && r.bill && EB_PAY_REC[r.pay] && !c.mgRP[r.bill]) c.mgRP[r.bill] = r.pay; }); }
+  return c.mgRP[id] || '';
+}
+function mgAdmCalc(o, x) {   // «шийдсэн» гэж далдалсан ч тооцно (Асуудалтай захиалгын «Далдалсан» хэсэгт)
   if (!o || o.biz !== state.biz) return null;
   if (x === undefined) x = typeof ebOfOrder === 'function' ? ebOfOrder(o) : null;
-  var c = debtCache();
-  if (!c.mgRP) { c.mgRP = {}; (window.records || []).forEach(function (r) { if (r.type === 'sale' && r.bill && EB_PAY_REC[r.pay] && !c.mgRP[r.bill]) c.mgRP[r.bill] = r.pay; }); }   // StorePay, карт, бэлэн баримттай захиалга
-  return mgOf(o, x, mgJMap()[o.id] || {}, c.mgRP[o.id] || '');
+  return mgCalc(o, x, mgJMap()[o.id] || {}, mgRP(o.id));
 }
+function mgAdm(o, x) { var m = mgAdmCalc(o, x); return m && !mgDone(o) ? m : null; }   // удирдлага: захиалгын «Мөнгө ороогүй» (Буухиагийн мөр x — татсан бол)
 function mgAdmList(biz) { return biz && biz !== state.biz ? [] : (window.adminOrders || []).map(function (o) { return mgAdm(o); }).filter(Boolean).sort(function (a, b) { return b.days - a.days; }); }
 function debtTag(it) { return it.bill || it.ref; }
 function debtLabel(it) { return (it.acc === '1201' ? 'Авлага' : /^35/.test(it.acc) ? 'Зээл' : 'Өглөг') + ' · ' + it.who + ' · ' + mny(it.left) + ' (' + it.date + ' · ' + String(it.desc).split(' · ')[0].slice(0, 30) + ')'; }

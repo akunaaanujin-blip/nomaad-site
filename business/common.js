@@ -262,21 +262,24 @@ function mgSince(o, x) {
   if (dd && dd <= t && (!od || dd >= od)) return dd;
   return od || t;
 }
-function mgOf(o, x, J, rp) {
+// Эзэн «шийдсэн / мэдэж байгаа» гэж далдалсан (2026-11-28): захиалгын «📝 Тайлбар» «шийдсэн …»-ээр эхэлбэл жагсаалт, шошгонд гарахгүй (эзэн өөрөө дарж бичнэ)
+function mgDone(o) { return /^шийдсэн/i.test(typeof ordUserNote === 'function' ? ordUserNote(o) : ''); }
+function mgOf(o, x, J, rp) { var m = mgCalc(o, x, J, rp); return m && !mgDone(o) ? m : null; }
+function mgCalc(o, x, J, rp) {
   if (!o || ordDead(o) || o.saleDone === 'returned' || ebOwnPh(o.phone) || !(Number(o.amount) > 0.5)) return null;
   var cf = String(o.confirmed || ''), ebc = /буухиа/i.test(cf), since = mgSince(o, x), n = mgDays(since);
   var ask = !!x && x.st === 10 && !(Number(x.got) > 0);   // Буухиагийн тайланд «авсан» хоосон / 0
-  var r = function (k, amt, d, who, a) { return { k: k, amt: Math.round(Number(amt) || 0), days: d, since: since, who: who || '', ask: !!a, id: o.id, phone: o.phone }; };
+  var r = function (k, amt, d, who, a, sn) { return { k: k, amt: Math.round(Number(amt) || 0), days: d, since: sn || since, who: who || '', ask: !!a, id: o.id, phone: o.phone }; };
   if (J) {
-    if (J.eb && J.eb.left > 0.5) { var ne = mgDays(J.eb.d || since); return ask || ne > MG_WAIT ? r('eb', J.eb.left, ne, 'Буухиа', ask) : null; }
-    if (J.sp && J.sp.left > 0.5) { var ns = mgDays(J.sp.d || since); return ns > MG_WAIT ? r('sp', J.sp.left, ns, 'StorePay') : null; }
+    if (J.eb && J.eb.left > 0.5) { var ne = mgDays(J.eb.d || since); return ask || ne > MG_WAIT ? r('eb', J.eb.left, ne, 'Буухиа', ask, J.eb.d) : null; }
+    if (J.sp && J.sp.left > 0.5) { var ns = mgDays(J.sp.d || since); return ns > MG_WAIT ? r('sp', J.sp.left, ns, 'StorePay', false, J.sp.d) : null; }
   }
   if (o.status !== 'Хүргэгдсэн') return null;
   if (ebc) return !J && ask ? r('eb', o.amount, n, 'Буухиа', true) : null;   // удирдлага: журналаар (дээр); ажилтан: Буухиагийн тайланд «авсан» хоосон
   if (cf) { if (!J) return null; var due = typeof ordDue === 'function' ? ordDue(o) - (J.sp ? J.sp.left : 0) : J.c ? J.c.left : 0; return due > 0.5 ? r('part', due, n) : null; }
   if (o.paid === 'Орсон') return null;   // ажилтан «орсон» гэж тэмдэглэсэн — удирдлага банкаар шалгана («Шалгах»)
   if (x && x.st === 10 && Number(x.got) > 0) return null;   // Буухиа хураасан — удирдлага журналд бичнэ
-  if (EB_PAY_REC[rp]) return null;   // StorePay, карт, бэлнээр төлсөн баримттай
+  if (EB_PAY_REC[rp]) return null;   // StorePay, карт, бэлнээр төлсөн баримттай (StorePay — удирдлага журналаар «StorePay-ээс авах»)
   if (J) {
     if (typeof ordEbDone === 'function' && ordEbDone(o)) return null;
     if (J.sp) return null;
@@ -285,16 +288,19 @@ function mgOf(o, x, J, rp) {
   }
   return r('none', o.amount, n);
 }
-function mgTxt(m) { return m ? 'Мөнгө ороогүй · ' + m.days + ' хоног' : ''; }
-function mgSub(m) { return !m ? '' : m.k === 'eb' ? 'Буухиагаас ' + fmt(m.amt) + ' ирээгүй' : m.k === 'sp' ? 'StorePay-аас ' + fmt(m.amt) + ' ирээгүй' : m.k === 'part' ? 'Үлдэгдэл ' + fmt(m.amt) + ' ороогүй' : 'Хэрэглэгчээс ' + fmt(m.amt) + ' ороогүй'; }
+// StorePay — хэрэглэгч төлсөн, мөнгө StorePay-д: «Мөнгө ороогүй (хэрэглэгч)»-ээс тусад нь ягаанаар (эзэн 2026-11-28)
+function mgTxt(m) { return !m ? '' : (m.k === 'sp' ? 'StorePay-ээс авах · ' : 'Мөнгө ороогүй · ') + m.days + ' хоног'; }
+function mgSub(m) { return !m ? '' : m.k === 'eb' ? 'Буухиагаас ' + fmt(m.amt) + ' ирээгүй' : m.k === 'sp' ? 'Хэрэглэгч StorePay-ээр төлсөн · ' + fmt(m.amt) + ' манай дансанд ирээгүй' : m.k === 'part' ? 'Үлдэгдэл ' + fmt(m.amt) + ' ороогүй' : 'Хэрэглэгчээс ' + fmt(m.amt) + ' ороогүй'; }
 var MG_ASK = 'Буухиа шилжүүлээгүй — Буухиагаас лавла';
-// Улаан шошго (хоёр хуудсанд ижил): «Мөнгө ороогүй · N хоног» (+ «Буухиа шилжүүлээгүй — Буухиагаас лавла») + хаанаас хэд ороогүй
+var MG_RED = 'color:var(--st-bad,#C93636);background:var(--st-bad-bg,#FFF0F0)', MG_SP = 'color:var(--st-approve,#6941C6);background:var(--st-approve-bg,#F2EDFC)', MG_SPF = 'color:var(--st-approve,#6941C6)';
+// Шошго (хоёр хуудсанд ижил): улаан «Мөнгө ороогүй · N хоног» (+ «Буухиа шилжүүлээгүй — Буухиагаас лавла»), ягаан «StorePay-ээс авах · N хоног» + хаанаас хэд ороогүй
 function mgTag(m, noSub) {
   if (!m) return '';
-  var s = 'display:inline-block;margin:3px 4px 0 0;white-space:nowrap;font-weight:700;color:var(--st-bad,#C93636);background:var(--st-bad-bg,#FFF0F0)';   // улаан хоёр сэдэвт (удирдлагын бараан сэдэвт .st.r → --expense шар болдог)
-  return '<small class="mg-tags" style="display:block"><span class="st r mg-tag" style="' + s + '" title="' + esc(mgSub(m) + ' · ' + m.since + '-наас хойш') + '">' + esc(mgTxt(m)) + '</span>' +
-    (m.ask ? '<span class="st r mg-tag" style="' + s + '">' + MG_ASK + '</span>' : '') + '</small>' + (noSub ? '' : '<small class="mg-sub" style="display:block;color:var(--st-bad,#C93636)">' + esc(mgSub(m)) + '</small>');
+  var sp = m.k === 'sp', s = 'display:inline-block;margin:3px 4px 0 0;white-space:nowrap;font-weight:700;' + (sp ? MG_SP : MG_RED);   // өнгө inline: удирдлагын бараан сэдэвт .st.r → --expense шар болдог
+  return '<small class="mg-tags" style="display:block"><span class="st ' + (sp ? 'sp' : 'r') + ' mg-tag" style="' + s + '" title="' + esc(mgSub(m) + ' · ' + m.since + '-наас хойш') + '">' + esc(mgTxt(m)) + '</span>' +
+    (m.ask ? '<span class="st r mg-tag" style="' + s + '">' + MG_ASK + '</span>' : '') + '</small>' + (noSub ? '' : '<small class="mg-sub" style="display:block;' + (sp ? MG_SPF : 'color:var(--st-bad,#C93636)') + '">' + esc(mgSub(m)) + '</small>');
 }
+function mgSpTag(t) { return '<small style="display:block"><span class="st sp" style="display:inline-block;margin-top:3px;font-weight:600;' + MG_SP + '">' + esc(t || 'StorePay-ээр төлсөн') + '</span></small>'; }
 function mgSum(L) { return L.reduce(function (a, m) { return a + (m.amt || 0); }, 0); }
 function mgFor(o, x, rp) { return typeof mgAdm === 'function' ? mgAdm(o, x) : mgOf(o, x, null, rp); }   // удирдлага — журналтай (finance.js), ажилтан — журналгүй
 // «Бүгд» табад бусад хүргэлтээр гарсан захиалгыг Буухиагийн мөртэй хамт, огноогоор нь харуулна (эзэн 2026-11-23: «бүгд хэсэгт бусад хүргэлт гарахгүй байна»)
