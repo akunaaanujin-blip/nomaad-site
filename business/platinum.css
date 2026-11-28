@@ -383,3 +383,13 @@ html body .pt-theme:hover{ background:var(--pt-hover); color:var(--pt-text); }
 html body.pos10 .top .right button{ background:var(--pt-card); color:var(--pt-text-2); border-color:var(--pt-border); }
 :root[data-theme="dark"] body .ai-av{ background:var(--pt-primary-soft); color:var(--pt-primary-on-soft); }
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) body .ai-av{ background:var(--pt-primary-soft); color:var(--pt-primary-on-soft); } }
+/* 2026-11-28 (эзэн «зарим хэсэг дэлгэцэнд багтаж харагдахгүй»): компьютерт өргөн хүснэгт (Захиалга, Худалдан авалт, Календарь, Boost үр дүн, НД-8, Зээл,
+   Тогтмол зардал, Гүйлгээ баланс, Сарын тайлан) картаасаа ТАСЛАГДАХГҮЙ — хажуу тийш гүйлгэнэ, гүйлгэх зурвас үргэлж харагдана.
+   style.css (.card.rep overflow:hidden + .scroll overflow:visible) хоёулаа таслаж байсан. .card.rep нь overflow:hidden тул th sticky картаар аль хэдийн
+   хязгаарлагддаг — алдах зүйлгүй. Утсанд (≤760px) хүснэгт карт жагсаалт болдог (fin.css) тул хөндөхгүй; хэвлэхэд нөлөөгүй (screen). */
+@media screen and (min-width:761px){
+  html body.bz-admin #view .card.rep .scroll, html body.bz-admin #view .card.mr{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  html body.bz-admin #view .card.rep .scroll::-webkit-scrollbar, html body.bz-admin #view .card.mr::-webkit-scrollbar{ height:10px; }
+  html body.bz-admin #view .card.rep .scroll::-webkit-scrollbar-thumb, html body.bz-admin #view .card.mr::-webkit-scrollbar-thumb{ background:rgba(120,120,120,.45); border-radius:6px; }
+  html body.bz-admin #view .card.rep .scroll::-webkit-scrollbar-track, html body.bz-admin #view .card.mr::-webkit-scrollbar-track{ background:transparent; }
+}
