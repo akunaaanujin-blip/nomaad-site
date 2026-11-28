@@ -170,6 +170,7 @@ function navMenu() {   // зөвхөн хуудсууд — үйлдлийн т�
            ['research', 'Шинэ барааны судалгаа', function () { showView('research'); }]]);
   if (typeof shopStaffOn === 'function' && shopStaffOn()) g.push(['web', 'Вэб дэлгүүр', function () { showView('web'); }]);   // зураг, тайлбар (shopstaff.js)
   if (BIZ.boost && $('boostView')) g.push(['boost', 'Boost', function () { showView('boost'); }]);
+  if (typeof zvRender === 'function') g.push(['guide', 'Заавар', function () { showView('guide'); }]);   // ажлын заавар, шалгах хуудас (zaavar.js, эзэн 2026-11-28)
   return [{ t: '', items: g }];
 }
 function buildShell() {
@@ -206,7 +207,8 @@ function buildShell() {
         '<button class="link" onclick="loadResearch()">Шинэчлэх</button></div>' +
         '<p class="muted" style="font-size:12.5px;margin:6px 0 0">Шинэ барааны санаа, судалгааг бүх дэлгүүрийн ажилтан харна. Удирдлага шийдвэрээ төлөвөөр өгнө. <span id="resCount"></span></p>' +
         '<div id="resList" style="margin-top:10px"></div></div></div>' +
-      '<div data-view="web" id="webView" style="display:none"></div>';
+      '<div data-view="web" id="webView" style="display:none"></div>' +
+      '<div data-view="guide" id="guideView" style="display:none"></div>';   // «Заавар» (zaavar.js)
     if (pend) pend.insertAdjacentHTML('beforebegin', html); else wrap.insertAdjacentHTML('beforeend', html);
   }
   main.insertAdjacentHTML('beforeend', '<nav class="bnav" id="bnav" aria-label="Үндсэн цэс"></nav>');   // Premium Phase 2: утас, tablet
@@ -242,8 +244,9 @@ function showView(v, tab) {
   var w = document.querySelector('#main .wrap'); if (w) w.classList.toggle('ep-wide', v === 'orders');
   salesTabsSync(v);
   if (v === 'orders' && typeof renderOrders === 'function') renderOrders();
-  var t = $('epTitle'); if (t) t.style.display = v === 'home' ? 'none' : ''; if (t) t.textContent = v === 'more' ? 'Бусад' : v === 'orders' ? 'Захиалга' : v === 'stock' ? 'Барааны үлдэгдэл' : v === 'boost' ? 'Boost' : v === 'recv' ? 'Бараа ирсэн, карго' : v === 'count' ? 'Тооллого' : v === 'req' ? 'Зардал, хүсэлт' : v === 'dlv' ? 'Хүргэлт' : v === 'research' ? 'Шинэ барааны судалгаа' : v === 'web' ? 'Вэб дэлгүүр — зураг, тайлбар' : 'Борлуулалт';
+  var t = $('epTitle'); if (t) t.style.display = v === 'home' ? 'none' : ''; if (t) t.textContent = v === 'more' ? 'Бусад' : v === 'orders' ? 'Захиалга' : v === 'stock' ? 'Барааны үлдэгдэл' : v === 'boost' ? 'Boost' : v === 'recv' ? 'Бараа ирсэн, карго' : v === 'count' ? 'Тооллого' : v === 'req' ? 'Зардал, хүсэлт' : v === 'dlv' ? 'Хүргэлт' : v === 'research' ? 'Шинэ барааны судалгаа' : v === 'web' ? 'Вэб дэлгүүр — зураг, тайлбар' : v === 'guide' ? 'Заавар' : 'Борлуулалт';
   if (v === 'stock') renderStockPage();
+  if (v === 'guide' && typeof zvRender === 'function') zvRender();
   if (v === 'count') renderCount();
   if (v === 'recv') loadPoIn();
   if (v === 'req') loadRequests();
@@ -266,7 +269,7 @@ var NIC = {
   lock: '<rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', task: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
   receipt: '<path d="M6 3h12v18l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 12h6M9 16h3"/>', in: '<path d="M12 20V8M7 13l5-5 5 5"/><path d="M5 4h14"/>', idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>',
   web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', exit: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>', store: '<path d="M4 9h16l-1-5H5z"/><path d="M5 9v11h14V9M10 20v-6h4v6"/>',
-  chev: '<path d="m9 6 6 6-6 6"/>'
+  chev: '<path d="m9 6 6 6-6 6"/>', book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6"/>'
 };
 function nic(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (NIC[k] || '') + '</svg>'; }
 function bnavGroup(v) { return /^(stock|count|recv)$/.test(v) ? 'stock' : /^(orders|dlv)$/.test(v) ? 'orders' : v === 'home' || v === 'dash' ? 'home' : 'more'; }
@@ -312,7 +315,7 @@ function renderHome() {
     '<button type="button" class="home-row" onclick="homeAct(\'close\')"><span class="ic">' + nic('lock') + '</span><span class="g">Ажлын төлөв<small>' + (closed ? 'Өнөөдрийн касс хаагдсан' : 'Касс хаагдаагүй') + '</small></span><span class="n-badge ' + (closed ? 'ok' : 'warn') + '">' + (closed ? 'Хаасан' : 'Нээлттэй') + '</span></button>' +
     (BIZ.orders ? '<button type="button" class="home-row" onclick="homeAct(\'orders\')"><span class="ic">' + nic('truck') + '</span><span class="g">Хүлээгдэж буй захиалга<small>' + newO.length + ' шинэ' + (web ? ' · ' + web + ' вэбээс' : '') + '</small></span>' + nic('chev') + '</button>' : '') +
     (BIZ.boost ? '<button type="button" class="home-row" onclick="homeAct(\'boost\')"><span class="ic">' + nic('mega') + '</span><span class="g">Boost төсвийн үлдэгдэл<small>' + (bl ? bl + (homeBoost && homeBoost._at && !navigator.onLine ? ' · офлайн (' + new Date(homeBoost._at).toTimeString().slice(0, 5) + '-ийн)' : '') : (navigator.onLine ? 'Ачаалж байна…' : 'Офлайн — интернэт орвол шинэчлэгдэнэ')) + '</small></span>' + nic('chev') + '</button>' : '') +
-    '</div></div></div>';
+    '</div>' + (typeof zvHomeCard === 'function' ? zvHomeCard() : '') + '</div></div>';   // «Өнөөдрийн шалгах хуудас» (zaavar.js) — чагт зөвхөн энэ төхөөрөмжид, өнөөдөр
 }
 // «Мөнгө нь ороогүй захиалга (N)» (эзэн 2026-11-28): хүргэгдсэн ч мөнгө нь ороогүй — хэрэглэгч рүү залгах утас, хэд хоног болсон.
 // Зөвхөн захиалгын мэдээлэл (утас, нэр, дүн) — банкны үлдэгдэл, ашиг харуулахгүй. Юу ч бичихгүй.
@@ -342,6 +345,7 @@ function renderMore() {
   var row = function (fn, ic, t, s) { return '<button type="button" class="home-row" onclick="' + fn + '"><span class="ic">' + nic(ic) + '</span><span class="g">' + t + (s ? '<small>' + s + '</small>' : '') + '</span>' + nic('chev') + '</button>'; };
   var others = (session && session.bizes || []).filter(function (b) { return b !== BIZ_KEY && BUSINESSES[b] && !BUSINESSES[b].hidden; });
   el.innerHTML = '<div class="more-list">' +
+    (typeof zvRender === 'function' ? row("showView('guide')", 'book', 'Заавар', 'Өдөр бүрийн ажил, шалгах хуудас') : '') +   // хамгийн дээр (эзэн 2026-11-28)
     row("showView('dash')", 'receipt', 'Борлуулалтын баримт, түүх', 'Өнөөдрийн баримт, буцаалт, өмнөх өдрүүд') +
     row("showView('req')", 'send', 'Зардал, мөнгөний хүсэлт', 'Кассаас зардал, хүсэлтийн төлөв') +
     (BIZ.boost ? row("showView('boost')", 'mega', 'Boost', 'Долоо хоногийн төсөв') : '') +
