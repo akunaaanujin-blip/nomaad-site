@@ -98,6 +98,7 @@ function drillSumRender(s) {
   $('drBack').style.display = drillStack.length ? '' : 'none';
 }
 function drillRender() {
+  if (drillCur && drillCur.stmt) { DRILLM = []; stmtRender(drillCur); return; }   // харилцагчийн хуулга
   if (drillCur && (drillCur.mk || drillCur.rows)) { DRILLM = []; drillSumRender(drillCur); return; }
   var s = drillCur, d = drillLines(s), L = d.lines, mov = L.reduce(function (a, x) { return a + x.v; }, 0), tot = (s.bal ? d.open : 0) + mov;
   DRILLM = [];
@@ -133,6 +134,7 @@ function drillRender() {
 }
 function drillExcel() {
   if (!drillCur) return; if (!window.XLSX) { toast('Excel сан ачаалж байна — хэдэн секундийн дараа дахин оролдоно уу'); ensureXlsx(function () {}); return; }
+  if (drillCur.stmt) { stmtExcel(drillCur); return; }
   if (drillCur.mk || drillCur.rows) {
     var q = drillSum(drillCur), ao = [[drillCur.t || 'Задрал'], [BUSINESSES[state.biz].name + ' · ' + (drillCur.to || '')], [], q.cols.map(function (c) { return c[0]; }).concat(['Дүн'])];
     q.rows.forEach(function (x) { var r = []; for (var i = 0; i < q.cols.length; i++) r.push(x.c[i] === undefined ? '' : x.c[i]); ao.push(r.concat([r0(x.v)])); });
@@ -426,6 +428,8 @@ function repDebts(E, k, flt) {
     return { w: w, L: L, left: left, open: L.filter(function (it) { return !it.closed; }) };
   }).filter(function (g) { return g.L.some(keep) || (flt === 'open' && Math.abs(g.left) > 0.5 && !g.L.length && hasQ(g.w)); }).forEach(function (g) {
     g.amt = (flt === 'open' ? g.open : g.L).reduce(function (a, it) { return a + it.amt; }, 0); g.cat = debtCat(k, g); GL.push(g);   // хаагдаагүйг харж байхад хаагдсан баримт нийт дүнд орохгүй
+    // Компани хооронд: баримтаар (FIFO) хаах нь утгагүй — «Дүн» = бид өгсөн, «Төлсөн» = тэд өгсөн (Өглөгт эсрэгээр), доор нь хуулгын мөрүүд. Үлдэгдэл хэвээр.
+    if (g.cat === 'Компани хооронд' && /^[rp]$/.test(k)) { var st0 = stmtData(stmtSpec(k, g.w, td), E); if (Math.abs(st0.bal - g.left) < 1) { g.st = st0; g.amt = T[3] > 0 ? st0.gave : st0.got; } }
   });
   // бүлэг (харилцагчийн төрөл) → харилцагч → баримт
   var C = {}, cats = [];
@@ -436,10 +440,13 @@ function repDebts(E, k, flt) {
   var ebFee = k === 'r' ? openItems(debtE(E, 'p', td), debtAccs('p'), -1, td).items.filter(function (it) { return it.who === BUUHIA && !it.closed; }).reduce(function (a, it) { return a + it.amt - it.paid; }, 0) : 0;   // Буухиад төлөх хөлс
   cats.forEach(function (cg) {
     var ebCat = /Буухиа/.test(cg.n), shut = !SHUT[k + cg.n] && !q;   // бүх бүлэг анх хураасан (нэг мөр, нийт дүнтэй) — дарахад задарна   // Буухиа — анх хураасан, дэлгэрэнгүй нь «Буухиа → Тооцоо»-д
-    var g0 = cg.G[0], dsc = cg.G.length > 1 ? cg.G.length + ' харилцагч' : (g0.w !== cg.n && !/^Буухиа/.test(g0.w) ? nameTel(g0.w) + ' · ' : '') + g0.open.length + ' баримт';
+    var g0 = cg.G[0], dsc = cg.G.length > 1 ? cg.G.length + ' харилцагч' : (g0.w !== cg.n && !/^Буухиа/.test(g0.w) ? nameTel(g0.w) + ' · ' : '') + (g0.st ? g0.st.lines.length + ' гүйлгээ' : g0.open.length + ' баримт');
     if (cg.n === 'Буухиа (хураасан мөнгө)' && ebFee > 0.5) dsc = 'Хөлс ' + mny(ebFee) + ' хасвал цэвэр ' + mny(cg.left - ebFee);
     else if (cg.n === 'Буухиа (хүргэлтийн хөлс)') dsc = 'Хураасан мөнгөнөөс суутгагдана';
-    rows.push({ _cls: 'dcat', _on: 'debtTog(\'dShut\',\'' + jsq(k + cg.n) + '\')', who: (shut ? '▸ ' : '▾ ') + cg.n, desc: dsc, amt: r0(cg.amt), paid: r0(cg.amt - cg.left), left: r0(cg.left) });
+    var stc = cg.G.length === 1 && /^[rp]$/.test(k) ? stmtSpec(k, g0.w, td) : null;   // нэг харилцагчтай бүлэг: тоо, тайлбар дээр дарахад хуулга
+    if (stc) dsc += ' · хуулга';
+    rows.push({ _cls: 'dcat', _on: 'if(!event.target.closest(\'a\'))debtTog(\'dShut\',\'' + jsq(k + cg.n) + '\')', who: (shut ? '▸ ' : '▾ ') + cg.n, desc: dsc, amt: r0(cg.amt), paid: r0(cg.amt - cg.left), left: r0(cg.left),
+      _d: stc ? { desc: stc, amt: stc, paid: stc, left: stc } : null });
     cg.G.sort(function (a, b) { return b.left - a.left; }).forEach(function (g) { g.shutCat = shut; g.single = cg.G.length === 1; pushG(g); });
   });
   function pushG(g) {
@@ -447,12 +454,22 @@ function repDebts(E, k, flt) {
     tot.amt += amt; tot.paid += paid; tot.left += g.left;
     if (g.shutCat) return;
     var opened = OPEN[k + g.w] || !!q || g.single;
+    var sp = /^[rp]$/.test(k) ? stmtSpec(k, g.w, td) : null;   // харилцагчийн хуулга (Бид өгсөн / Тэд өгсөн / Үлдэгдэл)
     if (!g.single)
-    rows.push({ _b: 1, _act: g.open.length && /^[rp]$/.test(k) ? '<input type="checkbox" title="Энэ харилцагчийн бүх баримтыг сонгох" data-grp="' + esc(g.w) + '" onchange="debtSelGrp(this)">' : '',
-      _on: 'if(!/INPUT|LABEL|BUTTON/.test(event.target.tagName))debtTog(\'dOpen\',\'' + jsq(k + g.w) + '\')', date: '', who: (opened ? '▾ ' : '▸ ') + nameTel(g.w), desc: g.open.length + (k === 'r' ? ' захиалга, баримт' : ' хаагдаагүй баримт'), amt: r0(amt), paid: r0(paid), left: r0(g.left), closed: '', st: old ? days(old) + ' хоног' : 'Хаагдсан',
-      _d: { left: debtSpec(k, { who: g.w, acc: (oi.P[g.w] || {}).acc, np: (oi.P[g.w] || {}).np }, td),
-        paid: { lines: [].concat.apply([], g.L.map(function (it) { return it.pays || []; })).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }), t: 'Төлсөн / хасагдсан — ' + g.w, to: td } } });
+    rows.push({ _b: 1, _act: g.open.length && !g.st && /^[rp]$/.test(k) ? '<input type="checkbox" title="Энэ харилцагчийн бүх баримтыг сонгох" data-grp="' + esc(g.w) + '" onchange="debtSelGrp(this)">' : '',
+      _on: 'if(!/INPUT|LABEL|BUTTON/.test(event.target.tagName)&&!event.target.closest(\'a\'))debtTog(\'dOpen\',\'' + jsq(k + g.w) + '\')', date: '', who: (opened ? '▾ ' : '▸ ') + nameTel(g.w),
+      desc: (g.st ? g.st.lines.length + ' гүйлгээ' : g.open.length + (k === 'r' ? ' захиалга, баримт' : ' хаагдаагүй баримт')) + (sp ? ' · хуулга' : ''), amt: r0(amt), paid: r0(paid), left: r0(g.left), closed: '', st: g.st ? stmtHead(g.st) : old ? days(old) + ' хоног' : 'Хаагдсан',
+      _d: sp ? { desc: sp, amt: sp, paid: sp, left: sp } : { left: debtSpec(k, { who: g.w, acc: (oi.P[g.w] || {}).acc, np: (oi.P[g.w] || {}).np }, td) } });
     if (!opened) return;
+    if (g.st) {   // компани хооронд: баримтын оронд хуулгын мөрүүд (сүүлийн 30), «Дүн» = бид өгсөн, «Төлсөн» = тэд өгсөн (Өглөгт эсрэгээр)
+      var SL = g.st.lines, cut = Math.max(0, SL.length - 30);
+      if (cut) rows.push({ _cls: 'ddoc', _d: { desc: sp }, date: '', who: '', desc: 'Өмнөх ' + cut + ' гүйлгээ — хуулгаас харна', amt: '', paid: '', left: r0(SL[cut - 1].run), st: '' });
+      SL.slice(cut).forEach(function (x) {
+        var a1 = T[3] > 0 ? x.gave : x.got, p1 = T[3] > 0 ? x.got : x.gave;
+        rows.push({ _cls: 'ddoc', _d: { desc: sp, left: sp }, date: String(x.date).slice(5, 10), who: '', desc: x.what + (x.note ? ' · ' + x.note : ''), amt: a1 ? r0(a1) : '', paid: p1 ? r0(p1) : '', left: r0(x.run), st: '' });
+      });
+      return;
+    }
     g.L.filter(keep).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (it) {
       rows.push({ _cls: 'ddoc', _d: it.paid > 0.5 ? { paid: { lines: it.pays, t: 'Төлсөн / хасагдсан — ' + it.who + ' · ' + it.date + ' · ' + mny(it.amt), to: td } } : null,
         date: String(it.date).slice(5), who: '', desc: debtDesc(it.desc), amt: r0(it.amt), paid: r0(it.paid), left: r0(it.amt - it.paid), st: it.closed ? 'Хаагдсан ' + String(it.closed).slice(5) : (it.paid - (it.fee || 0) > 0.5 ? 'Хэсэгчлэн · ' : it.fee > 0.5 ? 'Хөлс ' + mny(it.fee) + ' хассан · ' : '') + days(it.date) + ' хоног',
@@ -468,6 +485,136 @@ function repDebts(E, k, flt) {
 function debtSpec(k, p, td) {
   var T = DEBT_TABS[k];
   return { acc: k === 'l' ? [p.acc] : debtAccs(k), partner: p.np ? '(харилцагч заагаагүй)' : p.who, to: td, sign: T[3], bal: true, t: p.who + ' — ' + T[0].toLowerCase() };
+}
+// ═══ Харилцагчийн хуулга (эзэн 2026-11-28 «өглөг, авлага дээр дарахад ийм эргэлзээг тайлсан гүйлгээний мэдээлэл баймаар байна») ═══
+// Огноо · Юу болсон · Бид өгсөн · Тэд өгсөн · Үлдэгдэл — журналаас ЗӨВХӨН уншина. Тухайн табын дансаар (Авлага 1201/1209/1208/1290, Өглөг 3101/3802/1290),
+// харилцагчийг openItems-тэй ижлээр тодорхойлно → эцсийн үлдэгдэл Авлага/Өглөг хүснэгтийн «Үлдэгдэл»-тэй ижил. Бид өгсөн = дебет, Тэд өгсөн = кредит.
+function stmtSpec(k, who, td) { return { stmt: 1, k: k, who: who, to: td, t: nameTel(who) + ' — хуулга' }; }
+function stmtData(s, E) {
+  E = E || J();
+  var A = {}; debtAccs(s.k).forEach(function (a) { A[a] = 1; });
+  var L = [];
+  debtE(E, s.k, s.to).forEach(function (e, i) {
+    if (e.date > s.to) return;
+    var inD = !!A[e.dr], inC = !!A[e.cr]; if (inD === inC) return;
+    var acc = inD ? e.dr : e.cr, who = e.partner || (acc === '1208' || acc === '3802' ? accName(acc) : '(харилцагч заагаагүй)');
+    if (who !== s.who) return;
+    L.push({ i: i, date: e.date, time: e.time || '', ref: e.ref || '', desc: e.desc || '', bill: e.bill || '', acc: acc, other: inD ? e.cr : e.dr, gave: inD ? e.amount : 0, got: inC ? e.amount : 0 });
+  });
+  L.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.i - b.i; });
+  var gave = 0, got = 0, sg = DEBT_TABS[s.k][3];
+  L.forEach(function (x) { gave += x.gave; got += x.got; x.run = (gave - got) * sg; var w = stmtWhat(x, s); x.what = w; x.note = debtDesc(x.desc); });
+  return { lines: L, gave: gave, got: got, net: gave - got, bal: (gave - got) * sg };
+}
+// «Юу болсон» — энгийн үгээр (дэлгэрэнгүй нь доор нь журналын/банкны утгаар)
+function stmtWhat(x, s) {
+  var o = String(x.other), cash = !!(ACC[o] && ACC[o].cash), g = x.gave > 0, t = String(x.desc), who = s.who, a = x.acc, nm = EXP_SHORT[o] || accName(o);
+  if (who === BUUHIA) {
+    if (a === '3101') return g ? (cash ? 'Бид Буухиад хөлс төлсөн' : o === '1201' ? 'Хөлсийг хураасан мөнгөнөөс суутгасан' : 'Хөлс тооцоо · ' + nm) : 'Буухиа хүргэлт хийсэн (хөлс)';
+    if (g) return cash ? 'Бид Буухиад мөнгө өгсөн' : 'Буухиа хэрэглэгчээс мөнгө хураасан (бидэнд өгнө)';
+    return cash ? 'Буухиа манай дансанд шилжүүлсэн' : /^(3101|7124)$/.test(o) ? 'Буухиа хүргэлтийн хөлсөө суутгасан' : /цуцал/i.test(t) ? 'Захиалга цуцлагдсан — хураасан мөнгө буцсан' : o === '1299' ? 'Буухиа тооцоо' : 'Буухиа тооцоо · ' + nm;
+  }
+  if (who === 'StorePay') return g ? (cash ? 'Бид StorePay-д мөнгө өгсөн' : 'StorePay-ээр худалдан авалт (StorePay бидэнд өгнө)') : o === '7201' ? 'StorePay шимтгэлээ суутгасан' : cash ? 'StorePay манай дансанд шилжүүлсэн' : 'StorePay тооцоо · ' + nm;
+  if (a === '1209') return g ? 'Бараа Буухиад байгаа (буцаалт)' : /^(1404|1505|1503|1401)$/.test(o) ? 'Бараа дэлгүүрт буцаж ирсэн' : 'Тооцоонд орсон · ' + nm;
+  if (a === '1290') {   // компани хооронд: утгаар нь (Boost, Буухиагийн хөлс, «өмнөөс», «данснаас төлсөн»), эсвэл мөнгө шилжүүлсэн
+    var bo = /boost|#BST/i.test(t), eb = /буухиа/i.test(t) && /хөлс/i.test(t), ob = /өмнөөс|данснаас төлсөн/i.test(t);
+    if (g) return bo ? 'Тэдний Boost-ыг бид төлсөн' : eb ? 'Тэдний Буухиагийн хөлсийг бид төлсөн' : ob ? 'Тэдний төлбөрийг бид төлсөн' : cash ? 'Бид тэдэнд мөнгө шилжүүлсэн' :
+      /^[56]/.test(o) ? 'Бид тэдэнд бараа өгсөн' : 'Бид өгсөн · ' + nm;
+    return bo ? 'Бидний Boost-ыг тэд төлсөн' : eb ? 'Бидний Буухиагийн хөлсийг тэд төлсөн' : ob ? 'Бидний төлбөрийг тэд төлсөн' : cash ? 'Тэд бидэнд мөнгө шилжүүлсэн' :
+      /^7/.test(o) ? 'Бидний зардлыг тэд төлсөн (' + nm + ')' : /^(1404|1505|1503|1401)$/.test(o) ? 'Тэд бидэнд бараа өгсөн' : 'Тэд өгсөн · ' + nm;
+  }
+  if (a === '1208') return g ? (cash ? 'Эзний хувийн зардлыг компани төлсөн' : 'Эзэнд өгсөн · ' + nm) : cash ? 'Эзэн буцааж төлсөн' : 'Буцааж тооцсон · ' + nm;
+  if (a === '3802') return g ? (/^(5101|5102)$/.test(o) || x.bill ? 'Захиалгын бараа өгсөн (урьдчилгаанаас)' : cash ? 'Урьдчилгааг буцааж өгсөн' : 'Урьдчилгаанаас тооцсон · ' + nm) : cash ? 'Урьдчилгаа төлсөн' : 'Урьдчилгаа · ' + nm;
+  if (a === '3101') {
+    if (g) return cash ? 'Бид төлсөн' : /^(1404|1505|1503|1401|6101)$/.test(o) ? 'Бараа буцааж өгсөн' : o === '1290' ? 'Манай өмнөөс өөр компани төлсөн' : 'Бид өгсөн · ' + nm;
+    return /^(1404|1505|1503|1401|6101)$/.test(o) ? 'Бараа авсан' : /^7/.test(o) ? 'Үйлчилгээ авсан (' + nm + ')' : cash ? 'Тэд мөнгө буцааж өгсөн' : 'Тэд өгсөн · ' + nm;
+  }
+  // 1201 — хэрэглэгч, бусад
+  if (g) return /^(5101|5102)$/.test(o) || x.bill || /#O\d/.test(t) ? 'Бараа өгсөн (төлбөр дараа)' : cash ? 'Бид мөнгө өгсөн' : o === '1299' && /буухиа/i.test(t) ? 'Буухиа буцаасан — төлбөрийг хэрэглэгч өгнө' : 'Бид өгсөн · ' + nm;
+  return cash ? 'Төлбөр орсон' : o === '1299' && /буухиа/i.test(t) ? 'Буухиа хэрэглэгчээс хураасан (Буухиа бидэнд өгнө)' : o === '6001' ? 'Бараа буцаасан' : o === '6002' ? 'Хөнгөлөлт' : o === '3802' ? 'Урьдчилгаанаас тооцсон' : o === '7201' ? 'Шимтгэл суутгасан' : 'Тэд өгсөн · ' + nm;
+}
+// Доод өгүүлбэр: «Нийт бид өгсөн ₮… − тэд өгсөн ₮… = ₮…-ыг … бидэнд өгнө»
+function stmtSentence(d, s) {
+  var who = nameTel(s.who), n = d.net;
+  var t = n > 0.5 ? 'Нийт бид өгсөн ' + mny(d.gave) + ' − тэд өгсөн ' + mny(d.got) + ' = ' + mny(n) + '-ыг ' + who + ' бидэнд өгнө.' :
+    n < -0.5 ? 'Нийт тэд өгсөн ' + mny(d.got) + ' − бид өгсөн ' + mny(d.gave) + ' = ' + mny(-n) + '-ыг бид ' + who + '-д өгнө.' :
+    'Нийт бид өгсөн ' + mny(d.gave) + ', тэд өгсөн ' + mny(d.got) + ' — тооцоо дууссан, хэн хэндээ өргүй.';
+  if (s.who === BUUHIA) {
+    var o = stmtData({ k: s.k === 'r' ? 'p' : 'r', who: BUUHIA, to: s.to });
+    if (s.k === 'r' && o.bal > 0.5 && n > 0.5) t += ' Үүнээс Буухиа хүргэлтийн хөлс ' + mny(o.bal) + '-ыг суутгавал цэвэр ' + mny(n - o.bal) + ' ирнэ.';
+    if (s.k === 'p' && n < -0.5) t += ' Энэ хөлсийг Буухиа хураасан мөнгөнөөсөө суутгана.';
+  }
+  return t;
+}
+function stmtHead(d) { return d.net > 0.5 ? 'Тэд бидэнд өгнө' : d.net < -0.5 ? 'Бид тэдэнд өгнө' : 'Тооцоо дууссан'; }
+function stmtRender(s) {
+  var d = window.__stmt = stmtData(s), L = d.lines, MAX = 500, cut = Math.max(0, L.length - MAX);
+  d.s = s;
+  var num = function (v) { return v ? mny(v) : ''; };
+  var rows = (cut ? '<tr class="b"><td></td><td>Өмнөх ' + cut + ' гүйлгээ (Excel-д бүгд)</td><td class="n">' + mny(L.slice(0, cut).reduce(function (a, x) { return a + x.gave; }, 0)) + '</td><td class="n">' +
+      mny(L.slice(0, cut).reduce(function (a, x) { return a + x.got; }, 0)) + '</td><td class="n">' + mny(L[cut - 1].run) + '</td></tr>' : '') +
+    (L.length ? L.slice(cut).map(function (x, j) {
+      var i = cut + j;
+      return '<tr class="clk" style="cursor:pointer" title="Дарвал банкны гүйлгээ, захиалгыг харна" onclick="stmtTog(' + i + ')"><td class="nw">' + esc(String(x.date).slice(0, 10)) + '</td>' +
+        '<td style="white-space:normal;min-width:240px"><div>' + esc(x.what) + '</div>' + (x.note ? '<small class="muted">' + esc(x.note) + '</small>' : '') + '</td>' +
+        '<td class="n">' + num(x.gave) + '</td><td class="n">' + num(x.got) + '</td><td class="n' + (x.run < -0.5 ? ' neg' : '') + '">' + mny(x.run) + '</td></tr>' +
+        '<tr id="stD' + i + '" style="display:none"><td colspan="5" style="white-space:normal;background:var(--bg2,rgba(127,127,127,.06))"></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="muted">Гүйлгээ алга</td></tr>') +
+    '<tr class="tot"><td colspan="2">Нийт</td><td class="n">' + mny(d.gave) + '</td><td class="n">' + mny(d.got) + '</td><td class="n">' + mny(d.bal) + '</td></tr>';
+  $('drBody').innerHTML = '<div class="dr-top"><div><div class="muted" style="font-size:12px">' + esc(BUSINESSES[state.biz].name) + ' · ' + esc(s.to) + ' хүртэл</div><h2>' + esc(s.t) + '</h2></div>' +
+    '<div class="dr-tot"><span class="muted">' + stmtHead(d) + '</span><b>' + mny(Math.abs(d.net)) + '</b></div></div>' +
+    '<p class="muted" style="font-size:12.5px;margin:4px 0 8px"><b>Бид өгсөн</b> — бид бараа, мөнгө өгсөн эсвэл тэдний төлбөрийг төлсөн. <b>Тэд өгсөн</b> — тэд бидэнд мөнгө, бараа, үйлчилгээ өгсөн. Мөр дээр дарвал банкны гүйлгээ, захиалгыг харна.</p>' +
+    '<div class="scroll"><table class="rep-t"><tr><th>Огноо</th><th>Юу болсон</th><th class="n">Бид өгсөн</th><th class="n">Тэд өгсөн</th><th class="n">Үлдэгдэл</th></tr>' + rows + '</table></div>' +
+    '<p style="font-size:14px;line-height:1.6;margin:10px 0 4px"><b>' + esc(stmtSentence(d, s)) + '</b></p>' +
+    (L.some(function (x) { return x.run < -0.5; }) ? '<div style="font-size:12.5px;margin:0 0 4px">«Үлдэгдэл» хасах (−) байвал тэр өдөр ' + (DEBT_TABS[s.k][3] > 0 ? 'бид тэдэнд' : 'тэд бидэнд') + ' өгөх ёстой байсан гэсэн үг.</div>' : '') +
+    '<div class="mr-more"><button class="b-btn" onclick="stmtPrint()">Хэвлэх</button></div>';
+  $('drBack').style.display = drillStack.length ? '' : 'none';
+}
+// Мөрийн дэлгэрэнгүй: банкны хуулгын мөр (дансны утга), захиалга — дарахад нээгдэнэ
+function stmtOrd(x) {   // нэг захиалгатай мөр л — олон захиалгын нэгдсэн төлбөрт товч гаргахгүй
+  var ids = [x.bill].concat((String(x.desc).match(/#O\d+/g) || []).map(function (t) { return t.slice(1); })).filter(Boolean), L = (window.adminOrders || []).filter(function (o) { return ids.indexOf(o.id) >= 0; });
+  return L.length === 1 ? L[0] : null;
+}
+function stmtTog(i) {
+  var tr = $('stD' + i), d = window.__stmt, x = d && d.lines[i]; if (!tr || !x) return;
+  if (tr.style.display !== 'none') { tr.style.display = 'none'; return; }
+  var bl = typeof bankLineOf === 'function' && x.ref ? bankLineOf(x.ref) : null, od = stmtOrd(x), h = [];
+  if (bl) {
+    var bv = (+bl.credit || 0) || (+bl.debit || 0), ai = typeof bankAcctInfo === 'function' ? bankAcctInfo(bl.acct) : null, l4 = String(bl.acct).slice(-4), an = ai ? accName(ai.acc) : '';
+    h.push('<div><b>Банкны хуулга:</b> ' + esc(String(bl.date).slice(0, 16)) + ' · ' + esc(an.indexOf(l4) >= 0 ? an : (an ? an + ' ' : '') + '****' + l4) + ' · «' + esc(bl.desc) + '» · ' +
+      (+bl.credit ? 'орсон ' : 'гарсан ') + mny(bv) + (Math.abs(bv - (x.gave || x.got)) >= 1 ? ' (үүнээс энэ мөр ' + mny(x.gave || x.got) + ')' : '') + '</div>');
+  }
+  if (od) h.push('<div><b>Захиалга:</b> ' + esc(od.id) + ' · ' + esc(od.date || '') + (od.customer ? ' · ' + esc(od.customer) : '') + (od.phone ? ' · ' + esc(od.phone) : '') + (od.status ? ' · ' + esc(od.status) : '') + '</div>');
+  h.push('<div class="muted" style="font-size:12px">Бүртгэлийн утга: ' + esc(x.desc) + ' · Дт ' + esc(x.gave ? x.acc : x.other) + ' / Кт ' + esc(x.gave ? x.other : x.acc) + '</div>');
+  var b = (bl ? '<button class="b-btn" onclick="stmtGoBank(' + esc(JSON.stringify(bl.id)) + ')">Банкны хуулгад харах →</button> ' : '') +
+    (od ? '<button class="b-btn" onclick="closeSheet(\'drillSheet\');goOrder(' + esc(JSON.stringify(od.id)) + ')">Захиалгыг нээх →</button>' : '');
+  tr.firstChild.innerHTML = h.join('') + (b ? '<div style="margin-top:6px">' + b + '</div>' : '');
+  tr.style.display = '';
+}
+// Банкны хуулга руу очиж тэр мөрийг тодруулна (bank.js — window.__bkHi)
+function stmtGoBank(id) {
+  window.__bkHi = id; closeSheet('drillSheet'); if (typeof bankTab !== 'undefined') bankTab = 'all'; setSub('bank');
+  setTimeout(function () { var tr = document.querySelector('tr[data-bkhi]'); if (tr) tr.scrollIntoView({ block: 'center' }); else toast('Банкны мөр олдсонгүй'); }, 400);
+}
+function stmtExcel(s) {
+  var d = stmtData(s), aoa = [[s.t], [BUSINESSES[state.biz].name + ' · ' + s.to + ' хүртэл'], [], ['Огноо', 'Юу болсон', 'Дэлгэрэнгүй', 'Бид өгсөн', 'Тэд өгсөн', 'Үлдэгдэл']];
+  d.lines.forEach(function (x) { aoa.push([String(x.date).slice(0, 10), x.what, x.note, x.gave ? r0(x.gave) : '', x.got ? r0(x.got) : '', r0(x.run)]); });
+  aoa.push(['Нийт', '', '', r0(d.gave), r0(d.got), r0(d.bal)], [], [stmtSentence(d, s)]);
+  var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Хуулга'); XLSX.writeFile(wb, xlsxName(s.t, s.to));
+}
+function stmtPrint() {
+  var d = window.__stmt; if (!d || !d.s) return; var s = d.s;
+  var w = window.open('', '_blank', 'width=900,height=700'); if (!w) { toast('Хэвлэх цонх нээгдсэнгүй — popup зөвшөөрнө үү'); return; }
+  var n = function (v) { return v ? mny(v) : ''; };
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(s.t) + '</title><style>body{font-family:Arial,sans-serif;font-size:12.5px;margin:24px;color:#111}' +
+    'h1{font-size:16px;margin:0 0 2px}.m{color:#555;margin-bottom:12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}' +
+    'th{background:#f3f4f6}.n{text-align:right;white-space:nowrap}small{color:#666}.t td{font-weight:700;background:#f7f7f7}p{font-size:14px;font-weight:700;margin-top:14px}</style></head><body>' +
+    '<h1>' + esc(s.t) + '</h1><div class="m">' + esc(BUSINESSES[state.biz].name) + ' · ' + esc(s.to) + ' хүртэл</div>' +
+    '<table><tr><th>Огноо</th><th>Юу болсон</th><th class="n">Бид өгсөн</th><th class="n">Тэд өгсөн</th><th class="n">Үлдэгдэл</th></tr>' +
+    d.lines.map(function (x) { return '<tr><td class="n">' + esc(String(x.date).slice(0, 10)) + '</td><td>' + esc(x.what) + (x.note ? '<br><small>' + esc(x.note) + '</small>' : '') + '</td><td class="n">' + n(x.gave) + '</td><td class="n">' + n(x.got) + '</td><td class="n">' + mny(x.run) + '</td></tr>'; }).join('') +
+    '<tr class="t"><td colspan="2">Нийт</td><td class="n">' + mny(d.gave) + '</td><td class="n">' + mny(d.got) + '</td><td class="n">' + mny(d.bal) + '</td></tr></table>' +
+    '<p>' + esc(stmtSentence(d, s)) + '</p><script>window.onload=function(){window.print()}<\/script></body></html>');
+  w.document.close();
 }
 // ═══ MASTER 2026 (F-11): группийн УДИРДЛАГЫН нэгдсэн тойм — компани бүр тусдаа + компани хоорондын хасалт ═══
 // Албан ёсны нэгтгэсэн санхүүгийн тайлан БИШ (хуулийн этгээд бүр тусдаа тайлагнана). Хувийн санхүү (pf) огт орохгүй.
