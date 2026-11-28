@@ -477,15 +477,17 @@ if (!window.__nativeConfirm) window.__nativeConfirm = window.confirm ? window.co
 
 // ═══ MASTER 2026 (§16, §26): Light / Dark сонголт — header-ийн товч; «Автомат» = төхөөрөмжийн тохиргоо; сонголт хадгалагдана ═══
 function ptThemeApply(t) { try { var d = document.documentElement; if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t); else d.removeAttribute('data-theme'); } catch (e) {} }
-function ptThemeGet() { try { return localStorage.getItem('nb_theme') || 'auto'; } catch (e) { return 'auto'; } }
+function ptThemeGet() { try { return localStorage.getItem('nb_theme') || 'dark'; } catch (e) { return 'dark'; } }   // анхдагч = Graphite (эзэн 2026-11-28)
+// Эзэн 11-28: «хар цагаан өнгө сонгох боломж олго» — товч Хар (Graphite) ⇄ Цагаан хоёрын хооронд; хуучин «auto» хадгалсан бол одоо харагдаж буйн эсрэгээр
+function ptThemeEff() { var t = ptThemeGet(); if (t === 'light' || t === 'dark') return t; try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'dark'; } }
 function ptThemeCycle() {
-  var n = { auto: 'light', light: 'dark', dark: 'auto' }[ptThemeGet()] || 'auto';
+  var n = ptThemeEff() === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem('nb_theme', n); } catch (e) {}
-  ptThemeApply(n); ptThemeBtn(); if (typeof toast === 'function') toast({ auto: 'Өнгө: төхөөрөмжийн тохиргоогоор', light: 'Өнгө: цайвар', dark: 'Өнгө: бараан' }[n]);
+  ptThemeApply(n); ptThemeBtn(); if (typeof toast === 'function') toast(n === 'dark' ? 'Өнгө: хар (Graphite)' : 'Өнгө: цагаан');
 }
 function ptThemeBtn() {
-  var t = ptThemeGet(), ic = { auto: '◐', light: '☀', dark: '☾' }[t], lb = { auto: 'Өнгө: автомат', light: 'Өнгө: цайвар', dark: 'Өнгө: бараан' }[t];
-  [].forEach.call(document.querySelectorAll('.pt-theme'), function (b) { b.textContent = ic; b.title = lb + ' (дарж солих)'; b.setAttribute('aria-label', lb); });
+  var t = ptThemeEff(), ic = t === 'dark' ? '☾' : '☀', lb = t === 'dark' ? 'Өнгө: хар — дарж цагаан болгох' : 'Өнгө: цагаан — дарж хар болгох';
+  [].forEach.call(document.querySelectorAll('.pt-theme'), function (b) { b.textContent = ic; b.title = lb; b.setAttribute('aria-label', lb); });
 }
 ptThemeApply(ptThemeGet());
 document.addEventListener('DOMContentLoaded', function () {

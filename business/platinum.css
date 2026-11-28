@@ -43,34 +43,34 @@
   --ch-sales:#1769E8; --ch-cost:#D9A05B; --ch-profit:#16805D; --ch-loss:#C93636; --ch-boost:#6941C6; --ch-recv:#087E8B; --ch-prev:#AAB4C4; --ch-grid:#E4E7EC; --ch-axis:#596273;
   --bst-approved:#22252B; --bst-spent:#6941C6; --bst-alloc-unspent:#C4B5E9; --bst-unalloc:#E4E7EC; --bst-near:#B45309; --bst-over:#C93636;
 }
-/* ── Dark mode (§26) — хэрэглэгчийн сонголт data-theme-ээр хадгалагдана (common.js) ── */
+/* ── Dark mode (§26) = GRAPHITE PREMIUM (эзэн 2026-11-28 «ингээд өөрчил»): графит дэвсгэр, шампань алт гол өнгө. Сонголт data-theme-ээр (common.js) ── */
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
-  --pt-bg:#101318; --pt-side:#171B22; --pt-head:#171B22; --pt-card:#1C222C; --pt-input:#141920; --pt-disabled:#232A35;
-  --pt-primary:#6EA8FF; --pt-primary-h:#8DBBFF; --pt-primary-a:#A9CBFF; --pt-primary-soft:#1B2A44; --pt-primary-on-soft:#9CC4FF; --pt-on-primary:#0B1220;
-  --pt-text:#F4F6FA; --pt-text-2:#D5DBE5; --pt-muted:#A8B2C1; --pt-deco:#7E8898; --pt-border:#2C3440; --pt-divider:#2C3440; --pt-hover:#222A35; --pt-selected:#1B2A44;
-  --fin-revenue:#6EA8FF; --fin-profit:#3CCB8F; --fin-loss:#FF7B7B; --fin-opex:#F5A524; --fin-bank:#F4F6FA; --fin-cash:#F4F6FA; --fin-inventory:#A98BFA; --fin-receivable:#2EC4D3;
-  --fin-payable:#F5A524; --fin-transit:#9AA9BF; --fin-boost:#A98BFA; --fin-transfer:#9AA9BF; --fin-provisional:#A8B2C1; --fin-unknown:#A8B2C1; --fin-in:#6EA8FF; --fin-out:#F5A524;
-  --st-ok:#3CCB8F; --st-ok-bg:#12291F; --st-wait:#F5A524; --st-wait-bg:#2E2412; --st-check:#8DBBFF; --st-check-bg:#1B2A44; --st-approve:#B9A0FF; --st-approve-bg:#271F3F;
-  --st-bad:#FF7B7B; --st-bad-bg:#3A1C1E; --st-prov:#A8B2C1; --st-prov-bg:#232A35; --st-off:#A8B2C1; --st-off-bg:#232A35;
-  --risk-critical:#FF7B7B; --risk-high:#F5A524; --risk-medium:#E2C25A; --risk-low:#9AA9BF; --risk-done:#3CCB8F;
-  --co-cozy:#6EA8FF; --co-travel:#A98BFA; --co-meat:#2EC4D3; --co-personal:#9AA9BF; --co-mgmt:#C3CAD5;
-  --ch-sales:#6EA8FF; --ch-cost:#E2B373; --ch-profit:#3CCB8F; --ch-loss:#FF7B7B; --ch-boost:#A98BFA; --ch-recv:#2EC4D3; --ch-prev:#5B6677; --ch-grid:#2C3440; --ch-axis:#A8B2C1;
-  --bst-approved:#F4F6FA; --bst-spent:#A98BFA; --bst-alloc-unspent:#4B3F78; --bst-unalloc:#2C3440; --bst-near:#F5A524; --bst-over:#FF7B7B;
-  --pt-shadow:none; --pt-shadow-pop:0 8px 24px rgba(0,0,0,.5); --pt-ring:0 0 0 3px rgba(110,168,255,.35);
+  --pt-bg:#0B0C0F; --pt-side:#0E1014; --pt-head:#0E1014; --pt-card:#14171C; --pt-input:#0E1014; --pt-disabled:#1B1F25;
+  --pt-primary:#D6B97E; --pt-primary-h:#E3C994; --pt-primary-a:#EBD5A8; --pt-primary-soft:#262219; --pt-primary-on-soft:#E3C994; --pt-on-primary:#17120A;
+  --pt-text:#F3F3F4; --pt-text-2:#D9DCE0; --pt-muted:#A6ACB5; --pt-deco:#858B94; --pt-border:#22262D; --pt-divider:#22262D; --pt-hover:#1B1F25; --pt-selected:#1F1D18;
+  --fin-revenue:#7DB2FF; --fin-profit:#5EE0A0; --fin-loss:#FF8A8A; --fin-opex:#F5C26B; --fin-bank:#F3F3F4; --fin-cash:#F3F3F4; --fin-inventory:#B59CFF; --fin-receivable:#4FD1C5;
+  --fin-payable:#F5C26B; --fin-transit:#A6ACB5; --fin-boost:#B59CFF; --fin-transfer:#A6ACB5; --fin-provisional:#A6ACB5; --fin-unknown:#A6ACB5; --fin-in:#7DB2FF; --fin-out:#F5C26B;
+  --st-ok:#5EE0A0; --st-ok-bg:#10261C; --st-wait:#F5C26B; --st-wait-bg:#2B2312; --st-check:#7DB2FF; --st-check-bg:#15233A; --st-approve:#B59CFF; --st-approve-bg:#221D36;
+  --st-bad:#FF8A8A; --st-bad-bg:#331A1C; --st-prov:#A6ACB5; --st-prov-bg:#1B1F25; --st-off:#A6ACB5; --st-off-bg:#1B1F25;
+  --risk-critical:#FF8A8A; --risk-high:#F5C26B; --risk-medium:#E2C25A; --risk-low:#A6ACB5; --risk-done:#5EE0A0;
+  --co-cozy:#7DB2FF; --co-travel:#B59CFF; --co-meat:#4FD1C5; --co-personal:#A6ACB5; --co-mgmt:#D9DCE0;
+  --ch-sales:#7DB2FF; --ch-cost:#E2B373; --ch-profit:#5EE0A0; --ch-loss:#FF8A8A; --ch-boost:#B59CFF; --ch-recv:#4FD1C5; --ch-prev:#4A505A; --ch-grid:#22262D; --ch-axis:#A6ACB5;
+  --bst-approved:#F3F3F4; --bst-spent:#B59CFF; --bst-alloc-unspent:#463C6E; --bst-unalloc:#22262D; --bst-near:#F5C26B; --bst-over:#FF8A8A;
+  --pt-shadow:none; --pt-shadow-pop:0 12px 32px rgba(0,0,0,.6); --pt-ring:0 0 0 3px rgba(214,185,126,.35);
 }}
 :root[data-theme="dark"]{
-  --pt-bg:#101318; --pt-side:#171B22; --pt-head:#171B22; --pt-card:#1C222C; --pt-input:#141920; --pt-disabled:#232A35;
-  --pt-primary:#6EA8FF; --pt-primary-h:#8DBBFF; --pt-primary-a:#A9CBFF; --pt-primary-soft:#1B2A44; --pt-primary-on-soft:#9CC4FF; --pt-on-primary:#0B1220;
-  --pt-text:#F4F6FA; --pt-text-2:#D5DBE5; --pt-muted:#A8B2C1; --pt-deco:#7E8898; --pt-border:#2C3440; --pt-divider:#2C3440; --pt-hover:#222A35; --pt-selected:#1B2A44;
-  --fin-revenue:#6EA8FF; --fin-profit:#3CCB8F; --fin-loss:#FF7B7B; --fin-opex:#F5A524; --fin-bank:#F4F6FA; --fin-cash:#F4F6FA; --fin-inventory:#A98BFA; --fin-receivable:#2EC4D3;
-  --fin-payable:#F5A524; --fin-transit:#9AA9BF; --fin-boost:#A98BFA; --fin-transfer:#9AA9BF; --fin-provisional:#A8B2C1; --fin-unknown:#A8B2C1; --fin-in:#6EA8FF; --fin-out:#F5A524;
-  --st-ok:#3CCB8F; --st-ok-bg:#12291F; --st-wait:#F5A524; --st-wait-bg:#2E2412; --st-check:#8DBBFF; --st-check-bg:#1B2A44; --st-approve:#B9A0FF; --st-approve-bg:#271F3F;
-  --st-bad:#FF7B7B; --st-bad-bg:#3A1C1E; --st-prov:#A8B2C1; --st-prov-bg:#232A35; --st-off:#A8B2C1; --st-off-bg:#232A35;
-  --risk-critical:#FF7B7B; --risk-high:#F5A524; --risk-medium:#E2C25A; --risk-low:#9AA9BF; --risk-done:#3CCB8F;
-  --co-cozy:#6EA8FF; --co-travel:#A98BFA; --co-meat:#2EC4D3; --co-personal:#9AA9BF; --co-mgmt:#C3CAD5;
-  --ch-sales:#6EA8FF; --ch-cost:#E2B373; --ch-profit:#3CCB8F; --ch-loss:#FF7B7B; --ch-boost:#A98BFA; --ch-recv:#2EC4D3; --ch-prev:#5B6677; --ch-grid:#2C3440; --ch-axis:#A8B2C1;
-  --bst-approved:#F4F6FA; --bst-spent:#A98BFA; --bst-alloc-unspent:#4B3F78; --bst-unalloc:#2C3440; --bst-near:#F5A524; --bst-over:#FF7B7B;
-  --pt-shadow:none; --pt-shadow-pop:0 8px 24px rgba(0,0,0,.5); --pt-ring:0 0 0 3px rgba(110,168,255,.35);
+  --pt-bg:#0B0C0F; --pt-side:#0E1014; --pt-head:#0E1014; --pt-card:#14171C; --pt-input:#0E1014; --pt-disabled:#1B1F25;
+  --pt-primary:#D6B97E; --pt-primary-h:#E3C994; --pt-primary-a:#EBD5A8; --pt-primary-soft:#262219; --pt-primary-on-soft:#E3C994; --pt-on-primary:#17120A;
+  --pt-text:#F3F3F4; --pt-text-2:#D9DCE0; --pt-muted:#A6ACB5; --pt-deco:#858B94; --pt-border:#22262D; --pt-divider:#22262D; --pt-hover:#1B1F25; --pt-selected:#1F1D18;
+  --fin-revenue:#7DB2FF; --fin-profit:#5EE0A0; --fin-loss:#FF8A8A; --fin-opex:#F5C26B; --fin-bank:#F3F3F4; --fin-cash:#F3F3F4; --fin-inventory:#B59CFF; --fin-receivable:#4FD1C5;
+  --fin-payable:#F5C26B; --fin-transit:#A6ACB5; --fin-boost:#B59CFF; --fin-transfer:#A6ACB5; --fin-provisional:#A6ACB5; --fin-unknown:#A6ACB5; --fin-in:#7DB2FF; --fin-out:#F5C26B;
+  --st-ok:#5EE0A0; --st-ok-bg:#10261C; --st-wait:#F5C26B; --st-wait-bg:#2B2312; --st-check:#7DB2FF; --st-check-bg:#15233A; --st-approve:#B59CFF; --st-approve-bg:#221D36;
+  --st-bad:#FF8A8A; --st-bad-bg:#331A1C; --st-prov:#A6ACB5; --st-prov-bg:#1B1F25; --st-off:#A6ACB5; --st-off-bg:#1B1F25;
+  --risk-critical:#FF8A8A; --risk-high:#F5C26B; --risk-medium:#E2C25A; --risk-low:#A6ACB5; --risk-done:#5EE0A0;
+  --co-cozy:#7DB2FF; --co-travel:#B59CFF; --co-meat:#4FD1C5; --co-personal:#A6ACB5; --co-mgmt:#D9DCE0;
+  --ch-sales:#7DB2FF; --ch-cost:#E2B373; --ch-profit:#5EE0A0; --ch-loss:#FF8A8A; --ch-boost:#B59CFF; --ch-recv:#4FD1C5; --ch-prev:#4A505A; --ch-grid:#22262D; --ch-axis:#A6ACB5;
+  --bst-approved:#F3F3F4; --bst-spent:#B59CFF; --bst-alloc-unspent:#463C6E; --bst-unalloc:#22262D; --bst-near:#F5C26B; --bst-over:#FF8A8A;
+  --pt-shadow:none; --pt-shadow-pop:0 12px 32px rgba(0,0,0,.6); --pt-ring:0 0 0 3px rgba(214,185,126,.35);
 }
 
 /* ═══ 3. Хуучин хувьсагчийг Platinum токенд холбох (бүх хуудас, inline style ч дагана) ═══ */
@@ -90,8 +90,8 @@ html:root:is([data-theme],:not([data-theme])) body.bz-admin, html:root:is([data-
   --n-warn:var(--st-wait); --n-warn-soft:var(--st-wait-bg); --n-bad:var(--st-bad); --n-bad-soft:var(--st-bad-bg); --n-r:var(--pt-r-card); --n-r-lg:var(--pt-r-card); --n-tap:var(--pt-tap);
   font-family:var(--pt-font); font-size:var(--pt-fs-body); color:var(--pt-text); background:var(--pt-bg);
 }
-@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) body{ --border-strong:#3A4350; --n-line-2:#3A4350; } }
-:root[data-theme="dark"] body{ --border-strong:#3A4350; --n-line-2:#3A4350; }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) body{ --border-strong:#2E333B; --n-line-2:#2E333B; } }
+:root[data-theme="dark"] body{ --border-strong:#2E333B; --n-line-2:#2E333B; }
 
 /* Мөнгөн дүн, тоо — tabular numerals */
 body .num, body td.num, body .money, body .fn-kpi b, body .kpi b, body .home-amt, body .n-num, body table td:not(:first-child), body .pos-total, body .total { font-variant-numeric:tabular-nums; }
@@ -363,3 +363,23 @@ html body.pos10 .ep-tbl tbody tr:hover td{ background:var(--pt-hover); }
 html body .pt-theme{ width:34px; height:34px; min-height:34px; padding:0; border:1px solid var(--pt-border); border-radius:8px; background:var(--pt-card); color:var(--pt-text-2); font-size:16px; line-height:1; cursor:pointer; display:inline-grid; place-items:center; }
 html body.pos10 .pt-theme{ width:44px; height:44px; min-height:44px; }
 html body .pt-theme:hover{ background:var(--pt-hover); color:var(--pt-text); }
+
+/* ═══ GRAPHITE PREMIUM нарийн аяс (зөвхөн бараан горим): картын дээд гэрэл, KPI шошго, алтан монограм ═══ */
+:root[data-theme="dark"] html body .card, :root[data-theme="dark"] html body.bz-admin .fn-kpi, :root[data-theme="dark"] html body .kpi, :root[data-theme="dark"] html body .home-card, :root[data-theme="dark"] html body .home-tile, :root[data-theme="dark"] html body .task-card, :root[data-theme="dark"] html body .co-card, :root[data-theme="dark"] html body .panel, :root[data-theme="dark"] html body .pt-dlg{ border-top-color:#30353D; }
+:root[data-theme="dark"] html body.bz-admin .fn-kpi b, :root[data-theme="dark"] html body .kpi b, :root[data-theme="dark"] html body .home-amt, :root[data-theme="dark"] html body .pos-total{ font-weight:600; letter-spacing:-.025em; }
+:root[data-theme="dark"] html body.bz-admin .fn-kpi small, :root[data-theme="dark"] html body .kpi small{ text-transform:uppercase; letter-spacing:.08em; font-size:11.5px; color:var(--pt-deco); }
+:root[data-theme="dark"] html body.bz-admin .fn-logo{ background:transparent; color:var(--pt-primary); border:1px solid var(--pt-primary); box-shadow:inset 0 0 0 2px var(--pt-side), inset 0 0 0 3px rgba(214,185,126,.35); }
+:root[data-theme="dark"] html body.bz-admin .pt-kpi:hover{ border-color:#3A4049; }
+:root[data-theme="dark"] html body ::selection{ background:rgba(214,185,126,.3); }
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]) html body .card, :root:not([data-theme="light"]) html body.bz-admin .fn-kpi, :root:not([data-theme="light"]) html body .kpi, :root:not([data-theme="light"]) html body .home-card, :root:not([data-theme="light"]) html body .home-tile, :root:not([data-theme="light"]) html body .task-card, :root:not([data-theme="light"]) html body .co-card, :root:not([data-theme="light"]) html body .panel, :root:not([data-theme="light"]) html body .pt-dlg{ border-top-color:#30353D; }
+:root:not([data-theme="light"]) html body.bz-admin .fn-kpi b, :root:not([data-theme="light"]) html body .kpi b, :root:not([data-theme="light"]) html body .home-amt, :root:not([data-theme="light"]) html body .pos-total{ font-weight:600; letter-spacing:-.025em; }
+:root:not([data-theme="light"]) html body.bz-admin .fn-kpi small, :root:not([data-theme="light"]) html body .kpi small{ text-transform:uppercase; letter-spacing:.08em; font-size:11.5px; color:var(--pt-deco); }
+:root:not([data-theme="light"]) html body.bz-admin .fn-logo{ background:transparent; color:var(--pt-primary); border:1px solid var(--pt-primary); box-shadow:inset 0 0 0 2px var(--pt-side), inset 0 0 0 3px rgba(214,185,126,.35); }
+:root:not([data-theme="light"]) html body.bz-admin .pt-kpi:hover{ border-color:#3A4049; }
+:root:not([data-theme="light"]) html body ::selection{ background:rgba(214,185,126,.3); }
+}
+/* Ажилтны header-ийн товч (style.css-д #fff хатуу) — сэдвийн токенд; цайварт өөрчлөлтгүй */
+html body.pos10 .top .right button{ background:var(--pt-card); color:var(--pt-text-2); border-color:var(--pt-border); }
+:root[data-theme="dark"] body .ai-av{ background:var(--pt-primary-soft); color:var(--pt-primary-on-soft); }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) body .ai-av{ background:var(--pt-primary-soft); color:var(--pt-primary-on-soft); } }
