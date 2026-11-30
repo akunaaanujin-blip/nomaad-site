@@ -2058,9 +2058,9 @@ function resImgOpen(id) {
     .catch(function () {});
 }
 
-// ═══ Долоо хоногийн Boost (Да–Ня): ажилтан НЭГ удаа — бараа, нийт төсөв, хоног (линк, зураг — заавал биш). Өдөр бүр/дуусахад юу ч бичихгүй ═══
-var bwS = null, bwSel = [], bwImg = '', bwBody = null;
-function renderBoost() { bwSel = []; bwImg = ''; bwBody = null; bbOldOn = false; bbCur = null; $('bbForm').style.display = 'none'; $('bbList').style.display = ''; $('bbList').innerHTML = '<div class="card muted">Ачаалж байна…</div>'; bwLoad(); }
+// ═══ Долоо хоногийн Boost (Да–Ня): ажилтан НЭГ удаа — бараа бүр өөрийн зарцуулалттай, эхэлсэн/дууссан өдөр (линк, зураг — заавал биш). Өдөр бүр/дуусахад юу ч бичихгүй ═══
+var bwS = null, bwSel = [], bwImg = '', bwBody = null, bwGenAmt = '', bwPrevStart = '';   // bwSel: [{ n: бараа, a: зарцуулалт, id, done }]
+function renderBoost() { bwSel = []; bwImg = ''; bwBody = null; bwGenAmt = ''; bbOldOn = false; bbCur = null; $('bbForm').style.display = 'none'; $('bbList').style.display = ''; $('bbList').innerHTML = '<div class="card muted">Ачаалж байна…</div>'; bwLoad(); }
 function bwLoad() {
   postJSON({ type: 'staff_boost', token: session.token, op: 'state' }, function (err, d) {
     if (bbOldOn || shellView !== 'boost') return;   // хэрэглэгч хуучин төсөв рүү / өөр хуудас руу шилжсэн
@@ -2086,43 +2086,96 @@ function bwDraw() {
   }).join('') : '<div class="card muted">Бүртгэсэн Boost алга.</div>');
   $('bbList').innerHTML = head + list + bwOldLink();
 }
+// Ажилтны хүсэлт (эзэн 2026-11-30): олон бараа, бараа ТУС БҮРТ зарцуулалт, эхэлсэн/дууссан өдрийг өөрөө оруулна.
+// Бараа бүр өөрийн дүнтэй ТУСДАА Boost болж бүртгэгдэнэ (сервер өөрчлөгдөөгүй) → Boost-ийн ашиг, бодит зарцуулалт бараагаар яг таарна (тэнцүү хуваахгүй).
+// Хоног = дууссан − эхэлсэн + 1 (31 хүртэл); эхэлсэн өдөр өнөөдрөөс ±7 хоног (эзэн 2026-11-30). Мөр бүр өөрийн ID-тэй — тасарвал дахин дарахад давхардахгүй, бүртгэгдсэн нь ✓.
 function bwForm() {
-  var d = bwS, names = products.filter(function (p) { return !isNonGoods(p.name); }).map(function (p) { return p.name; });
+  var d = bwS, t = todayStr(), names = products.filter(function (p) { return !isNonGoods(p.name); }).map(function (p) { return p.name; });
+  bwPrevStart = t;
   $('bbList').style.display = 'none'; $('bbForm').style.display = '';
   $('bbForm').innerHTML = '<h2>Boost бүртгэх</h2><p class="muted">Нэг л удаа бүртгэнэ — өдөр бүр, дуусахад, долоо хоногийн эцэст юу ч бичихгүй.</p>' +
-    '<label>1. Бараа</label><div style="display:flex;gap:6px"><input id="bwItem" list="bwDl" placeholder="Бараагаа хайж сонгоно уу" style="flex:1"><button class="btn ghost" style="width:auto" onclick="bwAdd()">Нэмэх</button></div>' +
-    '<datalist id="bwDl">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><div id="bwChips" style="margin:6px 0"></div>' +
+    '<label>1. Бараа <small class="muted">(олныг нэмж болно)</small></label><div style="display:flex;gap:6px"><input id="bwItem" list="bwDl" placeholder="Бараагаа хайж сонгоно уу" style="flex:1" onchange="bwAdd(1)"><button class="btn ghost" style="width:auto" onclick="bwAdd()">Нэмэх</button></div>' +
+    '<datalist id="bwDl">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
     '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="bwGen" style="width:auto" onchange="bwChips()"> Ерөнхий реклам (тодорхой бараагүй)</label>' +
-    '<label>2. Нийт Boost төсөв</label><div style="display:flex;gap:6px"><input id="bwAmt" type="number" inputmode="decimal" min="0" step="0.01" style="flex:1"><select id="bwCur" style="width:90px"><option value="USD">$</option><option value="MNT">₮</option></select></div>' +
-    '<label>3. Хэдэн хоног</label><input id="bwDays" type="number" inputmode="numeric" min="1" max="31" value="7">' +
-    '<label>4. Эхэлсэн өдөр <small class="muted">(аль хэдийн эхэлсэн бол 7 хоног хүртэл хойш)</small></label><input id="bwStart" type="date" value="' + todayStr() + '" min="' + boostAddDays(todayStr(), -7) + '" max="' + boostAddDays(todayStr(), 7) + '">' +
+    '<div style="display:flex;gap:6px;align-items:flex-end"><label style="flex:1">2. Бараа тус бүрийн зарцуулалт</label><select id="bwCur" style="width:90px" onchange="bwChips()"><option value="USD">$</option><option value="MNT">₮</option></select></div>' +
+    '<div id="bwChips" style="margin:6px 0"></div><p id="bwTot" style="margin:4px 0"></p>' +
+    '<div style="display:flex;gap:6px"><div style="flex:1;min-width:0"><label>3. Эхэлсэн өдөр</label><input id="bwStart" type="date" value="' + t + '" min="' + boostAddDays(todayStr(), -7) + '" max="' + boostAddDays(todayStr(), 7) + '" onchange="bwDates(1)"></div>' +
+    '<div style="flex:1;min-width:0"><label>4. Дууссан өдөр</label><input id="bwEnd" type="date" value="' + boostAddDays(t, 6) + '" min="' + t + '" max="' + boostAddDays(t, 30) + '" onchange="bwDates()"></div></div>' +
+    '<small class="muted" id="bwDaysTxt" style="display:block"></small><small class="muted" style="display:block">Аль хэдийн эхэлсэн бол эхэлсэн өдрийг 7 хоног хүртэл хойш сонгоно</small>' +
     '<label>Тэмдэглэл <small class="muted">(заавал биш)</small></label><input id="bwNote" maxlength="120" placeholder="Жишээ: reel, шинэ ирсэн бараа">' +
     '<details style="margin-top:10px"><summary class="muted">Нэмэлт (заавал биш): пэйж, пост линк, screenshot</summary>' +
     ((d.pages || []).length ? '<label>Facebook пэйж</label><select id="bwPage"><option value="">—</option>' + d.pages.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') + '</select>' : '') +
     '<label>Facebook постын линк</label><input id="bwLink" type="url" placeholder="https://facebook.com/…">' +
-    '<label>Screenshot</label><input id="bwFile" type="file" accept="image/*" onchange="bwPick(this)"><small class="muted" id="bwImgOk"></small></details>' +
+    '<label>Screenshot <small class="muted">(олон бараатай бол эхний бараанд хавсарна)</small></label><input id="bwFile" type="file" accept="image/*" onchange="bwPick(this)"><small class="muted" id="bwImgOk"></small></details>' +
     '<p class="muted" id="bwMsg" style="color:var(--red);min-height:18px"></p>' +
     '<div style="display:flex;gap:6px"><button class="btn" id="bwSave" onclick="bwSave()">Бүртгэх</button><button class="btn ghost" onclick="renderBoost()">Болих</button></div>';
-  bwChips();
+  bwChips(); bwDates();
 }
-function bwAdd() { var v = $('bwItem').value.trim(); if (!v) return; if (products.every(function (p) { return p.name !== v; })) { $('bwMsg').textContent = 'Жагсаалтаас сонгоно уу'; return; } if (bwSel.indexOf(v) < 0) bwSel.push(v); $('bwItem').value = ''; $('bwMsg').textContent = ''; bwChips(); }
-function bwDel(i) { bwSel.splice(i, 1); bwChips(); }
-function bwChips() { var g = $('bwGen') && $('bwGen').checked; $('bwChips').innerHTML = g ? '<span class="muted">Ерөнхий реклам</span>' : bwSel.map(function (n, i) { return '<span class="chip" style="display:inline-block;margin:2px;padding:4px 8px;border-radius:12px;background:var(--bg2,#eef2f7)">' + esc(n) + ' <a href="#" onclick="bwDel(' + i + ');return false">×</a></span>'; }).join(''); }
+function bwAdd(silent) {
+  var v = $('bwItem').value.trim(); if (!v) return;
+  if (products.every(function (p) { return p.name !== v; })) { if (!silent) $('bwMsg').textContent = 'Жагсаалтаас сонгоно уу'; return; }
+  if (!bwSel.some(function (x) { return x.n === v; })) bwSel.push({ n: v, a: '', id: 'BC' + Date.now() + '-' + Math.floor(Math.random() * 1e4) + '-' + bwSel.length });   // мөр бүр өөрийн ID
+  $('bwItem').value = ''; $('bwMsg').textContent = ''; if ($('bwGen').checked) $('bwGen').checked = false;
+  bwChips();
+  var i = -1; bwSel.forEach(function (x, j) { if (x.n === v) i = j; }); var el = document.getElementById('bwA' + i); if (el && !el.value) el.focus();
+}
+function bwDel(i) { if (bwSel[i] && !bwSel[i].done) bwSel.splice(i, 1); bwChips(); }
+function bwChips() {
+  var g = $('bwGen') && $('bwGen').checked, ph = $('bwCur') && $('bwCur').value === 'MNT' ? '₮' : '$';
+  var inp = function (id, v, on, dis) { return '<input id="' + id + '" type="number" inputmode="decimal" min="0" step="0.01" placeholder="' + ph + '" style="width:120px;flex:none" value="' + esc(v) + '"' + (dis ? ' disabled' : '') + ' oninput="' + on + ';bwTotal()">'; };
+  $('bwChips').innerHTML = g ? '<div style="display:flex;gap:6px;align-items:center"><span style="flex:1">Ерөнхий реклам</span>' + inp('bwAmt', bwGenAmt, 'bwGenAmt=this.value') + '</div>'
+    : bwSel.length ? bwSel.map(function (x, i) {
+      return '<div style="display:flex;gap:6px;align-items:center;margin:4px 0;padding:6px 8px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border)">' +
+        '<span style="flex:1;min-width:0;overflow-wrap:anywhere">' + (x.done ? '<span style="color:var(--green)">✓</span> ' : '') + esc(x.n) + '</span>' + inp('bwA' + i, x.a, 'bwSel[' + i + '].a=this.value', x.done) +
+        (x.done ? '' : '<button type="button" class="btn ghost" style="width:auto;margin:0;padding:6px 10px;flex:none" onclick="bwDel(' + i + ')" aria-label="Хасах">×</button>') + '</div>';
+    }).join('') : '<small class="muted">Дээрээс бараагаа сонгоод нэмнэ үү — бараа бүрт зарцуулсан дүнгээ бичнэ</small>';
+  bwTotal();
+}
+function bwTotal() {
+  var el = $('bwTot'); if (!el) return;
+  var g = $('bwGen').checked, usd = $('bwCur').value === 'USD', L = g ? [{ a: bwGenAmt }] : bwSel, s = L.reduce(function (a, x) { return a + (parseFloat(x.a) || 0); }, 0), r = bwS && bwS.rate;
+  el.innerHTML = s > 0 ? 'Нийт: <b>' + (usd ? bwUsd(s) : fmt(Math.round(s))) + '</b>' + (usd && r ? ' <span class="muted">≈ ' + fmt(Math.round(s * r)) + '</span>' : '') + (L.length > 1 ? ' <span class="muted">· ' + L.length + ' бараа</span>' : '') : '';
+}
+function bwDates(fromStart) {   // эхэлсэн өдөр өөрчлөгдвөл хоногийн тоо хэвээр, дууссан өдөр дагаж шилжинэ
+  var s = $('bwStart').value, e = $('bwEnd'), el = $('bwDaysTxt'); if (!e || !el) return;
+  if (fromStart && s && bwPrevStart && e.value) { var n0 = bbDays({ from: bwPrevStart, to: e.value }); if (n0 >= 1 && n0 <= 31) e.value = boostAddDays(s, n0 - 1); }
+  if (s) { bwPrevStart = s; e.min = s; e.max = boostAddDays(s, 30); }
+  var n = s && e.value ? bbDays({ from: s, to: e.value }) : 0;
+  el.textContent = !s || !e.value ? '' : n < 1 ? 'Дууссан өдөр эхэлснээс өмнө байна' : n + ' хоног' + (n > 31 ? ' — 31 хоногоос урт байж болохгүй' : '');
+  el.style.color = n < 1 || n > 31 ? 'var(--red)' : '';
+}
 function bwPick(inp) { var f = inp.files && inp.files[0]; bwImg = ''; if (!f) return; resShrink(f, 1000, 0.72, function (big) { bwImg = big || ''; $('bwImgOk').textContent = big ? 'Зураг сонгогдлоо' : 'Зураг уншигдсангүй'; }); }
 function bwSave() {
-  var gen = $('bwGen').checked, amt = parseFloat($('bwAmt').value), days = parseInt($('bwDays').value, 10), msg = function (t) { $('bwMsg').textContent = t; };
+  var gen = $('bwGen').checked, cur = $('bwCur').value, st = $('bwStart').value, en = $('bwEnd').value, t = todayStr(), msg = function (x) { $('bwMsg').textContent = x; };
   if (!gen && !bwSel.length) return msg('Бараа сонгох эсвэл «Ерөнхий реклам»-ыг чагтлана уу');
-  if (!(amt > 0)) return msg('Нийт төсвөө бичнэ үү'); if (!(days >= 1 && days <= 31)) return msg('Хоног 1–31');
+  bwBody = bwBody || { id: 'BC' + Date.now() + '-' + Math.floor(Math.random() * 1e4) };   // ерөнхий реклам: давтан дарахад ижил ID (давхар бүртгэгдэхгүй)
+  var L = gen ? [{ n: '', a: bwGenAmt, id: bwBody.id }] : bwSel.filter(function (x) { return !x.done; });
+  if (!L.length) return renderBoost();
+  for (var i = 0; i < L.length; i++) if (!(parseFloat(L[i].a) > 0)) return msg(gen ? 'Зарцуулсан дүнгээ бичнэ үү' : '«' + L[i].n + '» — зарцуулсан дүнгээ бичнэ үү');
+  if (!st || !en) return msg('Эхэлсэн, дууссан өдрөө оруулна уу');
+  var days = bbDays({ from: st, to: en });
+  if (days < 1) return msg('Дууссан өдөр эхэлснээс өмнө байна'); if (days > 31) return msg('Нэг Boost 31 хоног хүртэл — урт бол хувааж бүртгэнэ үү');
+  if (st < boostAddDays(t, -7) || st > boostAddDays(t, 7)) return msg('Эхэлсэн өдөр өнөөдрөөс ±7 хоногийн дотор байна');
   var link = $('bwLink').value.trim(); if (link && !/^https?:\/\/\S{4,}/.test(link)) return msg('Линк https://… хэлбэртэй байна');
-  bwBody = bwBody || { id: 'BC' + Date.now() + '-' + Math.floor(Math.random() * 1e4) };   // давтан дарахад ижил ID (давхар бүртгэгдэхгүй)
-  var body = { type: 'staff_boost', token: session.token, op: 'register', id: bwBody.id, items: gen ? [] : bwSel, general: gen, amount: amt, cur: $('bwCur').value, days: days,
-    start: $('bwStart').value || todayStr(), page: $('bwPage') ? $('bwPage').value : '', link: link, img: bwImg, note: $('bwNote') ? $('bwNote').value.trim() : '' };
-  $('bwSave').disabled = true; msg('');
-  postJSON(body, function (err, d) {
-    $('bwSave').disabled = false;
-    if (err) return msg('Интернэт холболтоо шалгаад дахин «Бүртгэх» дарна уу (давхар бүртгэгдэхгүй)');
-    if (!d || d.status !== 'ok') return msg({ start: 'Эхэлсэн өдөр өнөөдрөөс ±7 хоногийн дотор байна', locked: 'Тэр хугацаа түгжигдсэн', no_budget: '$ ханш тодорхойгүй — ₮-өөр бичнэ үү (удирдлага ханшаа тавина)', page: 'Пэйж буруу', fields: 'Талбараа шалгана уу' }[d && d.error] || 'Хадгалж чадсангүй');
-    toast(d.boostStatus === 'Хүлээгдэж' ? (bwS && bwS.hasBudget === false ? 'Бүртгэгдлээ — удирдлагад ' + fmt(d.short) + ' төсөв хүссэн' : 'Төсөв хүрэлцэхгүй — удирдлагаас нэмэлт ' + fmt(d.short) + ' хүссэн') : 'Boost бүртгэгдлээ' + (d.end ? ' (' + d.end.slice(5) + ' хүртэл)' : ''));
-    renderBoost();
-  });
+  var page = $('bwPage') ? $('bwPage').value : '', note = $('bwNote') ? $('bwNote').value.trim() : '', res = [], k = 0;
+  $('bwSave').disabled = true; msg(L.length > 1 ? 'Бүртгэж байна…' : '');
+  (function next() {
+    if (k >= L.length) return bwDone(res, en);
+    var x = L[k];
+    postJSON({ type: 'staff_boost', token: session.token, op: 'register', id: x.id, items: gen ? [] : [x.n], general: gen, amount: Math.round(parseFloat(x.a) * 100) / 100, cur: cur, days: days,
+      start: st, page: page, link: link, img: bwImg, note: note }, function (err, d) {
+      if (err || !d || d.status !== 'ok') {
+        $('bwSave').disabled = false; bwChips();
+        var pre = res.length ? res.length + ' нь бүртгэгдсэн (✓). ' : '', who = L.length > 1 ? '«' + x.n + '»: ' : '';
+        if (err) return msg(pre + 'Интернэт холболтоо шалгаад дахин «Бүртгэх» дарна уу (давхар бүртгэгдэхгүй)');
+        return msg(pre + who + ({ start: 'Эхэлсэн өдөр өнөөдрөөс ±7 хоногийн дотор байна', locked: 'Тэр хугацаа түгжигдсэн', no_budget: '$ ханш тодорхойгүй — ₮-өөр бичнэ үү (удирдлага ханшаа тавина)', page: 'Пэйж буруу', fields: 'Талбараа шалгана уу' }[d && d.error] || 'Хадгалж чадсангүй'));
+      }
+      x.done = 1; bwImg = ''; res.push(d); k++; next();   // зураг зөвхөн эхний бүртгэлд
+    });
+  })();
+}
+function bwDone(res, en) {
+  var pend = res.filter(function (d) { return d.boostStatus === 'Хүлээгдэж'; }), short = pend.reduce(function (a, d) { return a + (Number(d.short) || 0); }, 0), n = res.length;
+  toast(pend.length ? (bwS && bwS.hasBudget === false ? 'Бүртгэгдлээ — удирдлагад ' + fmt(short) + ' төсөв хүссэн' : 'Төсөв хүрэлцэхгүй — удирдлагаас нэмэлт ' + fmt(short) + ' хүссэн') : (n > 1 ? n + ' Boost' : 'Boost') + ' бүртгэгдлээ (' + en.slice(5) + ' хүртэл)');
+  renderBoost();
 }
