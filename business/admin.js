@@ -592,7 +592,7 @@ function companyView() {
   if (sub === 'fixed') acts = '<button class="b-btn primary" onclick="openLoan(null,\'Авсан\');$(\'lnSrc\').value=\'fixed\';spSrcSet()">+ Тогтмол зардал</button>';
   if (sub === 'cashacc') acts = '<button class="b-btn primary" onclick="openBankLink()">+ Банкны данс нэмэх</button>';
   if (sub === 'banklink') acts = '<button class="b-btn primary" onclick="openBankLink()">+ Данс холбох</button>';
-  if (sub === 'po') acts = '<button class="b-btn primary" onclick="openPo()">+ Шинэ захиалга</button>';
+  if (sub === 'po') acts = '<button class="b-btn primary" onclick="openPo()">+ Шинэ захиалга</button><button class="b-btn" onclick="openPoPhoto()" title="Зөвхөн дэлгэцийн зураг — Болормаа бараа, тоо, үнийг бөглөнө">📷 Зөвхөн зураг</button>';
   if (sub === 'research') acts = '<button class="b-btn primary" onclick="resAdmOpen()">+ Шинэ бараа</button><button class="b-btn" onclick="researchLoad(true)">Шинэчлэх</button>';
   if (sub === 'assets') acts = '<button class="b-btn primary" onclick="openAsset()">+ Хөрөнгө бүртгэх</button>';
   var xl = '<button class="b-btn" onclick="$(\'prodFile\').click()">Excel-ээр бүртгэх</button><a class="b-btn" href="templates/baraa_burtgel.xlsx" download>Загвар татах</a>';

@@ -153,7 +153,7 @@ function poView() {
       '<td class="n">' + (Math.abs(s.bal) >= 1 ? dl(Object.assign({}, spec, { dir: 0, t: spec.t + ' — замд яваа (1505)' }), mny(s.bal)) : '') + '</td>' +
       '<td style="white-space:nowrap">' + st + '</td><td class="n"><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;min-width:150px">' + acts + '</div></td></tr>';
   }).join('');
-  return poInCard() + '<p class="hint">0) Яаравчлах бол «+ Шинэ захиалга» → зөвхөн дэлгэцийн зураг хавсаргаад хадгална — «Ноорог» болно; Болормаа зургаас бараа, тоо, үнийг бөглөж, та «Батлах» дарна. 1) «+ Шинэ захиалга» — ямар бараа, хэдийг, хэдэн юаниар захиалсан. 2) Нийлүүлэгчид төлсөн мөнгийг «Банкны хуулга»-аас энэ захиалгаар тулгана — бараа ирэх хүртэл «Замд» баганад авлага болж харагдана. ' +
+  return poInCard() + '<p class="hint">0) Яаравчлах бол «📷 Зөвхөн зураг» → захиалгын дэлгэцийн зургаа л оруулна — «Ноорог» болно; Болормаа зургаас бараа, тоо, үнийг бөглөж, та «Батлах» дарна. 1) «+ Шинэ захиалга» — ямар бараа, хэдийг, хэдэн юаниар захиалсан. 2) Нийлүүлэгчид төлсөн мөнгийг «Банкны хуулга»-аас энэ захиалгаар тулгана — бараа ирэх хүртэл «Замд» баганад авлага болж харагдана. ' +
     '3) Бараа ирэх бүрт «Бараа ирсэн» — ирсэн тоогоо оруулна (хэсэг хэсгээр ирж болно); ирсэн барааны хэсэг нь «Замд»-аас хасагдаж үлдэгдэлд орно. ' +
     '4) Каргоны мөнгийг бараа ирсний дараа хуулгаас «… ирэлтийн карго»-оор тулгана (эсвэл «Карго» товч) — тэр ирэлтийн барааны өртөгт нэмэгдэнэ. ' +
     'Төрлийг «Үндсэн хөрөнгө» гэж сонгосон захиалга ирэхэд (ажилтан бүртгэсэн ч) үлдэгдэлд биш, «Үндсэн хөрөнгө»-д орно.</p>' + poLowCard() +
@@ -262,6 +262,33 @@ function savePo(id) {
     gClose(); toast((d.no || '') + ' хадгалагдлаа' + (files.length ? ' · зураг илгээж байна…' : ''));
     if (!files.length) { refresh(); return; }
     poImgUpload(d.id || id, files, function (ok, bad) { toast((d.no || '') + ': ' + ok + ' зураг хадгалагдлаа' + (bad ? ', ' + bad + ' амжилтгүй' : '')); refresh(); });
+  });
+}
+// ── «📷 Зөвхөн зураг» (эзэн 2026-11-30 «би зөвхөн зураг оруулаад Болормаа шинэ бараа бүртгэнэ»): зураг + нэр (заавал биш) → «Ноорог».
+// Болормаа зургаас бараа, тоо, үнийг бөглөнө (admin_po updateId → «Батлах»), эзэн «Батлах» дарна. Сервер, журнал өөрчлөгдөөгүй — savePo-гийн ноорогтой ижил.
+function openPoPhoto() {
+  gOpen('<h2>📷 Зөвхөн зураг</h2>' +
+    '<p class="muted" style="font-size:13px;margin:0 0 10px">' + esc((BUSINESSES[state.biz] || {}).name || state.biz) + ' · захиалгын (1688 / Taobao) дэлгэцийн зургаа л оруулна. «Ноорог» болж хадгалагдана — Болормаа зургаас бараа, тоо, үнийг бөглөнө, та «Батлах» дарна.</p>' +
+    '<label for="ppImg">Зураг * <small class="muted">(6 хүртэл)</small></label><input id="ppImg" type="file" accept="image/*" multiple>' +
+    '<label for="ppName">Нэр <small class="muted">(заавал биш)</small></label><input id="ppName" maxlength="60" placeholder="Жишээ: Зүлэг 12 сар" autocomplete="off">' +
+    '<div style="margin-top:12px"><button class="btn" id="ppSave" onclick="savePoPhoto()">Хадгалах</button><button class="btn ghost" onclick="gClose()">Болих</button></div>');
+}
+function savePoPhoto() {
+  var files = [].slice.call(($('ppImg') || {}).files || []);
+  if (!files.length) { toast('Зураг сонгоно уу'); return; }
+  if (!API_URL) { toast('Зураг зөвхөн сервертэй үед хадгалагдана'); return; }
+  if (files.length > 6) { files = files.slice(0, 6); toast('Эхний 6 зургийг илгээнэ'); }
+  var nm = $('ppName').value.trim().replace(/[\[\]]/g, '').slice(0, 60);
+  var x = { biz: state.biz, supplier: 'Зургаас', date: todayStr(), cur: load('nb_cur', 'CNY'), cargoCo: '', note: nm ? '[Нэр: ' + nm + ']' : '', items: [], draft: 1 };
+  var b = $('ppSave'); if (b) { b.disabled = true; b.textContent = 'Хадгалж байна…'; }   // давхар дарахаас
+  post({ type: 'admin_po', po: x }, function (err, d) {
+    if (err) { if (b) { b.disabled = false; b.textContent = 'Хадгалах'; } toast('Алдаа: ' + err); return; }
+    gClose(); toast((d.no || '') + ' ноорог · зураг илгээж байна…');
+    poImgUpload(d.id, files, function (ok, bad) {
+      if (!ok) alert((d.no || '') + ': зураг хадгалагдсангүй. «Зураг» товчоор дахин нэмнэ үү.');
+      else toast((d.no || '') + ': ' + ok + ' зураг хадгалагдлаа' + (bad ? ', ' + bad + ' амжилтгүй' : '') + ' — Болормаа бараа бөглөнө');
+      refresh();
+    });
   });
 }
 // ── Захиалгын зураг: жижигрүүлээд (1280px, JPEG) нэг нэгээр илгээнэ ──
