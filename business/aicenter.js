@@ -16,7 +16,7 @@ var AIC_SEVS = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 var AIC_STS = ['Шинээр илэрсэн', 'Шалгаж байна', 'Нэмэлт мэдээлэл хүлээж буй', 'Захирлын шийдвэр хүлээж буй', 'Засварын зөвшөөрөл хүлээж буй', 'Зөвшөөрсөн', 'Хэрэгжсэн', 'Шийдвэрлэгдсэн'];
 var AIC_RESS = ['Засагдсан', 'Эрсдэлийг хүлээн зөвшөөрсөн', 'Хамааралгүй', 'Давхардсан'];
 var AIC_SECT = [['s1_summary', 'Товч дүгнэлт'], ['s2_companies', 'Компани бүрийн төлөв'], ['s3_completeness', 'Мэдээллийн бүрэн байдал'], ['s4_issues', 'Илэрсэн асуудал'], ['s5_risks', 'Эрсдэл'],
-  ['s6_recommendations', 'Зөвлөмж'], ['s7_work_plan', 'Ажлын төлөвлөгөө'], ['s8_need_from_owner', 'Захирлаас хэрэгтэй'], ['s9_approvals', 'Зөвшөөрөл шаардах засвар'], ['s10_changes_since_prev', 'Өмнөхөөс өөрчлөгдсөн']];
+  ['s6_recommendations', 'Зөвлөмж'], ['s7_work_plan', 'Ажлын төлөвлөгөө'], ['s8_need_from_owner', 'Захирлаас хэрэгтэй'], ['s9_approvals', 'Зөвшөөрөл шаардах засвар'], ['s10_changes_since_prev', 'Өмнөхөөс өөрчлөгдсөн'], ['s11_boost', 'Boost — маркетингийн төсөв (санал)']];
 // [түлхүүр, нэр, эх хуудас, тоо (₮ биш) эсэх]
 var AIC_MET = [['sales_today', 'Өнөөдрийн борлуулалт', 'sales/item'], ['sales_month', 'Борлуулалт', 'sales/item'], ['cogs', 'Өртөг', 'finance/profit'], ['gross_profit', 'Нийт ашиг', 'finance/pl'],
   ['net_profit', 'Цэвэр ашиг', 'finance/pl'], ['bank', 'Банк', 'finance/cashacc'], ['cash', 'Касс', 'finance/vouchers'], ['stock', 'Бараа', 'products/stock'], ['in_transit', 'Замд бараа', 'products/po'],
@@ -211,6 +211,10 @@ function aicOverview() {
     body = '<div class="card"><h2>' + esc(c.name) + '</h2>' + aicCard(c.biz, c.metrics) + '</div>';
   }
   var cnt = { confirmed: 0, provisional: 0, unknown: 0 }; co.forEach(function (c) { Object.keys(c.metrics).forEach(function (k) { cnt[c.metrics[k].status]++; }); });
+  if (AICS.boost === undefined) { AICS.boost = null; aicBoostLoad(); }
+  var bl = AICS.boost ? aicBoostLines({ stores: (AICS.boost.stores || []).filter(function (s) { return cur === 'all' || s.biz === cur; }) }) : null;
+  body += '<div class="card"><h2 style="display:flex;justify-content:space-between;gap:8px"><span>Boost — долоо хоногийн төсвийн гүйцэтгэл</span><button class="link" onclick="go(\'company\',\'' + (cur === 'all' ? 'cozy' : cur) + '\');setModule(\'sales\');setSub(\'boostwk\')">Boost удирдлага →</button></h2>' +
+    (bl ? aicList(bl) : '<p class="muted">' + (AICS.boostErr ? 'Уншигдсангүй (' + esc(AICS.boostErr) + ')' : 'Ачаалж байна…') + '</p>') + '<p class="muted" style="font-size:12.5px;margin:6px 0 0">Тооцоо сервер дээр. AI нягтлан зөвхөн санал гаргана — төсөв, төлбөр, зарцуулалтыг удирдлагын зөвшөөрөлгүй өөрчлөхгүй.</p></div>';
   return aicHead('Нэгдсэн тойм', P.from + ' – ' + P.to + ' · тоо: ✓ ' + cnt.confirmed + ' · ◐ ' + cnt.provisional + ' · ? ' + cnt.unknown + ' · тоо дээр дарвал эх бүртгэл нээгдэнэ') + chips + body +
     '<p class="muted" style="font-size:12.5px;margin-top:12px">Тоо одоогийн тайлангийн функцээр бодогдсон (хөтөч дээр). «Урьдчилсан» — хугацаа түгжээгүй эсвэл тулгаагүй зүйл бий; «Тодорхойгүй» — мэдээлэл дутуу.</p>';
 }
@@ -243,7 +247,26 @@ function aicSync(cb) {   // одоогийн «Хийх ажил» шалгал�
 }
 function aicOpenIssues() { return (AICS.issues || []).filter(function (x) { return x.status !== 'Шийдвэрлэгдсэн'; }); }
 function aicMetName(k) { var d = AIC_MET.filter(function (x) { return x[0] === k; })[0]; return d ? d[1] : k; }
-function aicSections(kind, P, co, prev, props) {
+// Boost (сервер admin_boostwk op=ai): долоо хоногийн гүйцэтгэл, хэтрэлт, баталгаажаагүй, банкны зөрүү, сайн/сул бараа, дараагийн долоо хоногийн САНАЛ. AI өөрчлөхгүй — зөвхөн санал.
+function aicBoostLines(B) {
+  if (!B) return ['Boost-ийн мэдээлэл уншигдсангүй'];
+  if (!B.stores || !B.stores.length) return ['Boost бүртгэл алга'];
+  var u = function (m, k) { return m.usd ? bxUsd(m.usd[k]) + ' (' + fmt(m[k]) + ')' : fmt(m[k]); }, L = [];
+  B.stores.forEach(function (s) {
+    var n = (BUSINESSES[s.biz] || {}).name || s.biz, c = s.cur, p = s.prev, stn = { none: 'төсөв батлагдаагүй', zero: '$0 баталсан', exhausted: 'төсөв дууссан', over: 'төсөв хэтэрсэн', open: 'батлагдсан' }[c.state];
+    L.push(n + ' · ' + c.week + ': ' + stn + (c.state === 'none' ? '' : ' — батлагдсан ' + u(c, 'total') + ', хуваарилсан ' + u(c, 'allocated') + ', бодит ' + u(c, 'actual') + ', хуваарилсан ч зарцуулаагүй ' + u(c, 'allocUnspent') + ', боломжтой ' + u(c, 'available')) +
+      (c.pending ? ', батлах хүсэлт ' + c.pending : '') + '. Өмнөх долоо хоног: бодит ' + u(p, 'actual') + ' / батлагдсан ' + u(p, 'total') + '.');
+    if (s.overrun > 0 || s.overBoosts.length) L.push(n + ' · Хэтэрсэн төсөв: ' + fmt(s.overrun) + (s.overBoosts.length ? ' · төсвөөсөө хэтэрсэн Boost ' + s.overBoosts.length : ''));
+    if (s.unverifiedEnded.length) L.push(n + ' · Баталгаажаагүй зарцуулалт: ' + s.unverifiedEnded.length + ' дууссан Boost (' + s.unverifiedEnded.slice(0, 5).map(function (x) { return x.items.join(', ') + ' ' + x.end.slice(5); }).join('; ') + ') — Meta-ийн Amount spent-ээр баталгаажуулна');
+    if (s.recon.status === 'diff') L.push(n + ' · Банкны тулгалтын зөрүү (28 хоног): банкаар төлсөн ' + fmt(s.recon.paid) + ' − баталгаажсан бодит ' + fmt(s.recon.verified) + ' = ' + fmt(s.recon.diff) + (s.recon.advance ? ' · ажилтанд шилжүүлсэн (1207) ' + fmt(s.recon.advance) : '') + ' — Meta сарын нэхэмжлэхээр тулгана');
+    if (s.good.length) L.push(n + ' · Үр дүн сайтай бараа: ' + s.good.map(function (g) { return g.item + ' (ашиг − Boost ' + fmt(g.afterBoost) + (g.provisional ? ', урьдчилсан' : '') + ')'; }).join('; '));
+    if (s.weak.length) L.push(n + ' · Үр дүн сул бараа: ' + s.weak.map(function (g) { return g.item + ' (ашиг − Boost ' + fmt(g.afterBoost) + (g.change != null ? ', борлуулалт ' + (g.change > 0 ? '+' : '') + g.change + '%' : '') + ')'; }).join('; '));
+    L.push(n + ' · Дараагийн долоо хоногийн төсвийн САНАЛ: ' + (s.suggestion.usd != null ? bxUsd(s.suggestion.usd) + (s.suggestion.mnt ? ' (≈ ' + fmt(s.suggestion.mnt) + ')' : '') : 'тооцох суурь алга') + ' — ' + s.suggestion.why.join('; ') + '. ' + s.suggestion.note + '.');
+  });
+  return L;
+}
+function aicBoostLoad(cb, force) { if (AICS.boost && !force) return cb && cb(); aicFetch({ type: 'admin_boostwk', op: 'ai' }, function (e, d) { AICS.boost = e ? null : d; AICS.boostErr = e || ''; if (cb) cb(); else render(); }); }
+function aicSections(kind, P, co, prev, props, boost) {
   var all = aicSumCo(co), op = aicOpenIssues(), sev = {}, g = function (k) { return all[k] ? all[k].value : 0; };
   op.forEach(function (x) { sev[x.severity] = (sev[x.severity] || 0) + 1; });
   var cnt = { confirmed: 0, provisional: 0, unknown: 0 }; co.forEach(function (c) { Object.keys(c.metrics).forEach(function (k) { cnt[c.metrics[k].status]++; }); });
@@ -274,6 +297,7 @@ function aicSections(kind, P, co, prev, props) {
     if (!S.s10_changes_since_prev.length) S.s10_changes_since_prev.push('Гол тоо өөрчлөгдөөгүй (өмнөх: ' + prev.report_id + ')');
     else S.s10_changes_since_prev.unshift('Өмнөх тайлан: ' + prev.report_id);
   } else S.s10_changes_since_prev.push('Өмнөх ижил төрлийн тайлан алга');
+  S.s11_boost = aicBoostLines(boost);
   return S;
 }
 function aicBuild(kind) {
@@ -288,7 +312,7 @@ function aicBuild(kind) {
             var props = e2 ? null : (dp.items || []).filter(function (x) { return AICP_DEC[x.status]; }), co = aicAll(P);
             var rep = { kind: kind, title: AIC_KIND[kind] + ' тайлан', period: P, companies: co.map(function (c) { return { biz: c.biz, metrics: c.metrics }; }),
               sources: { calc: 'browser', js_version: JS_VER, data_as_of: todayStr() + ' ' + new Date().toTimeString().slice(0, 5), lock_date: String(meta.lock || ''), closed_year: String(meta.closed || ''), note: 'Тоо — одоогийн тайлангийн функц (хөтөч)' },
-              sections: aicSections(kind, P, co, prev, props), narrative: { by: 'none', text: '' } };
+              sections: aicSections(kind, P, co, prev, props, AICS.boost), narrative: { by: 'none', text: '' } };
             aicPost({ op: 'report_save', report: rep }, function (err, d) {
               if (err) return done(aicErr(err));
               AICS.reports = null; AICS.cur = null; AICS.verify = ''; AICS.kind = kind;
@@ -296,8 +320,10 @@ function aicBuild(kind) {
             });
           });
         };
-        if (!prevIx) return finish(null);
-        aicPost({ op: 'report_get', id: prevIx.id }, function (err, d) { finish(err ? null : d.report); });
+        aicBoostLoad(function () {   // Boost-ийн тойм (сервер) — тайлангийн 11-р хэсэг
+          if (!prevIx) return finish(null);
+          aicPost({ op: 'report_get', id: prevIx.id }, function (err, d) { finish(err ? null : d.report); });
+        }, true);
       }, true);
     }, true);
   });
