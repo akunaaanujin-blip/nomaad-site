@@ -19,26 +19,57 @@ function ebEnabled() {
   return !!(s.on && c && c.merchantTin);
 }
 
+// PosAPI руу явах барааны мөрүүд. Хүсэлт, дэлгэцийн баримт, хэвлэх баримт ГУРАВ эндээс авна — зөрөхгүй.
+// Хөнгөлөлт, төлбөр хуваалтын мөр баримтад бараа болж орохгүй — хөнгөлөлтийг бараануудад хувь тэнцүүлэн шингээнэ.
+function ebItems(lines) {
+  var goods = lines.filter(function (r) { return !isAdj(r.item); });
+  var paid = lines.reduce(function (a, r) { return a + Math.round(r.amount); }, 0), gross = goods.reduce(function (a, r) { return a + Math.round(r.amount); }, 0);
+  var left = paid;
+  return goods.map(function (r, i) {
+    var amount = i === goods.length - 1 ? left : Math.round(Math.round(r.amount) * (gross ? paid / gross : 1)); left -= amount;
+    return { row: r, name: r.item, unit: r.unit, qty: r.qty, unitPrice: Math.round(amount / (Number(r.qty) || 1) * 100) / 100, amount: amount };
+  });
+}
+// Бараанд шингэсэн хөнгөлөлтийн дүн (баримт дээр мэдээлэл болгож харуулна)
+function ebDiscount(lines) {
+  return lines.reduce(function (a, r) { return a + (isAdj(r.item) ? 0 : Math.round(r.amount)); }, 0) - lines.reduce(function (a, r) { return a + Math.round(r.amount); }, 0);
+}
+// Төлбөрийн хэлбэр тус бүрийн цэвэр дүн — хуваан төлсөн бол баримт дээр хэлбэр бүрийг харуулна
+function ebPayRows(lines) {
+  var by = {}, order = [];
+  lines.forEach(function (r) { var k = r.pay || 'Бэлэн'; if (!(k in by)) { by[k] = 0; order.push(k); } by[k] += Math.round(r.amount); });
+  return order.filter(function (k) { return by[k] > 0; }).map(function (k) { return { name: k, amount: by[k] }; });
+}
+// Баримтын дүнг илгээсэн хэвээр нь: бутархайтай бол 2 орон (fmt бүхэлчилдэг)
+function ebMoney(n) {
+  n = Number(n) || 0;
+  return n === Math.round(n) ? fmt(n) : '₮' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+// БҮНА код сервер дээр хадгалагддаггүй — захиалгаас / өөр төхөөрөмжөөс ирсэн мөрд барааны жагсаалтаас нэрээр нь олно
+// (Sheet-ийн «Бараа» үндсэн жагсаалтыг дарна; идэвхгүй болгосон бараа ч олдоно)
+function ebClsOf(name) {
+  var n = baseItem(name).toLowerCase(), cls = '';
+  (BIZ.products || []).concat((typeof sheetProducts !== 'undefined' && sheetProducts) || []).forEach(function (p) {
+    if (p.cls && String(p.name).toLowerCase() === n) cls = String(p.cls);
+  });
+  return cls;
+}
+
 // Сагсны мөрүүдээс (нэг баримт) PosAPI-ийн хүсэлт үүсгэнэ
 function ebBuildRequest(lines, buyer) {
   var c = ebConfig();
   var vatOf = function (amt) { return c.taxType === 'VAT_ABLE' ? Math.round(amt / 11 * 100) / 100 : 0; };
-  // Хөнгөлөлт, төлбөр хуваалтын мөр баримтад бараа болж орохгүй — хөнгөлөлтийг бараануудад хувь тэнцүүлэн шингээнэ
-  var goods = lines.filter(function (r) { return !isAdj(r.item); });
-  var paid = lines.reduce(function (a, r) { return a + Math.round(r.amount); }, 0), gross = goods.reduce(function (a, r) { return a + Math.round(r.amount); }, 0);
-  var left = paid;
-  var adjAmt = goods.map(function (r, i) { var v = i === goods.length - 1 ? left : Math.round(Math.round(r.amount) * (gross ? paid / gross : 1)); left -= v; return v; });
-  var items = goods.map(function (r, gi) {
-    var amount = adjAmt[gi];
-    var cls = r.classificationCode || c.classificationCode || '';
+  var items = ebItems(lines).map(function (x) {
+    var r = x.row, amount = x.amount;
+    var cls = r.classificationCode || ebClsOf(r.item) || c.classificationCode || '';
     return {
-      name: r.item,
+      name: x.name,
       barCode: r.barCode || cls,
       barCodeType: r.barCode ? 'GS1' : 'UNDEFINED',
       classificationCode: cls,
-      measureUnit: r.unit,
-      qty: r.qty,
-      unitPrice: Math.round(amount / (Number(r.qty) || 1) * 100) / 100,
+      measureUnit: x.unit,
+      qty: x.qty,
+      unitPrice: x.unitPrice,
       totalVAT: vatOf(amount),
       totalCityTax: 0,
       totalAmount: amount,
@@ -126,13 +157,16 @@ function ebShowReceipt(res, lines) {
     (first.buyerName ? '<div class="rc-row"><span>Худалдан авагч</span><span>' + esc(first.buyerName) + '</span></div>' : '') +
     (first.buyerTin ? '<div class="rc-row"><span>Худалдан авагч ТТД</span><span>' + esc(first.buyerTin) + '</span></div>' : '') +
     '<div class="rc-line"></div>' +
-    lines.map(function (r) {
-      return '<div class="rc-row"><span>' + esc(r.item) + '<br><small>' + r.qty + ' ' + esc(r.unit) + ' × ' + fmt(r.price) + '</small></span><span>' + fmt(r.amount) + '</span></div>';
+    ebItems(lines).map(function (x) {
+      return '<div class="rc-row"><span>' + esc(x.name) + '<br><small>' + x.qty + ' ' + esc(x.unit) + ' × ' + ebMoney(x.unitPrice) + '</small></span><span>' + ebMoney(x.amount) + '</span></div>';
     }).join('') +
+    (ebDiscount(lines) > 0 ? '<div class="rc-row"><span><small>Үнэд орсон хөнгөлөлт</small></span><span><small>' + fmt(ebDiscount(lines)) + '</small></span></div>' : '') +
     '<div class="rc-line"></div>' +
     '<div class="rc-row rc-total"><span>НИЙТ</span><span>' + fmt(res.totalAmount) + '</span></div>' +
-    (res.totalVAT ? '<div class="rc-row"><span>НӨАТ</span><span>' + fmt(res.totalVAT) + '</span></div>' : '') +
-    '<div class="rc-row"><span>Төлбөр</span><span>' + esc(first.pay) + '</span></div>' +
+    (res.totalVAT ? '<div class="rc-row"><span>НӨАТ</span><span>' + ebMoney(res.totalVAT) + '</span></div>' : '') +
+    (ebPayRows(lines).length > 1
+      ? ebPayRows(lines).map(function (p) { return '<div class="rc-row"><span>Төлбөр · ' + esc(p.name) + '</span><span>' + fmt(p.amount) + '</span></div>'; }).join('')
+      : '<div class="rc-row"><span>Төлбөр</span><span>' + esc(first.pay) + '</span></div>') +
     '<div class="rc-line"></div>' +
     (res.lottery ? '<div class="rc-lottery">Сугалаа: <b>' + esc(res.lottery) + '</b></div>' : '') +
     '<div class="rc-qr">' + qr + '</div>' +
@@ -149,10 +183,14 @@ function ebBlocks(res, lines) {
   if (first.buyerName) L.push({ l: 'Худалдан авагч', r: first.buyerName, px: 16 });
   if (first.buyerTin) L.push({ l: 'Худ. авагч ТТД', r: first.buyerTin, px: 16 });
   L.push({ line: 1 });
-  lines.forEach(function (r) { L.push({ t: r.item, px: 18, bold: 1 }, { l: r.qty + ' ' + r.unit + ' × ' + fmt(r.price), r: fmt(r.amount), px: 17 }); });
+  ebItems(lines).forEach(function (x) { L.push({ t: x.name, px: 18, bold: 1 }, { l: x.qty + ' ' + x.unit + ' × ' + ebMoney(x.unitPrice), r: ebMoney(x.amount), px: 17 }); });
+  if (ebDiscount(lines) > 0) L.push({ l: 'Үнэд орсон хөнгөлөлт', r: fmt(ebDiscount(lines)), px: 15 });
   L.push({ line: 1 }, { l: 'НИЙТ', r: fmt(res.totalAmount), px: 24, bold: 1 });
-  if (res.totalVAT) L.push({ l: 'НӨАТ', r: fmt(res.totalVAT), px: 17 });
-  L.push({ l: 'Төлбөр', r: first.pay, px: 17 }, { line: 1 });
+  if (res.totalVAT) L.push({ l: 'НӨАТ', r: ebMoney(res.totalVAT), px: 17 });
+  var pays = ebPayRows(lines);
+  if (pays.length > 1) pays.forEach(function (p) { L.push({ l: 'Төлбөр · ' + p.name, r: fmt(p.amount), px: 17 }); });
+  else L.push({ l: 'Төлбөр', r: first.pay, px: 17 });
+  L.push({ line: 1 });
   if (res.lottery) L.push({ t: 'Сугалаа: ' + res.lottery, px: 20, bold: 1, c: 1 });
   if (res.qrData && window.qrcode) { var q = qrcode(0, 'M'); q.addData(res.qrData); q.make(); L.push({ qr: q }); }
   L.push({ t: 'ДДТД: ' + res.id, px: 14, c: 1 });
@@ -250,15 +288,36 @@ function ebReturn(id) {
 }
 
 // ── Гараар илгээх + анхааруулга (сугалаа дуусах, 3 хоногийн хугацаа) ──
+// PosAPI-д цугласан баримтыг нэгдсэн системд илгээнэ; амжилттай бол цагийг тэмдэглэнэ
+function ebSentKey() { return 'nb_ebsent_' + BIZ_KEY + (ebSettings().test ? '_test' : ''); }
+function ebSendData() {
+  var key = ebSentKey(), ctrl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 60000);
+  return fetch(ebSettings().url.replace(/\/+$/, '') + '/rest/sendData', { signal: ctrl ? ctrl.signal : undefined }).then(function (res) {
+    clearTimeout(timer);
+    if (res.ok) save(key, Date.now());
+    return res;
+  }, function (e) { clearTimeout(timer); throw e; });
+}
+// Автоматаар: ажилтны хуудас нээлттэй үед 6 цаг тутам (шаардлага: өдөрт нэгээс доошгүй удаа).
+// Амжилтгүй бол дараагийн шалгалтаар (30 минутын дараа) дахин оролдоно.
+var EB_AUTO_MS = 6 * 3600e3, ebAutoBusy = false;
+function ebAutoSend() {
+  if (!ebEnabled() || ebAutoBusy) return;
+  var age = Date.now() - (Number(load(ebSentKey(), 0)) || 0);
+  if (age >= 0 && age < EB_AUTO_MS) return;
+  ebAutoBusy = true;
+  ebSendData().then(function (res) { ebAutoBusy = false; if (res.ok) ebWarnInfo(); }, function () { ebAutoBusy = false; });
+}
+function ebCheckInfo() { ebAutoSend(); ebWarnInfo(); }
 function ebSendNow() {
-  var base = ebSettings().url.replace(/\/+$/, '');
   $('ebTestResult').textContent = 'Илгээж байна...';
-  fetch(base + '/rest/sendData').then(function (res) {
+  ebSendData().then(function (res) {
     $('ebTestResult').textContent = res.ok ? '✓ Нэгдсэн системд илгээлээ' : '✗ Илгээж чадсангүй (' + res.status + ')';
     ebCheckInfo();
   }).catch(function (e) { $('ebTestResult').textContent = '✗ ' + e.message; });
 }
-function ebCheckInfo() {
+function ebWarnInfo() {
   var el = $('ebWarn');
   if (!el || !ebEnabled()) { if (el) el.style.display = 'none'; return; }
   fetch(ebSettings().url.replace(/\/+$/, '') + '/rest/info')
@@ -334,7 +393,7 @@ function ebEdit(key) {
   closeSheet('histSheet');
   openSale();
   sale.edit = { ddtd: g.ddtd, ebDate: g.ebDate, lines: g.lines };
-  sale.cart = g.lines.filter(function (l) { return !isAdj(l.item); }).map(function (l) { return { name: l.item, unit: l.unit, price: l.price, listPrice: l.price, qty: l.qty, cls: l.classificationCode || '' }; });
+  sale.cart = g.lines.filter(function (l) { return !isAdj(l.item); }).map(function (l) { return { name: l.item, unit: l.unit, price: l.price, listPrice: l.price, qty: l.qty, cls: l.classificationCode || ebClsOf(l.item) }; });
   var dsc = -g.lines.filter(function (l) { return baseItem(l.item) === DISC_ITEM; }).reduce(function (a, l) { return a + l.amount; }, 0);
   if (dsc > 0 && $('saleDisc')) { sale.discU = '₮'; $('saleDisc').value = dsc; setDiscU('₮'); }
   setPay(g.pay || 'Бэлэн');
@@ -361,6 +420,15 @@ function ebEditDone(edit) {
 function ebIssueLate(key) {
   var g = ebHistGroups(45).filter(function (x) { return x.key === key; })[0]; if (!g) return;
   var lm = todayStr().slice(0, 7), rm = g.date.slice(0, 7) < lm ? g.date.slice(0, 7) : '';
+  // Буцаалттай борлуулалтыг бүтэн дүнгээр баримтжуулахгүй (буцаалтын мөр энэ жагсаалтад ордоггүй)
+  var bill = g.lines[0].bill;
+  if (bill && load(LS_REC, []).some(function (r) { return r.bill === bill && / \(буцаалт\)$/.test(r.item); })) {
+    alert('Энэ борлуулалтад буцаалт бүртгэгдсэн тул баримтын дүн зөрнө. Эндээс баримт гаргахгүй — удирдлагад хэлнэ үү.'); return;
+  }
+  var noCls = g.lines.filter(function (l) { return !isAdj(l.item) && !(l.classificationCode || ebClsOf(l.item) || ebConfig().classificationCode); });
+  if (noCls.length) {
+    alert('БҮНА код олдсонгүй:\n' + noCls.map(function (l) { return '• ' + l.item; }).join('\n') + '\n\nБарааны бүртгэлд кодыг оруулсны дараа дахин оролдоно уу.'); return;
+  }
   ptConfirm(g.date + '-ний борлуулалтад (' + fmt(g.total) + ') И-баримт гаргах уу?' + (rm ? '\n\nӨмнөх сарын (' + rm + ') баримт болж бүртгэгдэнэ.' : ''), function () {
   var req = ebBuildRequest(g.lines.map(function (l) { return { item: l.item, qty: l.qty, unit: l.unit, price: l.price, amount: l.amount, pay: l.pay, classificationCode: l.classificationCode }; }),
     g.buyerTin ? { tin: g.buyerTin } : null);
