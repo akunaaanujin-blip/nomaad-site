@@ -106,6 +106,12 @@
 .bx-days input{ width:92px; min-height:38px; }
 .bx-sum{ margin:14px 0 0; padding:10px 12px; border-radius:var(--bx-r-s); background:var(--bx-surface-2); border:1px solid var(--bx-line); font-size:13px; line-height:1.55; }
 .bx-sum b{ font-weight:600; }
+.bx-pick{ display:flex; flex-wrap:wrap; gap:6px; }
+.bx-pick:empty{ display:none; } .bx-pick + .bx-pick-row{ margin-top:6px; }
+.bx-pick .bx-chip{ height:30px; padding:0 4px 0 10px; font-size:13px; max-width:100%; }
+.bx-pick .bx-chip button{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border:0; border-radius:999px; background:transparent; color:inherit; cursor:pointer; padding:0; }
+.bx-pick .bx-chip button:hover{ background:var(--bx-surface-2); }
+.bx-pick-row{ display:flex; gap:6px; align-items:center; } .bx-pick-row input{ flex:1; min-width:0; } .bx-pick-row .bx-btn{ flex:none; min-height:44px; }
 .bx-form details{ margin-top:12px; border-top:1px solid var(--bx-line); padding-top:8px; }
 .bx-form summary{ cursor:pointer; font-size:13px; color:var(--bx-muted); padding:4px 0; }
 .bx-err{ color:var(--bx-bad); font-size:13px; min-height:18px; margin:10px 0 0; }
