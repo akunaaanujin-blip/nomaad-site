@@ -716,10 +716,15 @@ function ensureDlv() {
     '<label for="dAddr" class="d-lbl">Хаяг * <small class="muted">(хороолол, байр, тоот, орц, код)</small></label><textarea id="dAddr" rows="2" oninput="dlvAddr()"></textarea>' +
     '<div class="d-row3"><input id="dDist" list="distList" autocomplete="off" placeholder="Дүүрэг / сум"><input id="dKhoroo" inputmode="numeric" placeholder="Хороо №">' + citySelect('dCity', '') + '</div>' +
     '<div class="d-row3" style="grid-template-columns:1fr 1fr"><label>Хүргэх өдөр<input id="dDate" type="date"></label><label>Хүргэлт (₮)<input id="dFee" type="number" inputmode="numeric" min="0" oninput="calcSale()"><span class="or-print" style="display:flex;gap:4px;margin:4px 0 0;font-size:12px"><input type="checkbox" id="dFeeFree" onchange="dFeeFreeTog()">Хүргэлтгүй</span></label></div>' +
-    '<div class="pe-row"><label for="dPaid">Төлбөр</label><select id="dPaid" onchange="dPaySp()"><option>Ороогүй</option><option>Орсон</option><option value="StorePay">StorePay</option></select></div>' +
-    '<small id="dSpHint" class="pe-hint" style="display:none">StorePay: хэрэглэгч StorePay апп дээрээ баталгаажуулсныг шалгаад хадгална. Буухиа мөнгө авахгүй (дүнгүй явна).</small>' +
+    // Төлбөр — 3 товч (эзэн 2026-11-30 «төлбөрийн сонголт муу байна, ердөө орсон ороогүй л гэж байна»); утга нь өмнөх шигээ dPaid-д (Ороогүй / Орсон / StorePay)
+    '<div class="d-pay"><div class="pos-lbl">Төлбөр</div><div class="seg" id="dPaySeg">' +
+      '<button type="button" data-v="Ороогүй" onclick="dPaySet(\'Ороогүй\')">Төлөөгүй</button>' +
+      '<button type="button" data-v="Орсон" onclick="dPaySet(\'Орсон\')">Дансаар төлсөн</button>' +
+      '<button type="button" data-v="StorePay" onclick="dPaySet(\'StorePay\')">StorePay</button></div>' +
+      '<input type="hidden" id="dPaid" value="Ороогүй"><small id="dSpHint" class="pe-hint" style="display:block;margin-top:4px"></small></div>' +
     '<input id="dNote" placeholder="Хүргэлтийн тайлбар (заавал биш)">' +
     '<label class="or-print"><input type="checkbox" id="dPrint" onchange="lblWarn()"> Хадгалаад шошго хэвлэх <small class="muted lbl-warn"></small></label></div>');
+  dPaySp();
 }
 function setMode(m) {
   if (!$('posMode')) return;
@@ -739,8 +744,16 @@ function setMode(m) {
   if (typeof lblWarn === 'function') lblWarn();
   if (sale.cart) calcSale();
 }
-function dPaySp() { var h = $('dSpHint'); if (h) h.style.display = $('dPaid') && $('dPaid').value === 'StorePay' ? '' : 'none'; }   // StorePay-ээр төлсөн захиалга (2026-11-30)
-function dlvReset() { if ($('dPaid') && $('dPaid').value === 'StorePay') { $('dPaid').value = 'Ороогүй'; dPaySp(); } if ($('dFeeFree')) { $('dFeeFree').checked = false; $('dFee').disabled = false; } ['dPhone', 'dName', 'dPhone2', 'dAddr', 'dKhoroo', 'dNote', 'dFee'].forEach(function (k) { if ($(k)) $(k).value = ''; }); if ($('dDist')) $('dDist').value = ''; if ($('dCity')) $('dCity').value = ''; if ($('dHint')) $('dHint').textContent = ''; }
+var D_PAY_HINT = { 'Ороогүй': 'Хэрэглэгч хараахан төлөөгүй — Буухиа хүргэхдээ мөнгийг нь авна (дансаар шилжүүлбэл дараа нь «Төлбөр орсон» болгоно).',
+  'Орсон': 'Хэрэглэгч манай дансанд шилжүүлсэн — Буухиа мөнгө авахгүй. Удирдлага банкаар шалгана.',
+  StorePay: 'Хэрэглэгч StorePay апп дээрээ баталгаажуулсныг шалгаад хадгална — Буухиа мөнгө авахгүй.' };
+function dPaySet(v) { if ($('dPaid')) $('dPaid').value = D_PAY_HINT[v] ? v : 'Ороогүй'; dPaySp(); }
+function dPaySp() {   // товчны тэмдэг + тайлбар (StorePay-ээр төлсөн захиалга 2026-11-30)
+  var v = $('dPaid') ? $('dPaid').value : 'Ороогүй', s = $('dPaySeg'), h = $('dSpHint');
+  if (s) [].forEach.call(s.children, function (b) { b.classList.toggle('on', b.dataset.v === v); });
+  if (h) h.textContent = D_PAY_HINT[v] || '';
+}
+function dlvReset() { dPaySet('Ороогүй'); if ($('dFeeFree')) { $('dFeeFree').checked = false; $('dFee').disabled = false; } ['dPhone', 'dName', 'dPhone2', 'dAddr', 'dKhoroo', 'dNote', 'dFee'].forEach(function (k) { if ($(k)) $(k).value = ''; }); if ($('dDist')) $('dDist').value = ''; if ($('dCity')) $('dCity').value = ''; if ($('dHint')) $('dHint').textContent = ''; }
 function dlvAddr() {
   var t = $('dAddr').value;
   var g = addrGuess(t);   // эхлээд аймаг/сум, олдохгүй бол л УБ-ын дүүрэг
