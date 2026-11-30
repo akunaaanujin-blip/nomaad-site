@@ -374,7 +374,7 @@ window.addEventListener('online', netPill); window.addEventListener('offline', n
 // Мөр бүр: нэг эсвэл олон бараа, $ дүн (олон бараатай бол тэнцүү хуваана), төрөл (poster / reel), эхэлсэн / дууссан огноо.
 // Бичлэг бүр: biz = төсвийн компани, date = эхэлсэн өдөр, qty = хоног, price = $, unit = USD, amount = ≈₮ (төсвийн ₮ × $ хувь), note = төрөл, bill = төсвийн дугаар.
 // Төсөв банкаар төлөгдөхөд удирдлага тулгана (Дт 7120 #BGT:…).
-var bbData = { budgets: [], rows: [] }, bbLoaded = false, bbCur = null, BOOST_KINDS = ['poster', 'reel'];
+var bbData = { budgets: [], rows: [] }, bbLoaded = false, bbCur = null, bbOldOn = false, BOOST_KINDS = ['poster', 'reel'];   // bbOldOn — хуучин BGT дэлгэц нээлттэй (хоцорсон хариу шинэ дэлгэцийг дарахгүй)
 function boostCoName(k) { return ({ cozy: 'Cozy', meat: 'Мах', travel: 'NOMAAD' })[k] || (BUSINESSES[k] || {}).name || k; }
 function boostAddDays(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return todayStr(d); }
 function boostProds(biz) {   // тухайн компанийн барааны нэрс (өөрийн дэлгүүр — Sheet-ийн жагсаалт)
@@ -392,18 +392,19 @@ function loadBoostBud() {
   if (!API_URL || !session || !session.token) { bbLoaded = true; return; }
   fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'boost_bud', token: session.token }) })
     .then(function (r) { return r.json(); })
-    .then(function (d) { bbLoaded = true; if (d && d.status === 'ok') bbData = { budgets: d.budgets || [], rows: d.rows || [] }; if (shellView === 'boost' && !bbCur) bbDraw(); })
-    .catch(function () { bbLoaded = true; if (shellView === 'boost' && !bbCur) bbDraw(); });
+    .then(function (d) { bbLoaded = true; if (d && d.status === 'ok') bbData = { budgets: d.budgets || [], rows: d.rows || [] }; if (shellView === 'boost' && !bbCur && bbOldOn) bbDraw(); })
+    .catch(function () { bbLoaded = true; if (shellView === 'boost' && !bbCur && bbOldOn) bbDraw(); });
 }
 function renderBoostOld() {   // хуучин BGT төсөв (түүх)
   if (load('nb_boost_reset', '') !== BOOST_RESET) { save(LS_REC, load(LS_REC, []).filter(function (r) { return r.type !== 'boost'; })); save('nb_boost_reset', BOOST_RESET); }   // шинээр эхэлсэн
   $('bbForm').style.display = 'none'; $('bbList').style.display = '';
-  bbCur = null; bbDraw(); loadBoostBud();
+  bbCur = null; bbOldOn = true; bbDraw(); loadBoostBud();
 }
 function bbDraw() {
   $('bbForm').style.display = 'none'; $('bbList').style.display = '';
   var t = todayStr(), L = bbData.budgets.slice().sort(function (a, b) { return a.from < b.from ? 1 : -1; });
-  $('bbList').innerHTML = !bbLoaded && !L.length ? '<div class="card muted">Ачаалж байна…</div>' : L.length ? L.map(function (b) {
+  var top = '<div class="card"><small class="muted" style="display:block">Энд зөвхөн удирдлагын гаргасан «BGT» төсөвт задаргаа бичнэ. Төсөвгүй шинэ Boost бол «＋ Шинэ Boost бүртгэх».</small><button class="btn" style="margin-top:8px" onclick="renderBoost()">＋ Шинэ Boost бүртгэх</button></div>';   // эзэн 2026-11-30: ажилтан хуучин задаргаа руу орж шинэ boost нэмж чадахгүй байсан
+  $('bbList').innerHTML = top + (!bbLoaded && !L.length ? '<div class="card muted">Ачаалж байна…</div>' : L.length ? L.map(function (b) {
     var R0 = bbMine(b.id), usd = Math.round(R0.reduce(function (a, r) { return a + (Number(r.price) || 0); }, 0) * 100) / 100, to = bbTo(b);
     var per = to < t ? 'Дууссан' : b.from > t ? 'Эхлээгүй' : '<span style="color:var(--green)">Явж байна</span>';
     var left = b.usd ? Math.round((b.usd - usd) * 100) / 100 : null;
@@ -413,7 +414,7 @@ function bbDraw() {
         return '<small style="display:block">' + esc(r.item) + ' · $' + r.price + (r.note ? ' · ' + esc(r.note) : '') + ' · ' + String(r.date).slice(5) + ' – ' + boostAddDays(r.date, Math.max(1, Number(r.qty) || 1) - 1).slice(5) + (r.staff && r.staff !== staffName ? ' · ' + esc(r.staff) : '') + '</small>'; }).join('') +
         '<small style="display:block;margin-top:4px"><b>Бичсэн $' + usd + '</b>' + (left !== null ? (left > 0.004 ? ' · үлдсэн $' + left : left < -0.004 ? ' · <span style="color:var(--red)">$' + (-left) + ' хэтэрсэн</span>' : ' · бүгдийг задалсан') : '') + '</small></div>' : '<p class="muted" style="margin:6px 0 0">Задаргаа бичээгүй байна</p>') +
       '<button class="btn" style="margin-top:8px" onclick="bbOpen(' + esc(JSON.stringify(b.id)) + ')">' + (R0.length ? '+ Задаргаа нэмэх' : 'Задаргаа бичих') + '</button></div>';
-  }).join('') : '<div class="card muted">Удирдлагаас Boost төсөв ирээгүй байна.</div>';
+  }).join('') : '<div class="card muted">Удирдлагаас «BGT» төсөв ирээгүй байна.</div>');
 }
 function bbOpen(id) {
   var b = bbData.budgets.filter(function (x) { return x.id === id; })[0]; if (!b) return;
@@ -714,7 +715,9 @@ function ensureDlv() {
     '<div class="pe-row"><label for="dPhone2">Нэмэлт утас</label><input id="dPhone2" inputmode="tel" maxlength="12"></div>' +
     '<label for="dAddr" class="d-lbl">Хаяг * <small class="muted">(хороолол, байр, тоот, орц, код)</small></label><textarea id="dAddr" rows="2" oninput="dlvAddr()"></textarea>' +
     '<div class="d-row3"><input id="dDist" list="distList" autocomplete="off" placeholder="Дүүрэг / сум"><input id="dKhoroo" inputmode="numeric" placeholder="Хороо №">' + citySelect('dCity', '') + '</div>' +
-    '<div class="d-row3"><label>Хүргэх өдөр<input id="dDate" type="date"></label><label>Хүргэлт (₮)<input id="dFee" type="number" inputmode="numeric" min="0" oninput="calcSale()"><span class="or-print" style="display:flex;gap:4px;margin:4px 0 0;font-size:12px"><input type="checkbox" id="dFeeFree" onchange="dFeeFreeTog()">Хүргэлтгүй</span></label><label>Төлбөр<select id="dPaid"><option>Ороогүй</option><option>Орсон</option></select></label></div>' +
+    '<div class="d-row3" style="grid-template-columns:1fr 1fr"><label>Хүргэх өдөр<input id="dDate" type="date"></label><label>Хүргэлт (₮)<input id="dFee" type="number" inputmode="numeric" min="0" oninput="calcSale()"><span class="or-print" style="display:flex;gap:4px;margin:4px 0 0;font-size:12px"><input type="checkbox" id="dFeeFree" onchange="dFeeFreeTog()">Хүргэлтгүй</span></label></div>' +
+    '<div class="pe-row"><label for="dPaid">Төлбөр</label><select id="dPaid" onchange="dPaySp()"><option>Ороогүй</option><option>Орсон</option><option value="StorePay">StorePay</option></select></div>' +
+    '<small id="dSpHint" class="pe-hint" style="display:none">StorePay: хэрэглэгч StorePay апп дээрээ баталгаажуулсныг шалгаад хадгална. Буухиа мөнгө авахгүй (дүнгүй явна).</small>' +
     '<input id="dNote" placeholder="Хүргэлтийн тайлбар (заавал биш)">' +
     '<label class="or-print"><input type="checkbox" id="dPrint" onchange="lblWarn()"> Хадгалаад шошго хэвлэх <small class="muted lbl-warn"></small></label></div>');
 }
@@ -736,7 +739,8 @@ function setMode(m) {
   if (typeof lblWarn === 'function') lblWarn();
   if (sale.cart) calcSale();
 }
-function dlvReset() { if ($('dFeeFree')) { $('dFeeFree').checked = false; $('dFee').disabled = false; } ['dPhone', 'dName', 'dPhone2', 'dAddr', 'dKhoroo', 'dNote', 'dFee'].forEach(function (k) { if ($(k)) $(k).value = ''; }); if ($('dDist')) $('dDist').value = ''; if ($('dCity')) $('dCity').value = ''; if ($('dHint')) $('dHint').textContent = ''; }
+function dPaySp() { var h = $('dSpHint'); if (h) h.style.display = $('dPaid') && $('dPaid').value === 'StorePay' ? '' : 'none'; }   // StorePay-ээр төлсөн захиалга (2026-11-30)
+function dlvReset() { if ($('dPaid') && $('dPaid').value === 'StorePay') { $('dPaid').value = 'Ороогүй'; dPaySp(); } if ($('dFeeFree')) { $('dFeeFree').checked = false; $('dFee').disabled = false; } ['dPhone', 'dName', 'dPhone2', 'dAddr', 'dKhoroo', 'dNote', 'dFee'].forEach(function (k) { if ($(k)) $(k).value = ''; }); if ($('dDist')) $('dDist').value = ''; if ($('dCity')) $('dCity').value = ''; if ($('dHint')) $('dHint').textContent = ''; }
 function dlvAddr() {
   var t = $('dAddr').value;
   var g = addrGuess(t);   // эхлээд аймаг/сум, олдохгүй бол л УБ-ын дүүрэг
@@ -772,14 +776,14 @@ function submitDelivery() {
   var o = { customer: $('dName').value.trim(), phone: phone, phone2: String($('dPhone2').value).replace(/\D/g, ''), city: $('dCity').value,
     district: $('dDist').value, khoroo: khorooNum($('dKhoroo').value), address: $('dAddr').value.trim(), items: items,
     amount: Math.round(items.reduce(function (a, x) { return a + x.qty * x.price; }, 0)), deliverDate: $('dDate').value,
-    payType: 'Шилжүүлэг', paid: $('dPaid').value, status: 'Шинэ', note: $('dNote').value.trim() };
+    payType: $('dPaid').value === 'StorePay' ? 'StorePay' : 'Шилжүүлэг', paid: $('dPaid').value === 'Орсон' ? 'Орсон' : 'Ороогүй', status: 'Шинэ', note: $('dNote').value.trim() };   // StorePay — борлуулалт «StorePay», Буухиа дүнгүй
   if (typeof ordShort === 'function' && ordShort(o).length) toast('Анхаар: үлдэгдэл хүрэлцэхгүй — орлого ортол буухиад өгөх боломжгүй');
   var doPrint = $('dPrint').checked; save('nb_lbl_auto', doPrint);
   saveOrder(o, function (saved) {
     closeSheet('saleSheet'); dlvReset(); toast('Захиалга бүртгэгдлээ');
     if (typeof ordTab !== 'undefined') { ordTab = 'new'; renderOrders(); }
     if (doPrint && typeof lblQuick === 'function') lblQuick([saved.id]);
-    else if (saved.paid !== 'Орсон' && typeof copyPayMsg === 'function') copyPayMsg(saved.id);
+    else if (saved.paid !== 'Орсон' && saved.payType !== 'StorePay' && typeof copyPayMsg === 'function') copyPayMsg(saved.id);   // StorePay-д дансны мессеж хэрэггүй
   });
 }
 
@@ -2043,27 +2047,29 @@ function resImgOpen(id) {
 
 // ═══ Долоо хоногийн Boost (Да–Ня): ажилтан НЭГ удаа — бараа, нийт төсөв, хоног (линк, зураг — заавал биш). Өдөр бүр/дуусахад юу ч бичихгүй ═══
 var bwS = null, bwSel = [], bwImg = '', bwBody = null;
-function renderBoost() { bwSel = []; bwImg = ''; bwBody = null; $('bbForm').style.display = 'none'; $('bbList').style.display = ''; $('bbList').innerHTML = '<div class="card muted">Ачаалж байна…</div>'; bwLoad(); }
+function renderBoost() { bwSel = []; bwImg = ''; bwBody = null; bbOldOn = false; bbCur = null; $('bbForm').style.display = 'none'; $('bbList').style.display = ''; $('bbList').innerHTML = '<div class="card muted">Ачаалж байна…</div>'; bwLoad(); }
 function bwLoad() {
   postJSON({ type: 'staff_boost', token: session.token, op: 'state' }, function (err, d) {
+    if (bbOldOn || shellView !== 'boost') return;   // хэрэглэгч хуучин төсөв рүү / өөр хуудас руу шилжсэн
     if (err || !d || d.status !== 'ok') { $('bbList').innerHTML = '<div class="card">Ачаалж чадсангүй. <button class="btn ghost" onclick="renderBoost()">Дахин</button></div>' + bwOldLink(); return; }
     bwS = d; bwDraw();
   });
 }
-function bwOldLink() { return '<p style="margin-top:10px"><button class="btn ghost" onclick="renderBoostOld()">Хуучин «BGT» төсөв</button></p>'; }
+function bwOldLink() { return '<p style="margin-top:10px"><button class="btn ghost" onclick="renderBoostOld()">Удирдлагын «BGT» төсвийн задаргаа</button></p>'; }
 function bwUsd(v) { return '$' + (Math.round(v * 100) / 100); }
 function bwSt(b) { var t = todayStr(); if (b.status === 'Хүлээгдэж') return '<span style="color:var(--amber,#b45309)">Нэмэлт төсөв хүлээж байна</span>'; if (b.status !== 'Идэвхтэй') return esc(b.status); return b.end < t ? 'Дууссан' : b.start > t ? 'Эхлээгүй' : '<span style="color:var(--green)">Явж байна</span>'; }
 function bwDraw() {
   var d = bwS, w = d.week;
   var head = '<div class="card"><small class="muted">' + esc(w.week) + ' · ' + w.mon.slice(5) + ' – ' + w.sun.slice(5) + '</small><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><b>Үлдсэн төсөв</b><span class="amt">' +
     (d.leftUsd != null ? bwUsd(d.leftUsd) + ' <small class="muted">· ' + fmt(d.left) + '</small>' : fmt(d.left)) + '</span></div>' +
-    '<button class="btn" style="margin-top:10px" onclick="bwForm()">＋ Boost бүртгэх</button></div>';
+    (d.hasBudget === false ? '<small class="muted" style="display:block;margin-top:4px">Энэ долоо хоногийн төсөв хараахан гараагүй. Boost-оо бүртгэвэл удирдлагад төсөв хүсэлт очно — батлахад идэвхжинэ.</small>' : '') +
+    '<button class="btn" style="margin-top:10px" onclick="bwForm()">＋ Шинэ Boost бүртгэх</button></div>';
   var mine = (d.mine || []).slice().sort(function (a, b) { return a.reg < b.reg ? 1 : -1; });
   var list = '<h3 style="margin:14px 0 6px">Миний Boost</h3>' + (mine.length ? mine.map(function (b) {
     var amt = b.cur === 'USD' ? bwUsd(b.budget) + ' <small class="muted">· ' + fmt(b.mnt) + '</small>' : fmt(b.mnt);
     var act = b.actualSt === 'Баталгаажсан' ? 'Бодит: ' + (b.cur === 'USD' ? bwUsd(b.actual) + ' · ' : '') + fmt(b.actualMnt) : '<span class="muted">Бодит зарцуулалт баталгаажаагүй</span>';
     return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(b.items.join(', ')) + '</b><span class="amt">' + amt + '</span></div>' +
-      '<small class="muted" style="display:block">' + b.start.slice(5) + ' – ' + b.end.slice(5) + ' · ' + b.days + ' хоног' + (b.page ? ' · ' + esc(b.page) : '') + '</small><small style="display:block;margin-top:2px">' + bwSt(b) + ' · ' + act + '</small></div>';
+      '<small class="muted" style="display:block">' + b.start.slice(5) + ' – ' + b.end.slice(5) + ' · ' + b.days + ' хоног' + (b.page ? ' · ' + esc(b.page) : '') + (b.note ? ' · ' + esc(b.note) : '') + '</small><small style="display:block;margin-top:2px">' + bwSt(b) + ' · ' + act + '</small></div>';
   }).join('') : '<div class="card muted">Бүртгэсэн Boost алга.</div>');
   $('bbList').innerHTML = head + list + bwOldLink();
 }
@@ -2076,8 +2082,9 @@ function bwForm() {
     '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="bwGen" style="width:auto" onchange="bwChips()"> Ерөнхий реклам (тодорхой бараагүй)</label>' +
     '<label>2. Нийт Boost төсөв</label><div style="display:flex;gap:6px"><input id="bwAmt" type="number" inputmode="decimal" min="0" step="0.01" style="flex:1"><select id="bwCur" style="width:90px"><option value="USD">$</option><option value="MNT">₮</option></select></div>' +
     '<label>3. Хэдэн хоног</label><input id="bwDays" type="number" inputmode="numeric" min="1" max="31" value="7">' +
-    '<details style="margin-top:10px"><summary class="muted">Нэмэлт (заавал биш): эхлэх өдөр, пэйж, пост линк, screenshot</summary>' +
-    '<label>Эхлэх өдөр</label><input id="bwStart" type="date" value="' + todayStr() + '" min="' + todayStr() + '">' +
+    '<label>4. Эхэлсэн өдөр <small class="muted">(аль хэдийн эхэлсэн бол 7 хоног хүртэл хойш)</small></label><input id="bwStart" type="date" value="' + todayStr() + '" min="' + boostAddDays(todayStr(), -7) + '" max="' + boostAddDays(todayStr(), 7) + '">' +
+    '<label>Тэмдэглэл <small class="muted">(заавал биш)</small></label><input id="bwNote" maxlength="120" placeholder="Жишээ: reel, шинэ ирсэн бараа">' +
+    '<details style="margin-top:10px"><summary class="muted">Нэмэлт (заавал биш): пэйж, пост линк, screenshot</summary>' +
     ((d.pages || []).length ? '<label>Facebook пэйж</label><select id="bwPage"><option value="">—</option>' + d.pages.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') + '</select>' : '') +
     '<label>Facebook постын линк</label><input id="bwLink" type="url" placeholder="https://facebook.com/…">' +
     '<label>Screenshot</label><input id="bwFile" type="file" accept="image/*" onchange="bwPick(this)"><small class="muted" id="bwImgOk"></small></details>' +
@@ -2096,13 +2103,13 @@ function bwSave() {
   var link = $('bwLink').value.trim(); if (link && !/^https?:\/\/\S{4,}/.test(link)) return msg('Линк https://… хэлбэртэй байна');
   bwBody = bwBody || { id: 'BC' + Date.now() + '-' + Math.floor(Math.random() * 1e4) };   // давтан дарахад ижил ID (давхар бүртгэгдэхгүй)
   var body = { type: 'staff_boost', token: session.token, op: 'register', id: bwBody.id, items: gen ? [] : bwSel, general: gen, amount: amt, cur: $('bwCur').value, days: days,
-    start: $('bwStart').value || todayStr(), page: $('bwPage') ? $('bwPage').value : '', link: link, img: bwImg };
+    start: $('bwStart').value || todayStr(), page: $('bwPage') ? $('bwPage').value : '', link: link, img: bwImg, note: $('bwNote') ? $('bwNote').value.trim() : '' };
   $('bwSave').disabled = true; msg('');
   postJSON(body, function (err, d) {
     $('bwSave').disabled = false;
     if (err) return msg('Интернэт холболтоо шалгаад дахин «Бүртгэх» дарна уу (давхар бүртгэгдэхгүй)');
-    if (!d || d.status !== 'ok') return msg({ start: 'Эхлэх өдөр өнөөдрөөс 7 хоногийн дотор байна', locked: 'Тэр хугацаа түгжигдсэн', no_budget: 'Энэ долоо хоногт $ төсөв гараагүй байна', page: 'Пэйж буруу', fields: 'Талбараа шалгана уу' }[d && d.error] || 'Хадгалж чадсангүй');
-    toast(d.boostStatus === 'Хүлээгдэж' ? 'Төсөв хүрэлцэхгүй — удирдлагаас нэмэлт ' + fmt(d.short) + ' хүссэн' : 'Boost бүртгэгдлээ' + (d.end ? ' (' + d.end.slice(5) + ' хүртэл)' : ''));
+    if (!d || d.status !== 'ok') return msg({ start: 'Эхэлсэн өдөр өнөөдрөөс ±7 хоногийн дотор байна', locked: 'Тэр хугацаа түгжигдсэн', no_budget: '$ ханш тодорхойгүй — ₮-өөр бичнэ үү (удирдлага ханшаа тавина)', page: 'Пэйж буруу', fields: 'Талбараа шалгана уу' }[d && d.error] || 'Хадгалж чадсангүй');
+    toast(d.boostStatus === 'Хүлээгдэж' ? (bwS && bwS.hasBudget === false ? 'Бүртгэгдлээ — удирдлагад ' + fmt(d.short) + ' төсөв хүссэн' : 'Төсөв хүрэлцэхгүй — удирдлагаас нэмэлт ' + fmt(d.short) + ' хүссэн') : 'Boost бүртгэгдлээ' + (d.end ? ' (' + d.end.slice(5) + ' хүртэл)' : ''));
     renderBoost();
   });
 }

@@ -275,6 +275,7 @@ function mgCalc(o, x, J, rp) {
     if (J.sp && J.sp.left > 0.5) { var ns = mgDays(J.sp.d || since); return ns > MG_WAIT ? r('sp', J.sp.left, ns, 'StorePay', false, J.sp.d) : null; }
   }
   if (o.status !== 'Хүргэгдсэн') return null;
+  if (!J && o.payType === 'StorePay') return null;   // ажилтан: StorePay-ээр төлсөн — мөнгийг StorePay шилжүүлнэ (удирдлага журналаар «StorePay-ээс авах»)
   if (ebc) return !J && ask ? r('eb', o.amount, n, 'Буухиа', true) : null;   // удирдлага: журналаар (дээр); ажилтан: Буухиагийн тайланд «авсан» хоосон
   if (cf) { if (!J) return null; var due = typeof ordDue === 'function' ? ordDue(o) - (J.sp ? J.sp.left : 0) : J.c ? J.c.left : 0; return due > 0.5 ? r('part', due, n) : null; }
   if (o.paid === 'Орсон') return null;   // ажилтан «орсон» гэж тэмдэглэсэн — удирдлага банкаар шалгана («Шалгах»)

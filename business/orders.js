@@ -101,7 +101,8 @@ function ordCustomer(o) { return (o.customer ? o.customer + ' ' : '') + o.phone;
 // Буухиагаар хүргэсэн мөнгө (бэлнээр авсан ч) дансанд шилжиж ирдэг тул «Шилжүүлэг» (харилцах) гэж бичнэ — дэлгүүрийн кассыг хөндөхгүй
 // Удирдлага баталгаажуулсан (o.confirmed) бол мөнгө нь урьдчилгаа (3802)-д байгаа → бараа өгөхөд орлого болно;
 // бусад үед дансаар (1101) — хэрэглэгчийн шийдвэр: Cozy-гийн бүх захиалга дансаар төлөгддөг, авлагаар бичихгүй.
-function ordSalePay(o) { return o.confirmed ? 'Урьдчилгаа' : 'Шилжүүлэг'; }
+// StorePay-ээр төлсөн захиалга (payType «StorePay», 2026-11-30) — борлуулалт «StorePay» (журнал: Дт 1201 StorePay 92% + 8% шимтгэл 7201), Буухиа дүнгүй
+function ordSalePay(o) { return o.confirmed ? 'Урьдчилгаа' : o.payType === 'StorePay' ? 'StorePay' : 'Шилжүүлэг'; }
 function ordBook(o, prev) {
   var sold = /^yes:/.test(o.saleDone || ''), salePay = sold ? o.saleDone.slice(4) : '';
   var lines = function (sign, pay) {
@@ -255,6 +256,7 @@ function submitOrder2() {
     items: ordCart.slice().concat(ordDiscLines(prev)).concat(ordFeeVal() ? [{ name: FEE_ITEM, qty: 1, price: ordFeeVal() }] : []),
     amount: Math.round(ordCartTotal() + ordDiscLines(prev).reduce(function (a, x) { return a + x.qty * x.price; }, 0)), deliverDate: $('orDate').value,
     payType: $('orPayType').value, courier: $('orCourier') ? $('orCourier').value : prev.courier || '', paid: $('orPaid').value, status: ordEdit ? $('orStatus').value : 'Шинэ', note: $('orNote').value.trim() });
+  var spChg = prev.id && /^yes:/.test(prev.saleDone || '') && (prev.payType === 'StorePay') !== (o.payType === 'StorePay');   // илгээгдсэн захиалгын борлуулалт аль хэдийн бичигдсэн
   var __ptK = function () {  var bad = ordBook(o, prev);
   if (bad) { alert('Үлдэгдэл хүрэлцэхгүй — хүргэлтэд гаргах боломжгүй:\n\n' + bad + '\n\nУдирдлагаар орлого бүртгүүлсний дараа дахин оролдоно уу.'); loadStock(); return; }
   if (!prev.id && ordShort(o).length) toast('Анхаар: үлдэгдэл хүрэлцэхгүй — орлого ортол буухиад өгөх боломжгүй');
@@ -262,6 +264,7 @@ function submitOrder2() {
   if ($('orPrint')) save('nb_lbl_auto', doPrint);
   saveOrder(o, function (saved) {
     closeSheet('orderSheet'); toast(prev.id ? 'Хадгалагдлаа' : 'Захиалга бүртгэгдлээ');
+    if (spChg) alert('Энэ захиалга Буухиад өгөгдсөн тул борлуулалт нь өмнөх төлбөрийн хэлбэрээр бичигдсэн хэвээр.\nStorePay болгохыг удирдлагад хэлнэ үү (самбараас солино).');
     if (doPrint && typeof lblQuick === 'function') lblQuick([saved.id]);   // «Хадгалаад шошго хэвлэх»
     else if (!prev.id && saved.paid !== 'Орсон') copyPayMsg(saved.id);
   });
@@ -430,7 +433,7 @@ function renderOrders() {
       '<td class="c-m num" data-l="Дүн">' + fmt(o.amount) + (fee ? '<small>хүргэлт ' + fmt(fee) + '</small>' : '') + '</td>' +
       '<td class="c-s" data-l="Төлөв"><span class="st ' + (o.ebCode === 'бусад' && o.status === 'Буухиад өгсөн' ? 'y' : STC[o.status] || 'b') + '">' + esc(ordStName(o)) + '</span>' + ret + ordEbInfo(o) +
         '<small><span class="st ' + (o.confirmed || o.paid === 'Орсон' ? 'g' : 'n') + '">' + (o.confirmed ? 'Төлбөр баталгаажсан' : 'Төлбөр ' + esc((o.paid || 'Ороогүй').toLowerCase())) + '</span></small>' + mgTag(ordMg(o)) +
-        (!o.confirmed && ordRP(o.id) === 'StorePay' && ordEbInfo(o).indexOf('StorePay') < 0 ? mgSpTag() : '') + '</td>' +   // StorePay-ээр төлсөн — ягаан (2026-11-28)
+        (!o.confirmed && (ordRP(o.id) === 'StorePay' || o.payType === 'StorePay') && ordEbInfo(o).indexOf('StorePay') < 0 ? mgSpTag() : '') + '</td>' +   // StorePay-ээр төлсөн — ягаан (2026-11-28)
       '<td class="c-x" data-l="">' + (o.pending ? '' : '<button class="mini lbl-q" onclick="lblQuick([\'' + o.id + '\'])" title="Шошго хэвлэх">Хэвлэх</button>') + acts + '</td></tr>';
   };
   // Хүргэгдсэн захиалга доороо хураагдана (дарж дэлгэнэ); хайлт хийж байхад дэлгэгдсэн
@@ -500,7 +503,7 @@ function dlvWrap() {
   if (!w) { var wrap = document.querySelector('#main .wrap'); if (!wrap) return null; w = document.createElement('div'); w.id = 'dlvView'; w.setAttribute('data-view', 'dlv'); w.style.display = 'none'; wrap.appendChild(w); }
   return w;
 }
-function dlvCod(o) { return o.paid === 'Орсон' || o.confirmed ? 0 : Number(o.amount) || 0; }
+function dlvCod(o) { return o.paid === 'Орсон' || o.confirmed || o.payType === 'StorePay' ? 0 : Number(o.amount) || 0; }
 window.ebRedraw = function (keep) {
   renderDlv();
   if (keep) { var q = document.getElementById('ebQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
