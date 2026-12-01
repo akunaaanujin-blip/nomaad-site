@@ -171,7 +171,7 @@ function navMenu() {   // зөвхөн хуудсууд — үйлдлийн т�
   if (typeof qtOn === 'function' && qtOn(BIZ_KEY)) g.push(['quote', 'Үнийн санал', function () { showView('quote'); }]);   // харилцагчид PDF (quote.js, эзэн 2026-12-01)
   if (typeof shopStaffOn === 'function' && shopStaffOn()) g.push(['web', 'Вэб дэлгүүр', function () { showView('web'); }]);   // зураг, тайлбар (shopstaff.js)
   if (BIZ.boost && $('boostView')) g.push(['boost', 'Boost', function () { showView('boost'); }]);
-  if (typeof zvRender === 'function') g.push(['guide', 'Заавар', function () { showView('guide'); }]);   // ажлын заавар, шалгах хуудас (zaavar.js, эзэн 2026-11-28)
+  // «Заавар» зүүн цэснээс хассан (эзэн 12-01 «бүүст хэсгээс доош нуу») — нүүрний «Өнөөдрийн шалгах хуудас › Заавар», «Бусад»-аас нээгдэнэ   // ажлын заавар, шалгах хуудас (zaavar.js, эзэн 2026-11-28)
   return [{ t: '', items: g }];
 }
 function buildShell() {
@@ -224,7 +224,7 @@ function renderNav() {
       return '<div class="ep-grp">' + (grp.t ? '<div class="ep-grp-t">' + esc(grp.t) + '</div>' : '') + grp.items.map(function (it, ii) {
         return '<a class="ep-it' + (it[0] === cur || (it[0] === 'dash' && (cur === 'orders' || cur === 'dlv')) || (it[0] === 'home' && cur === 'more') ? ' on' : '') + '" onclick="navGo(' + gi + ',' + ii + ')">' + esc(it[1]) + '</a>';
       }).join('') + '</div>';
-    }).join('') + bizSwitch() + '<div class="ep-foot">NOMAAD · ажилтны хуудас</div>';
+    }).join('');   // «Өөр дэлгүүр», хөл бичгийг хассан (эзэн 12-01) — дэлгүүр солих: дээд талын сонгогч, «Бусад»
 }
 function bizSwitch() {   // нэг эрхээр хэд хэдэн дэлгүүрт ажилладаг бол бусад дэлгүүр рүү шилжих
   var L = (session && session.bizes || []).filter(function (b) { return b !== BIZ_KEY && BUSINESSES[b] && !BUSINESSES[b].hidden; });
