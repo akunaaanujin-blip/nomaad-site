@@ -2091,7 +2091,7 @@ function bxDraw() {
   var kp = function (lbl, v, em, cls) { return '<div class="bx-kpi' + (cls ? ' ' + cls : '') + '"><small>' + lbl + '</small><b>' + v + '</b>' + (em ? '<em>' + em + '</em>' : '') + '</div>'; };
   var na = st === 'none' ? '—' : null;
   var kpis = '<div class="bx-kpis">' + kp('Батлагдсан', na || M('total', B.total), st === 'none' ? 'батлагдаагүй' : '') + kp('Хуваарилсан', M('allocated', B.allocated), B.pending ? B.pending + ' хүсэлт хүлээгдэж' : '') +
-    kp('Бодит зарцуулалт', M('actual', B.actual), B.unverified ? 'баталгаажаагүй ' + M('unverified', B.unverified) : 'баталгаажсан') + kp('Зарцуулаагүй', M('allocUnspent', B.allocUnspent), 'хуваарилсан боловч') + '</div>';
+    kp('Бодит зарцуулалт', M('actual', B.actual), B.unverified ? 'баталгаажаагүй ' + M('unverified', B.unverified) : B.actual > 0.5 ? 'баталгаажсан' : 'Boost бүртгэгдээгүй') + kp('Зарцуулаагүй', M('allocUnspent', B.allocUnspent), 'хуваарилсан боловч') + '</div>';
   var tot = u ? u.total : B.total, sp = u ? u.actual : B.actual, au = u ? u.allocUnspent : B.allocUnspent, ov = u ? u.overrun : B.total < B.actual ? B.actual - B.total : 0;
   var bar = st === 'none' ? '' : bxBar(tot, sp, au, ov) + '<div class="bx-leg"><span><i class="s"></i>Бодит</span><span><i class="a"></i>Хуваарилсан, зарцуулаагүй</span><span><i class="v"></i>Боломжтой</span>' + (ov > 0 ? '<span><i class="o"></i>Хэтэрсэн</span>' : '') + '</div>';
   var rateN = u && !d.rateOk && d.rate ? '<div class="bx-note warn">' + bxI('info') + '<span>Энэ долоо хоногийн $ ханш батлагдаагүй — ₮ дүн өмнөх ханшаар ($1 = ' + fmt(d.rate) + ') урьдчилсан.</span></div>' : '';

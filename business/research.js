@@ -10,13 +10,15 @@ function researchLoad(force) {
   post({ type: 'admin_research' }, function (err, d) {
     resAdm.loading = false;
     if (err) { toast('Судалгаа ачаалсангүй: ' + err); if (!resAdm.items) resAdm.items = []; return; }
-    resAdm.items = d.items || []; resAdm.me = d.me || '';
+    resAdm.items = d.items || []; resAdm.me = d.me || ''; resAdm.at = Date.now();
     if (state.view === 'company' && state.module === 'products' && state.sub.products === 'research') render();
   });
 }
 function resAdmMoney(n, c) { return n ? (c && c !== 'MNT' ? (RES_ADM_SYM[c] || '') + Number(n).toLocaleString('en-US') : fmt(n)) : ''; }
 function researchView() {
   if (!resAdm.items) { researchLoad(); return '<p class="muted">Ачаалж байна…</p>'; }
+  // Хуудсанд дахин ороход ажилтны шинээр оруулсныг өөрөө татна (эзэн 2026-12-01 «ажилтны бүртгэсэн судалгаа удирдлагад харагдахгүй»); хайлт бичиж байхад саад болохгүй
+  if (Date.now() - (resAdm.at || 0) > 20000 && !(document.activeElement && document.activeElement.id === 'resAQ')) researchLoad(true);
   var L = resAdm.items, bz = {}, own = isOwner(), q = resAdm.q.toLowerCase().trim();
   L.forEach(function (r) { bz[r.biz] = r.bizName || r.biz; });
   var V = L.filter(function (r) {

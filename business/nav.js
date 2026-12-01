@@ -320,6 +320,22 @@ function homeView() {
     ['Барааны хөрөнгө', Math.abs(inv) >= 0.5 ? mny(inv) : '—', 'v-inv', 'products/stock', 'өртгөөр']];
   var kpis = '<div class="fn-kpis pt-kpis5">' + kp.map(function (k) {
     return '<button type="button" class="fn-kpi pt-kpi" onclick="navGo(\'' + k[3] + '\')" title="Эх тайлан руу"><small>' + k[0] + '</small><b class="' + (k[1] === '—' ? 'v-unknown' : k[2]) + '">' + k[1] + '</b><em>' + k[4] + '</em></button>'; }).join('') + '</div>';
+  // Champagne 4b (эзэн 12-01 баталсан загвар): хоёрдогч үзүүлэлт — шинэ томьёогүй. Авлага/өглөг = «Авлага», «Өглөг» хуудасны
+  // «Авах / Төлөх үлдэгдэл»-тэй ИЖИЛ тооцоо (finance.js debtsPre: openItems → debtStatus), замд яваа = 1505-ийн үлдэгдэл (Санхүүгийн байдал), захиалга = ordFilt.
+  var sec = '';
+  if (!B.finOnly) {
+    var dsum = function (k) { var T = DEBT_TABS[k], left = 0, late = 0; debtRetail(openItems(debtE(E, k, t), debtAccs(k), T[3], t, false).items).forEach(function (it) { if (debtStatus(it) !== 'closed') { var l = it.amt - it.paid; left += l; if ((new Date(t) - new Date(it.date)) / 864e5 > 30) late += l; } }); return { left: left, late: late }; };
+    var dr = null, dp = null; try { dr = dsum('r'); dp = dsum('p'); } catch (e) { dr = dp = null; }
+    var trn = bal['1505'] || 0, oAll = (window.adminOrders || []).filter(function (o) { return o.biz === biz; }), oN = function (k) { return typeof ordFilt === 'function' ? oAll.filter(ordFilt(k)).length : null; };
+    var s2 = [
+      // «—» = тооцоолж чадаагүй; бүх журналаас тооцсон жинхэнэ 0 бол ₮0 (Авлага/Өглөг хуудастай ижил харагдана)
+      ['Авлага', dr ? mny(dr.left) : '—', dr && dr.late > 0.5 ? 'v-loss' : '', 'finance/recv', dr && dr.late > 0.5 ? '30+ хоног: ' + mny(dr.late) : 'авах үлдэгдэл'],
+      ['Өглөг', dp ? mny(dp.left) : '—', '', 'finance/payb', dp && dp.late > 0.5 ? '30+ хоног: ' + mny(dp.late) : 'төлөх үлдэгдэл'],
+      ['Замд яваа бараа', mny(trn), '', 'products/po', 'захиалсан, ирээгүй']];
+    if (oN('wait') !== null) s2.push(['Төлөөгүй захиалга', String(oN('wait')), '', 'sales/orders', oN('mg') ? oN('mg') + ' нь мөнгө ороогүй' : 'захиалга']);
+    sec = '<div class="fn-kpis cg-kpis2">' + s2.map(function (k) {
+      return '<button type="button" class="fn-kpi pt-kpi" onclick="navGo(\'' + k[3] + '\')" title="Эх хуудас руу"><small>' + k[0] + '</small><b class="' + (k[1] === '—' ? 'v-unknown' : k[2]) + '">' + k[1] + '</b><em>' + k[4] + '</em></button>'; }).join('') + '</div>';
+  }
   // Өнөөдөр хийх ажил (шийдэх зүйл + өдөр бүрийн ажил ✓)
   var daily = [];
   if (!B.finOnly) {
@@ -351,7 +367,7 @@ function homeView() {
     : '<p class="muted">Гүйлгээ алга.</p>') + '</div>';
   // 2026-11-20 шинэ загвар: огноо + нэр → 4 том тоо → хийх ажил, график зэрэгцээ → сүүлийн гүйлгээ
   var wd = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'][new Date(t + 'T00:00:00').getDay()];
-  return '<div class="pg-head fn-home-h"><div><small class="fn-date">' + wd + ' · ' + t + '</small><h1>' + esc(B.name) + '</h1></div></div>' + kpis + '<div class="fn-home2">' + todo + chart + '</div>' + tx;
+  return '<div class="pg-head fn-home-h"><div><small class="fn-date">' + wd + ' · ' + t + '</small><h1>' + esc(B.name) + '</h1></div></div>' + kpis + sec + '<div class="fn-home2">' + todo + chart + '</div>' + tx;
 }
 
 // ═══════════ Аюулгүй байдал, хурдан оруулах ═══════════

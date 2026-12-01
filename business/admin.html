@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="ui2.css?v=20261125m">
 <link rel="stylesheet" href="platinum.css?v=20261128w1">
 <link rel="stylesheet" href="boost.css?v=20261130bx5">
+<link rel="stylesheet" href="champagne.css?v=20261201c12">
 </head>
 <body class="bz-admin">
 <div class="demo" id="demo" style="display:none">Туршилтын горим — зөвхөн энэ төхөөрөмж дээр бичигдсэн мэдээлэл харагдана (код: 0000)</div>
@@ -48,8 +49,10 @@
       <button class="bz-menu" onclick="toggleNav(true)" aria-label="Цэс">☰</button>
       <div class="bz-crumb" id="crumb"></div>
       <div class="fn-per" id="hdPer" style="display:none"></div>
+      <button type="button" class="bz-sbtn" aria-label="Хайх" title="Хайх" onclick="cgToggle('gs-open')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
       <div class="gs"><input id="gsQ" type="search" autocomplete="off" placeholder="Хайх: хуудас, бараа, утас, данс…  ( / )" oninput="gsRun(this.value)" onfocus="gsRun(this.value)" onblur="setTimeout(function(){$('gsRes').style.display='none'},150)" onkeydown="gsKey(event)"><div class="gs-res" id="gsRes"></div></div>
       <div class="fn-bellw" id="hdBell"></div>
+      <button type="button" class="bz-mbtn" aria-label="Бусад: шинэчлэх, гарын авлага, горим, гарах" title="Бусад" onclick="cgToggle('bz-more-open')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg></button>
       <div class="bz-user"><small id="updated"></small><span id="ownerName"></span>
         <button class="fn-ib" onclick="refresh()" title="Шинэчлэх"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
         <button class="fn-ib" onclick="window.open('guide.html','_blank')" title="Гарын авлага"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4"/><circle cx="12" cy="17" r=".6"/></svg></button>
@@ -427,7 +430,7 @@
 <script src="prodimport.js?v=20261128pr1"></script>
 <script src="loans.js?v=20261127c1"></script>
 <script src="po.js?v=20261130ph1"></script>
-<script src="research.js?v=20261127c1"></script>
+<script src="research.js?v=20261201r1"></script>
 <script src="shopadm.js?v=20261120b"></script>
 <script src="assets.js?v=20261127c1"></script>
 <script src="dash.js?v=20261127m2"></script>
@@ -437,13 +440,14 @@
 <script src="ads.js?v=20261127c1"></script>
 <script src="boostbud.js?v=20261127c1"></script>
 <script src="boostui.js?v=20261130bx1"></script>
-<script src="boostwk.js?v=20261130bx3"></script>
+<script src="boostwk.js?v=20261201c11"></script>
 <script src="admin.js?v=20261130bx1"></script>
 <script src="ebset.js?v=20261127c1"></script>
-<script src="nav.js?v=20261130bx1"></script>
+<script src="nav.js?v=20261201cg2"></script>
 <script src="mrep.js?v=20261119i"></script>
 <script src="pf.js?v=20261127c1"></script>
 <script src="bills.js?v=20261104f"></script>
 <script src="aicenter.js?v=20261130bx1"></script>
+<script src="champagne.js?v=20261201c12"></script>
 </body>
 </html>

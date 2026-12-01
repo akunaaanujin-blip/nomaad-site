@@ -88,9 +88,9 @@ function boostWkView() {
   var K = '<div class="bx-kgrid">' +
     kp('Батлагдсан нийт төсөв', none ? '<span style="color:var(--bx-pend);font-size:16px">Төсөв батлагдаагүй</span>' : bwkM(A, 'total'), none ? '<em>' + sc.length + ' дэлгүүрт батлагдаагүй</em>' : bwkDelta(A.total, P.total)) +
     kp('Boost-д хуваарилсан', bwkM(A, 'allocated'), '<em>' + A.boosts + ' зөвшөөрсөн Boost</em>') +
-    kp('Бодит зарцуулалт', bwkM(A, 'actual'), A.unverified ? '<em style="color:var(--bx-pend)">баталгаажаагүй ' + bwkM(A, 'unverified') + '</em>' : '<em>бүгд баталгаажсан</em>') +
+    kp('Бодит зарцуулалт', bwkM(A, 'actual'), A.unverified ? '<em style="color:var(--bx-pend)">баталгаажаагүй ' + bwkM(A, 'unverified') + '</em>' : A.boosts ? '<em>бүгд баталгаажсан</em>' : '<em>Boost бүртгэгдээгүй</em>') +
     kp('Хуваарилсан, зарцуулаагүй', bwkM(A, 'allocUnspent'), '<em>хуваарилсан − бодит</em>') +
-    kp('Хуваарилаагүй (боломжтой)', bwkM(A, 'available'), bwkDelta(A.available, P.available)) +
+    kp('Хуваарилаагүй (боломжтой)', none ? '—' : bwkM(A, 'available'), none ? '<em>төсөв батлагдаагүй — ₮0 биш</em>' : bwkDelta(A.available, P.available)) +
     kp('Банкаар төлсөн', fmt(A.paid), '<em>журнал Дт 7120 · ' + BWK.mon.slice(5) + ' – ' + sun.slice(5) + '</em>') +
     kp('Батлах хүсэлт', A.pending ? A.pending + ' · ' + bwkM(A, 'requested') : '0', A.pending ? '<em style="color:var(--bx-pend)">дутуу ' + bwkM(A, 'short') + '</em>' : '<em>хүлээгдэж буй хүсэлт алга</em>', A.pending ? 'pend' : '') +
     kp('Төсөв хэтрэлт', A.overrun || A.over ? bwkM(A, 'overrun') : '0', A.over ? '<em style="color:var(--bx-bad)">' + A.over + ' Boost төсвөөсөө хэтэрсэн</em>' : '<em>хэтрэлт алга</em>', A.overrun || A.over ? 'warn' : '') + '</div>';
