@@ -304,3 +304,24 @@ html body tr.cg-tot > td{ font-weight:600!important; background:var(--pt-hover)!
 html body .cg-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
 html body.bz-admin #view table td, html body.bz-admin #view table th{ padding-top:10px; padding-bottom:10px; }
 html body.bz-admin #view tbody tr:hover > td{ background:var(--pt-hover); }
+
+/* ═══ 2026-12-01 засвар (эзэн: «ингэж харагдаад байна» — Cozy захиалга «Буухиа руу илгээх»): ажилтны хуудсанд жижиг товч (.mini: «Засах», «⋯»)
+   style.css-ийн body:not(.bz-admin) .mini{background:#fff} нь Champagne-ийн өнгийг дарж, бараан горимд цагаан дэвсгэр + цагаан бичиг болж байв ═══ */
+html body:not(.bz-admin) .mini, html body:not(.bz-admin) button.mini{ background:var(--pt-card); border-color:var(--pt-border); color:var(--pt-text)!important; }
+html body:not(.bz-admin) .mini:hover, html body:not(.bz-admin) button.mini:hover{ background:var(--pt-hover); }
+html body:not(.bz-admin) .mini.pos{ color:var(--st-ok)!important; border-color:var(--st-ok); }
+html body:not(.bz-admin) .mini.dd-btn{ color:var(--pt-text)!important; }
+html body .dd-menu{ background:var(--pt-card); border-color:var(--pt-border); box-shadow:var(--pt-shadow-pop); }
+html body .dd-menu button{ color:var(--pt-text); }
+html body .dd-menu button:hover, html body .dd-menu button:focus{ background:var(--pt-hover); }
+html body .dlv-t tr[style*="FEF9C3"]{ background:var(--st-wait-bg)!important; }   /* хаяг дутуу мөр — бараан горимд ч уншигдана */
+html body .dlv-t tr[style*="FEF9C3"] small[style*="B45309"]{ color:var(--st-wait)!important; }
+/* Өргөн: захиалгын хүснэгт жижиг дэлгэцэнд (≤1366px) хаяг, барааны баганыг шахаж багтаана — хуудас хажуу тийш гүйлгэхгүй */
+html body .dlv-t td{ overflow-wrap:anywhere; }
+@media (max-width:1366px){ html body .dlv-t th, html body .dlv-t td{ padding-left:8px; padding-right:8px; } html body .dlv-t td:nth-child(4){ min-width:110px; } }
+/* Захиалгын жагсаалт (ажилтан): style.css-ийн тэгш мөрийн цагаан дэвсгэр (nth-child(even) #fff), hover-ийн цайвар өнгө бараан горимд бичгийг алга болгож байв */
+html body.pos10 .ep-tbl tbody tr:nth-child(even) td{ background:var(--pt-card); }
+html body.pos10 .ep-tbl tbody tr:nth-child(odd) td{ background:var(--pt-card); }
+html body.pos10 .ep-tbl tbody tr:hover td{ background:var(--pt-hover); }
+html body tr.tr-ret td{ background:var(--st-wait-bg)!important; }   /* буцаалт хүлээж буй мөр (style.css #FFF7ED) */
+html body tr.ord-fold td{ background:var(--pt-hover)!important; color:var(--pt-text); }   /* «Хүргэгдсэн N захиалга» эвхсэн мөр (inline #F1F5F9) */
