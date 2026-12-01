@@ -168,6 +168,7 @@ function navMenu() {   // зөвхөн хуудсууд — үйлдлийн т�
   g = g.concat([['stock', 'Барааны үлдэгдэл', function () { showView('stock'); }], ['recv', 'Бараа ирсэн, карго', function () { showView('recv'); }],
            ['count', 'Тооллого', function () { showView('count'); }], ['req', 'Зардал, хүсэлт', function () { showView('req'); }],
            ['research', 'Шинэ барааны судалгаа', function () { showView('research'); }]]);
+  if (typeof qtOn === 'function' && qtOn(BIZ_KEY)) g.push(['quote', 'Үнийн санал', function () { showView('quote'); }]);   // харилцагчид PDF (quote.js, эзэн 2026-12-01)
   if (typeof shopStaffOn === 'function' && shopStaffOn()) g.push(['web', 'Вэб дэлгүүр', function () { showView('web'); }]);   // зураг, тайлбар (shopstaff.js)
   if (BIZ.boost && $('boostView')) g.push(['boost', 'Boost', function () { showView('boost'); }]);
   if (typeof zvRender === 'function') g.push(['guide', 'Заавар', function () { showView('guide'); }]);   // ажлын заавар, шалгах хуудас (zaavar.js, эзэн 2026-11-28)
@@ -208,6 +209,7 @@ function buildShell() {
         '<p class="muted" style="font-size:12.5px;margin:6px 0 0">Шинэ барааны санаа, судалгааг бүх дэлгүүрийн ажилтан харна. Удирдлага шийдвэрээ төлөвөөр өгнө. <span id="resCount"></span></p>' +
         '<div id="resList" style="margin-top:10px"></div></div></div>' +
       '<div data-view="web" id="webView" style="display:none"></div>' +
+      '<div data-view="quote" id="quoteView" style="display:none"></div>' +   // «Үнийн санал» (quote.js)
       '<div data-view="guide" id="guideView" style="display:none"></div>';   // «Заавар» (zaavar.js)
     if (pend) pend.insertAdjacentHTML('beforebegin', html); else wrap.insertAdjacentHTML('beforeend', html);
   }
@@ -241,10 +243,10 @@ function showView(v, tab) {
     var dv = el.getAttribute('data-view') || 'dash';
     el.style.display = dv === v || (dv === 'stock-tabs' && /^(stock|count|recv)$/.test(v)) ? '' : 'none';
   });
-  var w = document.querySelector('#main .wrap'); if (w) w.classList.toggle('ep-wide', v === 'orders');
+  var w = document.querySelector('#main .wrap'); if (w) w.classList.toggle('ep-wide', v === 'orders' || v === 'quote');
   salesTabsSync(v);
   if (v === 'orders' && typeof renderOrders === 'function') renderOrders();
-  var t = $('epTitle'); if (t) t.style.display = v === 'home' ? 'none' : ''; if (t) t.textContent = v === 'more' ? 'Бусад' : v === 'orders' ? 'Захиалга' : v === 'stock' ? 'Барааны үлдэгдэл' : v === 'boost' ? 'Boost' : v === 'recv' ? 'Бараа ирсэн, карго' : v === 'count' ? 'Тооллого' : v === 'req' ? 'Зардал, хүсэлт' : v === 'dlv' ? 'Хүргэлт' : v === 'research' ? 'Шинэ барааны судалгаа' : v === 'web' ? 'Вэб дэлгүүр — зураг, тайлбар' : v === 'guide' ? 'Заавар' : 'Борлуулалт';
+  var t = $('epTitle'); if (t) t.style.display = v === 'home' ? 'none' : ''; if (t) t.textContent = v === 'more' ? 'Бусад' : v === 'orders' ? 'Захиалга' : v === 'stock' ? 'Барааны үлдэгдэл' : v === 'boost' ? 'Boost' : v === 'recv' ? 'Бараа ирсэн, карго' : v === 'count' ? 'Тооллого' : v === 'req' ? 'Зардал, хүсэлт' : v === 'dlv' ? 'Хүргэлт' : v === 'research' ? 'Шинэ барааны судалгаа' : v === 'web' ? 'Вэб дэлгүүр — зураг, тайлбар' : v === 'guide' ? 'Заавар' : v === 'quote' ? 'Үнийн санал' : 'Борлуулалт';
   if (v === 'stock') renderStockPage();
   if (v === 'guide' && typeof zvRender === 'function') zvRender();
   if (v === 'count') renderCount();
@@ -253,6 +255,7 @@ function showView(v, tab) {
   if (v === 'research') loadResearch();
   if (v === 'web' && typeof shopStaffLoad === 'function') shopStaffLoad();
   if (v === 'boost') renderBoost();
+  if (v === 'quote' && typeof qtRender === 'function') qtRender();
   if (v === 'dlv') renderDlv();
   if (v === 'home') renderHome();
   if (v === 'more') renderMore();
@@ -349,6 +352,7 @@ function renderMore() {
     row("showView('dash')", 'receipt', 'Борлуулалтын баримт, түүх', 'Өнөөдрийн баримт, буцаалт, өмнөх өдрүүд') +
     row("showView('req')", 'send', 'Зардал, мөнгөний хүсэлт', 'Кассаас зардал, хүсэлтийн төлөв') +
     (BIZ.boost ? row("showView('boost')", 'mega', 'Boost', 'Долоо хоногийн төсөв') : '') +
+    (typeof qtOn === 'function' && qtOn(BIZ_KEY) ? row("showView('quote')", 'clip', 'Үнийн санал', 'Харилцагчид PDF бэлдэж илгээх') : '') +
     row("openClose()", 'lock', 'Касс хаах', '') +
     row("showView('recv')", 'in', 'Бараа ирсэн, карго', '') +
     row("showView('research')", 'idea', 'Шинэ барааны судалгаа', '') +

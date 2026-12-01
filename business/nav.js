@@ -19,7 +19,7 @@ ICONS.box = '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l
 // «AI нягтлан» бүлгийг aicenter.js өөрөө нэмнэ (эзэн 11-27: хойшлуулсан — хөндөөгүй). «Хувийн санхүү» = Удирдлага (pf.js).
 var MNAV = [
   ['Нүүр хуудас', 'home', [['home', 'Өнөөдөр'], ['finance/monthly', 'Хийх ажил (сар бүр)'], ['v:cal', 'Календарь']]],
-  ['Борлуулалт', 'sales', [['sales/orders', 'Захиалга'], ['sales/shop', 'Дэлгүүр'], ['sales/disc', 'Буцаалт, хөнгөлөлт'], ['sales/item', 'Борлуулалтын тайлан'], ['—', 'Буухиа'], ['sales/buuhia', 'Буухиа хүргэлт'], ['finance/ebset', 'Буухиа тооцоо'], ['sales/ebrec', 'Буухиа тулгалт', 'Буухиатай тулгах']]],
+  ['Борлуулалт', 'sales', [['sales/orders', 'Захиалга'], ['sales/shop', 'Дэлгүүр'], ['sales/disc', 'Буцаалт, хөнгөлөлт'], ['sales/item', 'Борлуулалтын тайлан'], ['sales/quote', 'Үнийн санал'], ['—', 'Буухиа'], ['sales/buuhia', 'Буухиа хүргэлт'], ['finance/ebset', 'Буухиа тооцоо'], ['sales/ebrec', 'Буухиа тулгалт', 'Буухиатай тулгах']]],
   ['Бараа, агуулах', 'products', [['products/catalog', 'Бараа, үнэ'], ['products/stock', 'Үлдэгдэл'], ['products/counts', 'Тооллого'], ['products/move', 'Хөдөлгөөн'], ['products/estcost', 'Өртөг тодорхойгүй бараа'], ['products/research', 'Шинэ барааны судалгаа']]],
   ['Захиалга, импорт', 'box', [['products/po', 'Худалдан авалт'], ['products/suppliers', 'Нийлүүлэгчид']]],
   ['Санхүү', 'money', [['finance/cashacc', 'Данснууд'], ['finance/stmt', 'Дансны хуулга'], ['finance/bank', 'Банк тулгах'], ['finance/vouchers', 'Касс'], ['finance/requests', 'Мөнгөний хүсэлт'], ['—', 'Тооцоо'], ['finance/recv', 'Авлага'], ['finance/payb', 'Өглөг'], ['finance/partners', 'Харилцагчид'], ['finance/loans', 'Зээл'], ['finance/fixed', 'Тогтмол зардал, төлбөр'], ['—', 'Групп'], ['finance/group', 'Группийн нэгдсэн тойм']]],
@@ -44,6 +44,7 @@ navTabs('Авлага, өглөгийн насжилт', [['aging_r', 'Авла�
 navTabs('Удирдлагын тайлан', [['mrep', 'Товч'], ['review', 'Дэлгэрэнгүй тойм']]);
 
 // Үг хэллэг (хуудасны гарчиг = цэсний нэр); шинэ хуудсууд
+SUBS.sales.push(['quote', 'Үнийн санал']);   // quote.js (эзэн 2026-12-01)
 SUBS.finance.push(['audit', 'Өөрчлөлтийн түүх'], ['trash', 'Хогийн сав'], ['company', 'Компанийн мэдээлэл'], ['mrep', 'Удирдлагын тайлан'], ['monrep', 'Сарын тайлан'], ['stmt', 'Дансны хуулга'], ['fixed', 'Тогтмол зардал']);
 REP_HELP.company = 'Нэр, татварын горим, ТТД, НӨАТ, И-баримт, холбоо барих, санхүүгийн жил, буухиагийн нэг хүргэлтийн хөлс. Татварын хуудсууд эндээс хамаарч харагдана.';
 REP_HELP.audit = 'Хэн, хэзээ, юу өөрчилсөн — удирдлагын бүх бичилт, захиалга, тооллого.';
@@ -71,6 +72,7 @@ var MGMT_NAV = /^(home|review|v:cal|finance\/(cashacc|bank|ledger|stmt|vouchers|
 function navOk(biz, k) {
   var B = BUSINESSES[biz] || {};
   if (B.finOnly && !MGMT_NAV.test(k)) return false;   // Удирдлага: захирлын хувийн санхүүгийн хөтөч
+  if (k === 'sales/quote') return typeof qtOn === 'function' && qtOn(biz);   // үнийн санал — NOMAAD аяллын дэлгүүрт (quote.js)
   if (/^finance\/(audit|trash|company)$/.test(k)) return isOwner();
   var m = k.match(/^(\w+)\/(\w+)$/); if (m) return subVisible(biz, m[2]);
   if (k === 'v:staff' || k === 'v:docs') return isOwner();
@@ -208,6 +210,7 @@ companyView = function () {
   if (state.module === 'finance' && state.sub.finance === 'audit') return pageHead('Өөрчлөлтийн түүх', '<button class="b-btn" onclick="audLoad(true)">Шинэчлэх</button>') + auditView();
   if (state.module === 'finance' && state.sub.finance === 'trash') return pageHead('Хогийн сав', '') + trashView();
   if (state.module === 'finance' && state.sub.finance === 'company') return pageHead('Компанийн мэдээлэл', '') + companyView2();
+  if (state.module === 'sales' && state.sub.sales === 'quote') return pageHead('Үнийн санал', '') + (typeof qtView === 'function' && qtOn(state.biz) ? qtView() : '<div class="card"><p class="muted">Үнийн санал зөвхөн NOMAAD аяллын дэлгүүрт.</p></div>');
   if (state.module === 'finance' && /^(money|cash|banklink|receipts)$/.test(state.sub.finance)) state.sub.finance = state.sub.finance === 'banklink' ? 'api' : 'stmt';   // нэгтгэсэн хуудас
   if (state.module === 'sales' && state.sub.sales === 'receipts') { state.sub.sales = 'shop'; state.shopSrc = 'all'; }
   if (state.module === 'finance' && /^(acct|other|setup|simple)$/.test(state.sub.finance)) state.sub.finance = 'mrep';   // хассан нэгтгэл хуудас
