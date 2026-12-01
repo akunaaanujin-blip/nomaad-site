@@ -152,3 +152,12 @@
   .bx-ib{ width:40px; height:40px; }
   .bx-filters select, .bx-filters input{ max-width:100%; flex:1 1 140px; }
 }
+/* Бараа сонгох жагсаалт (2026-12-01): нэрийн хэсгээр хайж товшиж сонгоно — утсанд 44px мөр, урт жагсаалт дотроо гүйлгэнэ */
+.bx-sug{ margin-top:6px; max-height:264px; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; border:1px solid var(--bx-line); border-radius:var(--bx-r-s); background:var(--bx-surface); }
+.bx-sug:empty{ display:none; }
+.bx-sug button{ display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:8px 12px; border:0; border-bottom:1px solid var(--bx-line); border-radius:0; background:transparent; color:var(--bx-text); font-family:inherit; font-size:15px; line-height:1.3; font-weight:400; text-align:left; cursor:pointer; }
+.bx-sug button:last-child{ border-bottom:0; }
+.bx-sug button:hover, .bx-sug button:focus-visible{ background:var(--bx-accent-soft); outline:none; }
+.bx-sug button svg.i{ width:16px; height:16px; flex:none; color:var(--bx-muted); }
+.bx-sug button.gen{ color:var(--bx-muted); }
+.bx-sug p{ margin:0; padding:10px 12px; font-size:13px; }

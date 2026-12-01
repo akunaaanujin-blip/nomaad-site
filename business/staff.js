@@ -2136,14 +2136,14 @@ function bxCancel(id) {
 }
 // ── Маягт: 3 заавал талбар ──
 function bxForm() {
-  var d = bxS || {}, t = todayStr(), names = products.filter(function (p) { return !isNonGoods(p.name) && !p.off; }).map(function (p) { return p.name; });
+  var d = bxS || {}, t = todayStr();
   bxImg = ''; bxId = 'BC' + Date.now() + '-' + Math.floor(Math.random() * 1e4); bxBusy = false; bxItems = [];
   $('bbList').style.display = 'none'; var f = $('bbForm'); f.style.display = ''; f.className = 'bx'; f.style.background = 'transparent'; f.style.border = '0'; f.style.padding = '0';
   f.innerHTML = '<div class="bx-card bx-form"><h3>' + bxI('mega') + 'Шинэ Boost</h3><p class="muted" style="margin:0;font-size:13px">Нэг л удаа бүртгэнэ — өдөр бүр, дуусахад юу ч бичихгүй.</p>' +
-    '<label for="bxItem">1. Бараа <small>(нэг постод 2–3 бараа бол «＋ Бараа нэмэх»)</small></label><div class="bx-pick" id="bxPicked"></div>' +
-    '<div class="bx-pick-row" id="bxPickRow"><input id="bxItem" list="bxDl" placeholder="Бараагаа хайж сонгоно уу" autocomplete="off" oninput="bxSum()"><button type="button" class="bx-btn ghost sm" id="bxAddBtn" onclick="bxAddItem()">' + bxI('plus') + 'Бараа нэмэх</button></div>' +
-    '<datalist id="bxDl">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '<option value="Ерөнхий реклам (бараагүй)"></datalist>' +
-    '<label for="bxAmt">2. Нийт Boost төсөв <small>(USD)</small></label><div class="bx-in"><span>$</span><input id="bxAmt" type="number" inputmode="decimal" min="1" step="0.01" placeholder="0" oninput="bxSum()"></div>' +
+    '<label for="bxItem">1. Бараа <small>(нэрийн хэсгийг бичээд жагсаалтаас товшино; нэг постод 2–3 бараа бол дахин товшино)</small></label><div class="bx-pick" id="bxPicked"></div>' +
+    '<div class="bx-pick-row" id="bxPickRow"><input id="bxItem" placeholder="Бараагаа хайж сонгоно уу" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-controls="bxSug" aria-autocomplete="list" oninput="bxFind()" onfocus="bxFind()" onkeydown="bxKey(event)"><button type="button" class="bx-btn ghost sm" id="bxAddBtn" onclick="bxAddItem()">' + bxI('plus') + 'Бараа нэмэх</button></div>' +
+    '<div class="bx-sug" id="bxSug" role="listbox" aria-label="Бараа"></div>' +
+    '<label for="bxAmt">2. Нийт Boost төсөв <small>(USD)</small></label><div class="bx-in"><span>$</span><input id="bxAmt" onfocus="bxSugHide()" type="number" inputmode="decimal" min="1" step="0.01" placeholder="0" oninput="bxSum()"></div>' +
     '<label>3. Хэдэн хоног</label><div class="bx-days" id="bxDaysC">' + [3, 5, 7, 10, 14].map(function (n) { return '<button type="button" data-n="' + n + '" onclick="bxDays(' + n + ')"' + (n === 7 ? ' class="on"' : '') + '>' + n + '</button>'; }).join('') +
     '<input id="bxDays" type="number" inputmode="numeric" min="1" max="31" value="7" aria-label="Хоног" oninput="bxDays()"></div>' +
     '<div class="bx-sum" id="bxSum"></div>' +
@@ -2157,11 +2157,43 @@ function bxForm() {
   bxPicked(); setTimeout(function () { var i = $('bxItem'); if (i && window.innerWidth > 760) i.focus(); }, 50);
 }
 // Олон бараа: нэг пост, НЭГ нийт төсөв, нэг Boost (сервер items[]). Ашиг тайланд «А + Б» нэг мөр — Facebook нэг постын зардлыг бараагаар хуваадаггүй
+// Бараа сонгох жагсаалт (эзэн 2026-12-01 «засаад гарга»): хуучин datalist нэрийг ЯГ ТАГ бичихийг шаарддаг байсан тул ажилтан бүртгэж чаддаггүй байв →
+// нэрийн хэсгээр (том/жижиг үсэг хамаагүй) хайж, жагсаалтаас товшиж сонгоно. Бичсэн нэр ганц бараатай таарвал түүнийг авна.
+var BX_GEN = 'Ерөнхий реклам (бараагүй)';
+function bxNames() { return products.filter(function (p) { return !isNonGoods(p.name) && !p.off; }).map(function (p) { return p.name; }); }
+function bxNorm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function bxMatch(v) {   // бичсэн нэрт таарах бараанууд: яг ижил нэр байвал зөвхөн түүнийг
+  var q = bxNorm(v), N = bxNames(); if (!q) return [];
+  var ex = N.filter(function (n) { return bxNorm(n) === q; });
+  return ex.length ? ex : N.filter(function (n) { return bxNorm(n).indexOf(q) >= 0; });
+}
+function bxResolve(v) { var M = bxMatch(v); return bxNorm(v) === bxNorm(BX_GEN) ? BX_GEN : M.length === 1 ? M[0] : String(v || '').trim(); }
+function bxFind() {
+  var el = $('bxSug'), inp = $('bxItem'); if (!el || !inp) return;
+  var q = bxNorm(inp.value), N = bxNames().filter(function (n) { return bxItems.indexOf(n) < 0 && (!q || bxNorm(n).indexOf(q) >= 0); }), S = N.slice(0, 40);
+  var gen = !bxItems.length && (!q || bxNorm(BX_GEN).indexOf(q) >= 0);
+  el.innerHTML = S.map(function (n) { return '<button type="button" role="option" data-n="' + esc(n) + '" onclick="bxChoose(this.getAttribute(\'data-n\'))">' + bxI('box') + '<span>' + esc(n) + '</span></button>'; }).join('') +
+    (N.length > S.length ? '<p class="muted">Өөр ' + (N.length - S.length) + ' бараа бий — нэрээ үргэлжлүүлж бичнэ үү</p>' : '') +
+    (!S.length && q && !gen ? '<p class="muted">«' + esc(inp.value.trim()) + '» гэсэн бараа олдсонгүй — нэрийн өөр хэсгээр хайна уу</p>' : '') +
+    (gen ? '<button type="button" role="option" class="gen" onclick="bxChoose(BX_GEN)">' + bxI('mega') + '<span>' + BX_GEN + '</span></button>' : '');
+  el.style.display = '';
+  bxSum();
+}
+function bxSugHide() { var el = $('bxSug'); if (el) { el.style.display = 'none'; el.innerHTML = ''; } }
+function bxKey(e) { if (e.key !== 'Enter') return; e.preventDefault(); var b = $('bxSug') && $('bxSug').querySelector('button'); if (b) b.click(); else bxAddItem(); }
+function bxChoose(n) {
+  var msg = function (x) { $('bxMsg').textContent = x; };
+  bxSugHide(); msg('');
+  if (n === BX_GEN) { if (bxItems.length) return msg('Ерөнхий рекламыг бараатай хамт сонгохгүй'); $('bxItem').value = BX_GEN; bxSum(); return; }
+  if (bxItems.indexOf(n) < 0) { if (bxItems.length >= BX_MAXI) return msg('Нэг Boost-д ' + BX_MAXI + ' хүртэл бараа'); bxItems.push(n); }
+  $('bxItem').value = ''; bxPicked();
+}
 function bxAddItem() {
-  var v = $('bxItem').value.trim(), msg = function (x) { $('bxMsg').textContent = x; };
+  var v = bxResolve($('bxItem').value), msg = function (x) { $('bxMsg').textContent = x; };
   if (!v) return msg('Эхлээд бараагаа сонгоод «Бараа нэмэх» дарна уу');
   if (/^Ерөнхий реклам/.test(v)) return msg('Ерөнхий рекламд бараа нэмэхгүй — бараатай бол бараагаа сонгоно уу');
-  if (products.every(function (p) { return p.name !== v; })) return msg('Бараагаа жагсаалтаас сонгоно уу');
+  if (products.every(function (p) { return p.name !== v; })) { bxFind(); return msg(bxMatch(v).length > 1 ? 'Хэд хэдэн бараа таарч байна — жагсаалтаас товшиж сонгоно уу' : 'Бараагаа жагсаалтаас товшиж сонгоно уу'); }
+  bxSugHide();
   if (bxItems.indexOf(v) < 0) { if (bxItems.length >= BX_MAXI) return msg('Нэг Boost-д ' + BX_MAXI + ' хүртэл бараа'); bxItems.push(v); }
   $('bxItem').value = ''; msg(''); bxPicked(); var i = $('bxItem'); if (i && bxItems.length < BX_MAXI) i.focus();
 }
@@ -2174,7 +2206,7 @@ function bxPicked() {
   bxSum();
 }
 function bxList() {   // сонгосон бараа + талбарт бичсэн (нэмэх дараагүй) бараа
-  var L = bxItems.slice(), raw = $('bxItem') && $('bxPickRow').style.display !== 'none' ? $('bxItem').value.trim() : '';
+  var L = bxItems.slice(), raw = $('bxItem') && $('bxPickRow').style.display !== 'none' ? bxResolve($('bxItem').value) : '';
   if (raw && L.indexOf(raw) < 0) L.push(raw);
   return L;
 }
@@ -2209,7 +2241,7 @@ function bxSave() {
   if (!IL.length) return msg('Бараагаа сонгоно уу');
   if (!gen && IL.some(function (x) { return /^Ерөнхий реклам/.test(x); })) return msg('Ерөнхий рекламыг бараатай хамт сонгохгүй');
   if (IL.length > BX_MAXI) return msg('Нэг Boost-д ' + BX_MAXI + ' хүртэл бараа');
-  if (!gen) for (var k = 0; k < IL.length; k++) if (products.every(function (p) { return p.name !== IL[k]; })) return msg('«' + IL[k] + '» — бараагаа жагсаалтаас сонгоно уу');
+  if (!gen) for (var k = 0; k < IL.length; k++) if (products.every(function (p) { return p.name !== IL[k]; })) { bxFind(); return msg('«' + IL[k] + '» — бараагаа жагсаалтаас товшиж сонгоно уу'); }
   if (!(a > 0)) return msg('Нийт Boost төсвөө ($) бичнэ үү');
   if (!(n >= 1 && n <= 31)) return msg('Хоног 1–31 байна');
   if (st < boostAddDays(t, -7) || st > boostAddDays(t, 7)) return msg('Эхэлсэн өдөр өнөөдрөөс ±7 хоногийн дотор байна');
