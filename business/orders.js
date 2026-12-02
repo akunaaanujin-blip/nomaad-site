@@ -233,6 +233,20 @@ function ordDupOf(o) {
   return x ? ph(o.phone) + '-аас ' + String(x.created).slice(0, 10).replace(/\//g, '-') + '-нд буухиа дээр хүргэлт байна (' + x.code + ').' : '';
 }
 function ordIsDup(o) { return !ordDead(o) && !!ordDupOf(o); }
+// Гараар «Хүргэгдсэн» / «Орсон» болгохын өмнө: Буухиа хүргээгүй эсвэл мөнгө аваагүй бол анхааруулах бичвэр, үгүй бол ''.
+// Хаахгүй — хэрэглэгч шууд шилжүүлж болно. «Орсон» нь «Мөнгө ороогүй» жагсаалтаас нуудаг (2026-12-02: 94636469 Буухиа хүлээгдэж буй, авсан ₮0 байхад гараар Хүргэгдсэн+Орсон).
+// Буухиагүй / «бусад» / Буухиагийн жагсаалт татаагүй бол шалгахгүй. Дүнгүй илгээсэн (price 0) эсвэл банкаар баталгаажсан бол «мөнгө аваагүй» гэж тооцохгүй.
+function ordEbWarn(o, toDone, toPaid) {
+  if (!toDone && !toPaid) return '';
+  var x = ordEbX(o); if (!x) return '';
+  var noDlv = x.st !== 10, noGot = !o.confirmed && Number(x.price) > 0 && !(Number(x.got) > 0);
+  if (!noDlv && !noGot) return '';
+  return (noDlv && noGot ? 'Буухиа хараахан хүргээгүй, мөнгө аваагүй байна.' : noDlv ? 'Буухиа хараахан хүргээгүй байна.' : 'Буухиа хүргэсэн ч мөнгө аваагүй байна.') +
+    '\nБуухиа дээр: «' + (EB_UNI[x.st] || x.name || x.st) + '» · авсан мөнгө ' + fmt(Number(x.got) || 0) + (dlvSyncAt ? ' (Буухиагаас ' + dlvSyncAt + '-д татсан)' : '') +
+    (toPaid ? '\n\n«Орсон» болговол энэ захиалга «Мөнгө ороогүй» жагсаалтаас алга болно.' : '') +
+    (noDlv && Number(x.price) > 0 ? '\n\nХэрэглэгч танд шууд шилжүүлсэн бол Буухиад «мөнгө авахгүй» гэж хэлээрэй.' : noGot ? '\n\nМөнгөө Буухиагаас лавлана уу.' : '') +
+    '\n\nҮргэлжлүүлэх үү?';
+}
 function submitOrder() {
   if (ordEdit) { var cur = orders.filter(function (x) { return x.id === ordEdit.id; })[0]; withFresh(function () {
     var fresh = orders.filter(function (x) { return x.id === ordEdit.id; })[0];
@@ -273,6 +287,8 @@ function submitOrder2() {
     var dp = ordDupOf(o);
     if (dp) { ptConfirm(dp + '\n\nДавхар захиалга уу? «Тийм» — шинэ захиалга бүртгэнэ; «Болих» — болино.', __ptK, { danger: false, ok: 'Тийм, бүртгэх' }); return; }   // U-22
   }
+  var ebW = prev.id ? ordEbWarn(o, o.status === 'Хүргэгдсэн' && prev.status !== 'Хүргэгдсэн', o.paid === 'Орсон' && prev.paid !== 'Орсон' && !prev.confirmed) : '';
+  if (ebW) { ptConfirm(ebW, __ptK, { danger: true, ok: 'Тийм, хадгалах' }); return; }
   __ptK();
 }
 // Төлөв солихын өмнө серверээс хамгийн сүүлийн захиалгыг татна — удирдлага банкаар «Төлбөр орсон» болгосныг давхар бичихгүй
@@ -281,7 +297,13 @@ function withFresh(cb) {
   ordPost({ type: 'orders' }, function (err, d) { if (!err) { orders = d.orders; save(LS_ORD, orders); } cb(); });
 }
 // Сервер баталгаажсан төлбөр, борлуулалтын тэмдгийг өөрөө хамгаалдаг тул урьдчилан татахгүй — шууд хийнэ
-function quickOrd(id, field, val) { quickOrd2(id, field, val); }
+// Гараар (⋯ цэс, самбарын товч) «Хүргэгдсэн» / «Орсон» — Буухиа хүргээгүй/мөнгө аваагүй бол асууна. Автомат dlvMarkPaid нь quickOrd2-ыг шууд дуудна (асуухгүй).
+function quickOrd(id, field, val) {
+  var o = orders.filter(function (x) { return x.id === id; })[0];
+  var w = o ? ordEbWarn(o, field === 'status' && val === 'Хүргэгдсэн' && o.status !== 'Хүргэгдсэн', field === 'paid' && val === 'Орсон' && o.paid !== 'Орсон' && !o.confirmed) : '';
+  if (w) { ptConfirm(w, function () { quickOrd2(id, field, val); }, { danger: true, ok: 'Тийм, үргэлжлүүлэх' }); return; }
+  quickOrd2(id, field, val);
+}
 function quickOrd2(id, field, val) {   // жагсаалтаас нэг товчоор төлөв солих
   var o = orders.filter(function (x) { return x.id === id; })[0]; if (!o) return;
   if (field === 'paid' && o.confirmed) { renderOrders(); toast('Удирдлага баталгаажуулсан — өөрчлөх боломжгүй'); return; }
