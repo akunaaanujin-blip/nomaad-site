@@ -711,8 +711,8 @@ function dlvPull(fresh) {
     if (err) { dlvErr = err === 'eb_off' ? 'Буухиа API тохируулаагүй байна (удирдлага → Санхүү → «API холболт»).' : 'Татаж чадсангүй: ' + err; renderDlv(); return; }
     dlvErr = ''; dlvAll = d.list || []; dlvGone = d.gone || []; dlvSync = {}; dlvAll.forEach(function (x) { if (x.id) dlvSync[x.id] = x; }); dlvSyncAt = new Date().toTimeString().slice(0, 5); dlvPulled = Date.now(); save('nb_eb_' + BIZ_KEY, { list: dlvAll, at: dlvSyncAt });
     if (d.delivered) { toast(d.delivered + ' захиалга «Хүргэгдсэн» боллоо'); loadOrders(); if (typeof syncToday === 'function') syncToday(); }
-    dlvMarkPaid();
     renderDlv(); ordHomeRedraw();
+    dlvMarkPaid(function () { renderDlv(); ordHomeRedraw(); });
   });
 }
 var ordPastAt = 0;
@@ -720,10 +720,16 @@ function ordAfterPast() { ordRPc = null; if (typeof shellView !== 'undefined' &&
 function ordHomeRedraw() { if (typeof shellView !== 'undefined' && shellView === 'home' && typeof renderHome === 'function') renderHome(); }   // нүүрний «Мөнгө нь ороогүй захиалга» карт
 // Үнийн дүнтэй илгээсэн хүргэлт ХҮРГЭГДСЭН (10) бөгөөд буухиа мөнгө авсан бол (Авсан мөнгө > 0) манай захиалгад ажилтны «Төлбөр орсон» тэмдэглэгээ болно
 // (зөвхөн тэмдэглэл — санхүүд буухиатай тооцоо нийлэхэд бичигдэнэ)
-function dlvMarkPaid() {
+function dlvMarkPaid(after) {
   var got = {}; (dlvAll || []).forEach(function (x) { if (x.id && x.st === 10 && x.price > 0 && x.got > 0) got[x.id] = 1; });   // хүргэгдээгүй бол буухиагийн «авсан мөнгө» төлбөр биш
-  orders.filter(function (o) { return got[o.id] && o.paid !== 'Орсон' && !o.confirmed && !o.pending && !ordDead(o); })
-    .forEach(function (o) { quickOrd2(o.id, 'paid', 'Орсон'); });
+  var pick = function () { return orders.filter(function (o) { return got[o.id] && o.paid !== 'Орсон' && !o.confirmed && !o.pending && !ordDead(o); }); };
+  if (!pick().length) { after && after(); return; }
+  // Сервер Буухиагаас шинэчлэхдээ захиалгыг «Хүргэгдсэн» болгосон байж болно. ХУУЧИН хуулбараар (төлөв «Шинэ»/«Буухиад өгсөн») бүтнээр хадгалбал төлөв буцаж ухардаг байсан (2026-12-02: 91816867, 99156805),
+  // тиймээс серверээс ШИНЭ хуулбар татаад л тэмдэглэнэ; татаж чадаагүй бол дараагийн шинэчлэлд (давхар бичигдэхгүй).
+  ordPost({ type: 'orders' }, function (err, d) {
+    if (!err && d && d.orders) { orders = d.orders; save(LS_ORD, orders); pick().forEach(function (o) { quickOrd2(o.id, 'paid', 'Орсон'); }); }
+    after && after();
+  });
 }
 
 // Захиалгын маягтын «Хот / аймаг» — сонголт (анхдагч хоосон)
