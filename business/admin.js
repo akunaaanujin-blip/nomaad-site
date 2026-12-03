@@ -1803,7 +1803,7 @@ function ebAdmSend(other, noAmt) {   // other — буухиад өгөхгүй,
     if (err) { alert('Хадгалж чадсангүй: ' + ebAdmErr(err)); ebRedraw(); return; }
     ebAdm.sel = {};
     if (other) { if (d.skipped.length) alert('Үлдэгдэл хүрэлцэхгүй тул «Шинэ» хэвээр ' + d.skipped.length); toast(d.shipped.length + ' захиалга бусад хүргэлтээр гарлаа'); refresh(); ebRedraw(); return; }
-    alert(d.sent.length + ' хүргэлт буухиад үүслээ.' + (d.failed.length ? '\n\nИлгээгдээгүй ' + d.failed.length + ':\n' + d.failed.map(function (x) { return x.phone + ': ' + x.why; }).join('\n') : '') +
+    alert(d.sent.length + ' хүргэлт буухиад үүслээ.' + (typeof ebFailMsg === 'function' ? ebFailMsg(d.failed) : '') +   // 2026-12-03: «Шинэ»-д буцсан / кодгүй
       (d.skipped.length ? '\n\nҮлдэгдэл хүрэлцэхгүй тул «Шинэ» хэвээр ' + d.skipped.length + ':\n' + d.skipped.map(function (x) { return (x.phone || '') + ': ' + x.why; }).join('\n') : ''));
     refresh(); ebAdmPull();
   });
@@ -1843,7 +1843,9 @@ function ebAdmBody() {
     '<div class="eb-wrap"><table class="tbl eb-t"><tr><th style="width:28px"><input type="checkbox" onchange="ebAdmFresh().forEach(function(o){ebAdm.sel[o.id]=this.checked},this);ebRedraw()"></th><th>Огноо</th><th>Хүлээн авагч</th><th>Хаяг</th><th>Бараа</th><th class="n">Дүн</th><th>Манай төлөв</th></tr>' +
     fresh.map(function (o) {
       return '<tr><td><input type="checkbox"' + (ebAdm.sel[o.id] ? ' checked' : '') + ' onchange="ebAdm.sel[\'' + o.id + '\']=this.checked;ebRedraw()"></td><td>' + esc(o.date) + '</td><td><b>' + esc(o.phone) + '</b>' + (o.customer ? '<br><small class="muted">' + esc(o.customer) + '</small>' : '') + '</td>' +
-        '<td class="eb-addr">' + esc(addrText(addrFinal(o))) + (addrFinal(o).ok ? '' : ' <small style="color:var(--warning)">' + esc(addrFinal(o).why) + '</small>') + '</td><td>' + esc(ebAdmItems(o)) + '</td><td class="n">' + fmt(o.amount) + '</td><td>' + esc(o.status) + '</td></tr>';
+        '<td class="eb-addr">' + esc(addrText(addrFinal(o))) + (addrFinal(o).ok ? '' : ' <small style="color:var(--warning)">' + esc(addrFinal(o).why) + '</small>') + '</td><td>' + esc(ebAdmItems(o)) + '</td><td class="n">' + fmt(o.amount) + '</td><td>' + esc(o.status) +
+          (o.status === 'Буухиад өгсөн' ? '<small style="display:block;color:var(--st-bad,#C93636);font-weight:600">⚠ Буухиад бүртгэгдээгүй (кодгүй)</small>' : '') +
+          (typeof ebFailWhy === 'function' && ebFailWhy(o) ? '<small style="display:block;color:var(--st-bad,#C93636)">' + esc(ebFailWhy(o)) + '</small>' : '') + '</td></tr>';
     }).join('') + '</table></div></div>' : '';
   return ebGoneHtml(ebAdm.biz === state.biz ? ebAdm.gone : null, 'alert') + dupBox + send + '<div class="ord-bar" style="margin-top:' + (send ? '18px' : '0') + '"><h3 style="margin:0;flex:1">Буухиа дээрх хүргэлтүүд</h3>' +
     '<a class="b-btn" href="https://ebuuhia.com/report/customer" target="_blank" rel="noopener">Буухиа руу нэвтэрч тооцоо нийлэх</a>' +

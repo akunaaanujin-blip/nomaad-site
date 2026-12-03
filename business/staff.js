@@ -311,7 +311,7 @@ function renderHome() {
     '<button type="button" class="home-sell" onclick="openSale()"><span style="display:flex;align-items:center;gap:12px">' + nic('bag') + 'Борлуулалт хийх</span>' + nic('chev') + '</button>' +
     '<div class="home-tiles">' + tiles + '</div>' +
     (q ? '<div class="n-note"><b>' + q + ' бүртгэл илгээгдээгүй.</b> Утсанд хадгалагдсан, интернэт орохоор өөрөө илгээгдэнэ.</div>' : '') +
-    '</div><div class="home-col">' + mgC +
+    '</div><div class="home-col">' + homeNoCodeCard() + mgC +
     '<div class="home-card"><h3>Миний өнөөдрийн борлуулалт <button type="button" class="home-link" onclick="showView(\'dash\')">' + t.n + ' баримт ›</button></h3><div class="home-amt">' + fmt(t.sum) + '</div>' +
     '<div class="home-split"><div><small>Бэлэн</small><span class="v">' + fmt(t.cash) + '</span></div><div><small>Карт</small><span class="v">' + fmt(t.card) + '</span></div><div><small>Данс, бусад</small><span class="v">' + fmt(t.bank) + '</span></div></div></div>' +
     '<div class="home-card" style="padding:4px 16px">' +
@@ -320,6 +320,18 @@ function renderHome() {
     (BIZ.boost ? '<button type="button" class="home-row" onclick="homeAct(\'boost\')"><span class="ic">' + nic('mega') + '</span><span class="g">Boost төсвийн үлдэгдэл<small>' + (bl ? bl + (homeBoost && homeBoost._at && !navigator.onLine ? ' · офлайн (' + new Date(homeBoost._at).toTimeString().slice(0, 5) + '-ийн)' : '') : (navigator.onLine ? 'Ачаалж байна…' : 'Офлайн — интернэт орвол шинэчлэгдэнэ')) + '</small></span>' + nic('chev') + '</button>' : '') +
     (typeof qtOn === 'function' && qtOn(BIZ_KEY) ? '<button type="button" class="home-row" onclick="showView(\'quote\')"><span class="ic">' + nic('clip') + '</span><span class="g">Үнийн санал<small>Харилцагчид PDF бэлдэж илгээх</small></span>' + nic('chev') + '</button>' : '') +   // эзэн 12-01 «үнийн санал алга» — нүүрнээс шууд
     '</div>' + (typeof zvHomeCard === 'function' ? zvHomeCard() : '') + '</div></div>';   // «Өнөөдрийн шалгах хуудас» (zaavar.js) — чагт зөвхөн энэ төхөөрөмжид, өнөөдөр
+}
+// «Буухиад бүртгэгдээгүй захиалга (N)» (2026-12-03, O1795858745378): «Буухиад өгсөн» боловч Буухиагийн кодгүй — хүргэлт үүсээгүй, жолооч ирэхгүй. Юу ч бичихгүй.
+function homeNoCodeCard() {
+  if (!BIZ.orders || typeof ebNoCode !== 'function' || typeof orders === 'undefined') return '';
+  var L = orders.filter(ebNoCode); if (!L.length) return '';
+  return '<div class="home-card" style="border-left:4px solid var(--st-bad,#C93636)"><h3 style="color:var(--st-bad,#C93636)">⚠ Буухиад бүртгэгдээгүй захиалга (' + L.length + ')' +
+    ' <button type="button" class="home-link" onclick="showView(\'orders\',\'new\')">Дахин илгээх ›</button></h3>' +
+    '<p class="muted" style="margin:0 0 4px;font-size:12.5px">«Буухиад өгсөн» гэсэн боловч Буухиад хүргэлт үүсээгүй (кодгүй) — жолооч ирэхгүй. «Дахин илгээх» дарна уу.</p>' +
+    L.slice(0, 6).map(function (o) { var w = ebFailWhy(o);
+      return '<div style="padding:6px 0;border-top:1px solid var(--line,#E5E7EB)"><b>' + esc(o.phone) + '</b>' + (o.customer ? ' <small class="muted">' + esc(o.customer) + '</small>' : '') +
+        '<small class="muted" style="display:block">' + esc((typeof ordItemsText === 'function' ? ordItemsText(o) + ' · ' : '') + fmt(o.amount)) + '</small>' + (w ? '<small style="display:block;color:var(--st-bad,#C93636)">' + esc(w) + '</small>' : '') + '</div>'; }).join('') +
+    (L.length > 6 ? '<small class="muted">+' + (L.length - 6) + ' захиалга</small>' : '') + '</div>';
 }
 // «Мөнгө нь ороогүй захиалга (N)» (эзэн 2026-11-28): хүргэгдсэн ч мөнгө нь ороогүй — хэрэглэгч рүү залгах утас, хэд хоног болсон.
 // Зөвхөн захиалгын мэдээлэл (утас, нэр, дүн) — банкны үлдэгдэл, ашиг харуулахгүй. Юу ч бичихгүй.

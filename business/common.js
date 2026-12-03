@@ -212,6 +212,17 @@ function ebOwnAsk(p) {
   return ebOwnPh(p) ? String(p).replace(/\D/g, '').slice(-8) + ': ' + EB_OWN_MSG + '.\n\nЭнэ дугаар руу Буухиа буцаалтын бараа авчирдаг тул захиалга тэр хүргэлттэй андуурагдаж болно.\n\nЭнэ дугаараар нь хадгалах уу?' : '';
 }
 var EB_OWN_ROW = ' style="background:var(--warning-soft,#FBF1E2)"';
+// Буухиад үүсээгүй (2026-12-03, O1795858745378): сервер eb_send амжилтгүй бол тэмдэглэлд «⚠ Буухиад үүсээгүй YYYY-MM-DD HH:mm: шалтгаан» бичнэ
+// (энэ дуудлагаар «Шинэ»-ээс гарсан бол «Шинэ»-д буцаана). «Буухиад өгсөн» боловч кодгүй = Буухиад хүргэлт үүсээгүй, жолооч ирэхгүй.
+function ebFailWhy(o) { var m = String(o && o.note || '').match(/⚠ Буухиад үүсээгүй ([^·]*)/); return m ? m[1].trim() : ''; }
+function ebNoCode(o) { return !!o && o.status === 'Буухиад өгсөн' && !o.ebCode && !o.pending && !o.failed; }
+function ebFailMsg(L) {   // илгээсний дараах alert-ийн «үүсээгүй» хэсэг (ажилтан, удирдлага)
+  if (!L || !L.length) return '';
+  var back = L.filter(function (x) { return x.back; }).length;
+  return '\n\nБуухиад үүсээгүй ' + L.length + ':\n' + L.map(function (x) { return (x.phone || '') + ': ' + x.why + (x.back ? ' → «Шинэ» хэвээр' : ' → кодгүй'); }).join('\n') +
+    (back ? '\n\n«Шинэ» хэвээр ' + back + ': борлуулалт бичигдээгүй, үлдэгдэл хөдлөөгүй — шалтгааныг засаад дахин илгээнэ үү.' : '') +
+    (L.length > back ? '\n\nКодгүй ' + (L.length - back) + ': «Буухиад өгсөн» хэвээр боловч Буухиа ирэхгүй — дахин илгээнэ үү.' : '');
+}
 function ebOwnTag() { return '<br><small style="display:inline-block;margin-top:2px;padding:0 6px;border-radius:8px;border:1px solid var(--warning,#9A5B13);color:var(--warning,#9A5B13);font-weight:600;white-space:nowrap">Өөрийн утас · буцаалт</small>'; }
 // Хүргэлтийн мөнгө ХААНА орсон (эзэн 2026-11-23: «Буухиа руу орсон, шууд манай дансанд орсон нь ялгагдахгүй»):
 // eb — Буухиа хураасан (сайтын «авсан» > 0) · bank — захиалга банкны гүйлгээгээр баталгаажсан · paid — захиалга «Төлбөр орсон» боловч банкаар тулгаагүй ·

@@ -251,6 +251,9 @@ function alertsOf(biz) {
   add(pendCounts(biz).length + ' тооллого батлах', pendCounts(biz).length, "navGo('products/counts')");
   add(poInPend(biz).length + ' бараа ирсэн / карго батлах', poInPend(biz).length, "navGo('products/po')");
   if (B.orders) add(navCount('orders') + ' шинэ захиалга илгээгдээгүй', navCount('orders'), "navGo('sales/orders')");
+  // «Буухиад өгсөн» боловч Буухиагийн кодгүй (2026-12-03, O1795858745378) — Буухиад хүргэлт үүсээгүй, жолооч ирэхгүй
+  if (B.orders) { var ncL = (window.adminOrders || []).filter(function (o) { return o.biz === biz && o.status === 'Буухиад өгсөн' && !o.ebCode; }).length;
+    if (ncL) out.push({ txt: 'Буухиад бүртгэгдээгүй (кодгүй) ' + ncL + ' захиалга — «Буухиад өгсөн» боловч хүргэлт үүсээгүй, дахин илгээнэ үү', n: ncL, fn: window.ebOnAll ? "navGo('sales/buuhia')" : "navGo('sales/orders')", bad: true }); }
   // Хүргэгдсэн ч мөнгө нь ороогүй захиалга (эзэн 2026-11-28) — «Шийдэх →» «Мөнгө ороогүй» шүүлтүүрээр нээгдэнэ
   if (B.orders && typeof mgAdmList === 'function') try {
     var mgL = mgAdmList(biz), mgA = mgL.filter(function (m) { return m.ask; }).length, mgS = mgL.filter(function (m) { return m.k === 'sp'; }).length;
