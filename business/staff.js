@@ -769,6 +769,7 @@ function dlvAddr() {
 function dlvHint() {   // өмнөх захиалга (энэ төхөөрөмж дээрх жагсаалтаас)
   var k = String($('dPhone').value).replace(/\D/g, '').slice(-8), el = $('dHint');
   if (k.length < 8 || typeof orders === 'undefined') { el.textContent = ''; return; }
+  if (typeof ebOwnHint === 'function' && ebOwnPh(k)) { el.innerHTML = ebOwnHint(k); return; }   // өөрийн дугаар — «Өмнөх хаягаар» санал болгохгүй, сануулна (2026-12-03)
   var L = orders.filter(function (o) { return String(o.phone).replace(/\D/g, '').slice(-8) === k; }).sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
   if (!L.length) { el.textContent = 'Шинэ хэрэглэгч'; return; }
   var l = L[L.length - 1];
@@ -795,6 +796,7 @@ function submitDelivery() {
     district: $('dDist').value, khoroo: khorooNum($('dKhoroo').value), address: $('dAddr').value.trim(), items: items,
     amount: Math.round(items.reduce(function (a, x) { return a + x.qty * x.price; }, 0)), deliverDate: $('dDate').value,
     payType: $('dPaid').value === 'StorePay' ? 'StorePay' : 'Шилжүүлэг', paid: $('dPaid').value === 'Орсон' ? 'Орсон' : 'Ороогүй', status: 'Шинэ', note: $('dNote').value.trim() };   // StorePay — борлуулалт «StorePay», Буухиа дүнгүй
+  var go = function () {
   if (typeof ordShort === 'function' && ordShort(o).length) toast('Анхаар: үлдэгдэл хүрэлцэхгүй — орлого ортол буухиад өгөх боломжгүй');
   var doPrint = $('dPrint').checked; save('nb_lbl_auto', doPrint);
   saveOrder(o, function (saved) {
@@ -803,6 +805,11 @@ function submitDelivery() {
     if (doPrint && typeof lblQuick === 'function') lblQuick([saved.id]);
     else if (saved.paid !== 'Орсон' && saved.payType !== 'StorePay' && typeof copyPayMsg === 'function') copyPayMsg(saved.id);   // StorePay-д дансны мессеж хэрэггүй
   });
+  };
+  // Өөрийн дугаар (85001780) — сануулна, хаахгүй: «Болих» бол утсаа засна, «Тийм» бол хадгална (2026-12-03)
+  var own = typeof ebOwnAsk === 'function' ? ebOwnAsk(phone) : '';
+  if (own) { ptConfirm(own, go, { danger: false, ok: 'Тийм, хадгалах', onNo: function () { $('dPhone').focus(); } }); return; }
+  go();
 }
 
 // ── Борлуулалт (сагс: олон бараа → нэг баримт) ──

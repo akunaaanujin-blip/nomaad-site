@@ -201,8 +201,16 @@ function ebOtherTable(L) {
 }
 // Cozy-ийн өөрийн утас: Буухиа буцаалтын барааг авчрахдаа дүнгүй «хүргэлт» үүсгэж хөлс авдаг (захиалгагүй хүргэлтийн хөлс) —
 // хэрэглэгчийн хүргэлттэй андуурахгүйн тулд Буухиагийн жагсаалт, тооцоонд шаргал дэвсгэр + «Өөрийн утас · буцаалт» шошготой (эзэн 2026-11-23)
+// Сервер (google_apps_script.js) ижил жагсаалттай — Буухиаг утсаар холбохдоо эдгээрийг хасна. Нэгийг өөрчилбөл нөгөөг нь.
 var EB_OWN_PHONES = ['85001780'];
 function ebOwnPh(p) { return EB_OWN_PHONES.indexOf(String(p || '').replace(/\D/g, '').slice(-8)) >= 0; }
+// Захиалга бичихэд (orders.js, staff.js) утас нь өөрийн дугаар бол САНУУЛНА — хаахгүй (2026-12-03: 85001780-аар оруулсан захиалга
+// Буухиагийн буцаалтын хүргэлттэй холбогдож, мөнгө хураагаагүй ч «Хүргэгдсэн» болсон)
+var EB_OWN_MSG = 'Энэ Cozy-ийн өөрийн дугаар — худалдан авагчийн дугаарыг бич';
+function ebOwnHint(p) { return ebOwnPh(p) ? '<b style="color:var(--warning,#9A5B13)">⚠ ' + EB_OWN_MSG + '</b>' : ''; }
+function ebOwnAsk(p) {
+  return ebOwnPh(p) ? String(p).replace(/\D/g, '').slice(-8) + ': ' + EB_OWN_MSG + '.\n\nЭнэ дугаар руу Буухиа буцаалтын бараа авчирдаг тул захиалга тэр хүргэлттэй андуурагдаж болно.\n\nЭнэ дугаараар нь хадгалах уу?' : '';
+}
 var EB_OWN_ROW = ' style="background:var(--warning-soft,#FBF1E2)"';
 function ebOwnTag() { return '<br><small style="display:inline-block;margin-top:2px;padding:0 6px;border-radius:8px;border:1px solid var(--warning,#9A5B13);color:var(--warning,#9A5B13);font-weight:600;white-space:nowrap">Өөрийн утас · буцаалт</small>'; }
 // Хүргэлтийн мөнгө ХААНА орсон (эзэн 2026-11-23: «Буухиа руу орсон, шууд манай дансанд орсон нь ялгагдахгүй»):

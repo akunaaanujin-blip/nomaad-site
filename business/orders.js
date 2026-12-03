@@ -147,6 +147,7 @@ function ordPhoneHint() {
   var el = $('orPhoneHint'); if (!el || ordEdit) return;
   var k = String($('orPhone').value).replace(/\D/g, '').slice(-8); ordHistQ = k; ordHistLast = null;
   if (k.length < 8) { el.innerHTML = ''; return; }
+  if (typeof ebOwnHint === 'function' && ebOwnPh(k)) { el.innerHTML = ebOwnHint(k); return; }   // өөрийн дугаар — өмнөх нэр, хаягаар бөглөхгүй, сануулна (2026-12-03)
   var show = function (h) {
     if (ordHistQ !== k) return;
     if (!h || (!h.n && !h.canc)) { el.textContent = 'Шинэ харилцагч'; return; }
@@ -283,6 +284,7 @@ function submitOrder2() {
     else if (!prev.id && saved.paid !== 'Орсон') copyPayMsg(saved.id);
   });
     };
+  var __ptO = function () {
   if (!prev.id) {   // давхар захиалга: ижил утас + ижил бараа сүүлийн 48 цагт (манайд эсвэл буухиа дээр)
     var dp = ordDupOf(o);
     if (dp) { ptConfirm(dp + '\n\nДавхар захиалга уу? «Тийм» — шинэ захиалга бүртгэнэ; «Болих» — болино.', __ptK, { danger: false, ok: 'Тийм, бүртгэх' }); return; }   // U-22
@@ -290,6 +292,11 @@ function submitOrder2() {
   var ebW = prev.id ? ordEbWarn(o, o.status === 'Хүргэгдсэн' && prev.status !== 'Хүргэгдсэн', o.paid === 'Орсон' && prev.paid !== 'Орсон' && !prev.confirmed) : '';
   if (ebW) { ptConfirm(ebW, __ptK, { danger: true, ok: 'Тийм, хадгалах' }); return; }
   __ptK();
+  };
+  // Өөрийн дугаар (85001780): шинэ захиалга эсвэл утсаа өөрчилсөн үед нэг удаа сануулна — «Болих» бол утсаа засна, «Тийм» бол хадгална (2026-12-03)
+  var own = typeof ebOwnAsk === 'function' && (!prev.id || String(prev.phone || '').replace(/\D/g, '').slice(-8) !== phone) ? ebOwnAsk(phone) : '';
+  if (own) { ptConfirm(own, __ptO, { danger: false, ok: 'Тийм, хадгалах', onNo: function () { $('orPhone').focus(); } }); return; }
+  __ptO();
 }
 // Төлөв солихын өмнө серверээс хамгийн сүүлийн захиалгыг татна — удирдлага банкаар «Төлбөр орсон» болгосныг давхар бичихгүй
 function withFresh(cb) {
