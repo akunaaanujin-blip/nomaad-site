@@ -197,7 +197,9 @@ function buildShell() {
         '<div class="cnt-bar">' +
         '<input type="search" id="cntQ" placeholder="Бараагаар хайх…" oninput="renderCount()"></div>' +
         '<div id="cntList" style="margin-top:8px;overflow-x:auto"></div>' +
-        '<p class="muted" style="margin-top:8px">Бараа бүрийг тоолоод бодит тоог бичнэ. Тоолоогүй барааг хоосон үлдээнэ. Илгээсний дараа удирдлага системийн үлдэгдэлтэй тулгаж баталдаг.</p>' +
+        '<div id="cntNewBox" style="margin-top:12px"><p style="margin:0 0 6px"><b>Шинэ бараа</b> <span class="muted">— жагсаалтад байхгүй бараа</span></p>' +   // эзэн 2026-12-03
+        '<div id="cntNewList" style="overflow-x:auto"></div><button type="button" class="btn sm ghost" onclick="cntNewAdd()">＋ Шинэ бараа нэмэх</button></div>' +
+        '<p class="muted" style="margin-top:8px">Бараа бүрийг тоолоод бодит тоог бичнэ. Тоолоогүй барааг хоосон үлдээнэ. Жагсаалтад байхгүй бараа олдвол «Шинэ бараа нэмэх»-ээр нэр, тоог нь бичнэ (захиалгаар ирсэн барааг «Бараа ирсэн»-ээр). Илгээсний дараа удирдлага системийн үлдэгдэлтэй тулгаж баталдаг.</p>' +
         '<button class="btn" onclick="submitCount()">Тооллого илгээх</button></div></div>' +
       '<div data-view="req" id="reqView" style="display:none"><div class="card"><div class="ord-bar"><button class="btn sm" onclick="openExpense(\'req\')">＋ Мөнгөний хүсэлт</button><button class="btn sm ghost" onclick="openExpense(\'cash\')">＋ Кассаас зардал</button>' +
         '<button class="link" onclick="loadRequests()">Шинэчлэх</button></div><ul class="list" id="reqList" style="margin-top:8px"></ul></div></div>' +
@@ -1240,11 +1242,15 @@ function loadRequests() {
 }
 // ── Тооллого: «Байх ёстой» (системийн үлдэгдэл, сонгосон байршлаар) ба бодит тоолсон тоо, зөрүү; удирдлага батална ──
 var cntVals = {};
-function renderCount() {
-  var el = $('cntList'); if (!el) return;
-  var q = ($('cntQ') ? $('cntQ').value : '').toLowerCase().trim(), names = {};
+function cntNames() {   // тоолох жагсаалт: идэвхтэй бараа + үлдэгдэлтэй нэр → нэгж
+  var names = {};
   products.forEach(function (p) { if (!p.off) names[p.name] = p.unit || BIZ.unit || ''; });
   Object.keys(stock || {}).forEach(function (k) { if (!(k in names)) names[k] = BIZ.unit || ''; });
+  return names;
+}
+function renderCount() {
+  var el = $('cntList'); if (!el) return;
+  var q = ($('cntQ') ? $('cntQ').value : '').toLowerCase().trim(), names = cntNames();
   var rows = Object.keys(names).filter(function (n) { return !isNonGoods(n) && (!q || n.toLowerCase().indexOf(q) >= 0); }).sort();
   var done = Object.keys(cntVals).filter(function (k) { return cntVals[k] !== ''; }).length;
   var k = $('cntLoc') && $('cntLoc').value === 'Агуулах' ? 'wh' : 'shop';
@@ -1253,20 +1259,55 @@ function renderCount() {
     return '<tr><td>' + esc(n) + ' <small class="muted">' + esc(unitShort(names[n])) + '</small></td><td class="num"><input class="cnt-in" type="number" inputmode="decimal" min="0" step="any" value="' + esc(cntVals[n] == null ? '' : cntVals[n]) +
       '" oninput="cntVals[' + esc(JSON.stringify(n)) + ']=this.value;cntNote()"></td></tr>'; }).join('') + '</table>' +
     '<p class="muted" id="cntN" style="margin-top:6px">' + (done ? done + ' бараа тоолсон' : '') + '</p>';
+  cntNote();   // шинэ барааны тоог хамт
 }
 function cntLocSet(L) {   // байршил солиход тоолсон тоо цэвэрлэгдэнэ (өөр байршлын тоо холилдохгүй)
   if ($('cntLoc').value === L) return;
   var __ptK = function () {
-  cntVals = {}; $('cntLoc').value = L;
+  cntVals = {}; cntNew = []; $('cntLoc').value = L;
   [].forEach.call(document.querySelectorAll('#cntLocSeg button'), function (b) { b.classList.toggle('on', b.textContent.indexOf(L.slice(0, 5)) === 0); });
-  renderCount();
-}; if (Object.keys(cntVals).some(function (k) { return cntVals[k] !== ''; })) ptConfirm('Оруулсан тоо арилна. ' + L + ' руу шилжих үү?', __ptK); else __ptK();
+  renderCount(); cntNewRender();
+}; if (Object.keys(cntVals).some(function (k) { return cntVals[k] !== ''; }) || cntNewItems().length) ptConfirm('Оруулсан тоо арилна. ' + L + ' руу шилжих үү?', __ptK); else __ptK();
 }
 function cntDiffTxt(v, sys) { if (v == null || v === '' || !isFinite(Number(v))) return ''; var d = Math.round((Number(v) - sys) * 1000) / 1000; return d ? '<b style="color:' + (d < 0 ? 'var(--red,#DC2626)' : 'var(--green,#16A34A)') + '">' + (d > 0 ? '+' : '') + d + '</b>' : '<span class="muted">0</span>'; }
 function cntDiff(i, v, sys) { var c = $('cntD' + i); if (c) c.innerHTML = cntDiffTxt(v, sys); }
-function cntNote() { var n = Object.keys(cntVals).filter(function (k) { return cntVals[k] !== ''; }).length, el = $('cntN'); if (el) el.textContent = n ? n + ' бараа тоолсон' : ''; }
+function cntNote() {
+  var n = Object.keys(cntVals).filter(function (k) { return cntVals[k] !== ''; }).length, m = cntNewItems().length, el = $('cntN');
+  if (el) el.textContent = n || m ? n + ' бараа тоолсон' + (m ? ' · ' + m + ' шинэ бараа' : '') : '';
+}
+// ── Шинэ бараа: жагсаалтад байхгүй бараа олдвол нэр, тоог бичнэ (эзэн 2026-12-03). Сервер түүнийг системд 0 гэж үзэж
+//    «+тоо» зөрүүтэй тооллого болгоно → удирдлага «Тооллого батлах»-д «Шинэ бараа» гэж харж, «Бүртгэх»-ээр үнийг оруулна ──
+var cntNew = [];
+function cntNewAdd() { cntNew.push({ name: '', qty: '' }); cntNewRender(cntNew.length - 1); }
+function cntNewDel(i) { cntNew.splice(i, 1); cntNewRender(); cntNote(); }
+function cntNewRender(focus) {
+  var el = $('cntNewList'); if (!el) return;
+  el.innerHTML = cntNew.length ? '<table class="rep-t cnt-t" style="margin-bottom:8px"><tr><th>Барааны нэр</th><th class="num">Тоолсон</th><th></th></tr>' + cntNew.map(function (x, i) {
+    return '<tr><td><input id="cntNm' + i + '" maxlength="80" placeholder="Жишээ: Шилэн аяга 350мл" style="width:100%;min-width:150px;padding:7px 9px;font-size:15px" value="' + esc(x.name) +
+      '" oninput="cntNew[' + i + '].name=this.value;cntNote()"></td><td class="num"><input class="cnt-in" type="number" inputmode="decimal" min="0" step="any" value="' + esc(x.qty) +
+      '" oninput="cntNew[' + i + '].qty=this.value;cntNote()"></td><td><button type="button" class="link" onclick="cntNewDel(' + i + ')" aria-label="Хасах">✕</button></td></tr>'; }).join('') + '</table>' : '';
+  if (focus != null && $('cntNm' + focus)) $('cntNm' + focus).focus();
+}
+function cntNewItems() {   // бөглөж эхэлсэн мөрүүд (хоосон мөрийг тооцохгүй)
+  return cntNew.map(function (x) { return { item: String(x.name || '').replace(/\s+/g, ' ').trim(), raw: String(x.qty == null ? '' : x.qty).trim() }; })
+    .filter(function (x) { return x.item || x.raw; }).map(function (x) { return { item: x.item, raw: x.raw, counted: Number(x.raw) }; });
+}
+function cntNewErr() {
+  var known = {}, seen = {}, err = '';
+  Object.keys(cntNames()).forEach(function (n) { known[n.trim().toLowerCase()] = n; });
+  cntNewItems().some(function (x) {
+    var key = x.item.toLowerCase();
+    if (!x.item) err = 'Шинэ барааны нэрийг бичнэ үү';
+    else if (!x.raw || !isFinite(x.counted) || x.counted <= 0) err = '«' + x.item + '»-ийн тоолсон тоог бичнэ үү';
+    else if (known[key]) err = '«' + known[key] + '» жагсаалтад байна — дээрээс хайж тоолно уу';
+    else if (seen[key]) err = '«' + x.item + '» хоёр удаа бичигдсэн байна — нэг мөрөнд нийлүүлнэ үү';
+    seen[key] = 1; return !!err;
+  });
+  return err;
+}
 function submitCount() {
-  var items = cntItems();
+  var nErr = cntNewErr(); if (nErr) { toast(nErr); return; }
+  var items = cntItems(), nNew = cntNewItems().length;
   if (!items.length) { toast('Тоолсон тоогоо оруулна уу'); return; }
   var loc = $('cntLoc') ? $('cntLoc').value : 'Дэлгүүр', now = new Date();
   if (!$('cntSheet')) document.body.insertAdjacentHTML('beforeend', '<div class="sheet" id="cntSheet" onclick="if(event.target===this)closeSheet(\'cntSheet\')"><div class="panel">' +
@@ -1275,7 +1316,7 @@ function submitCount() {
     '<label for="cntWhen">Тоолсон огноо, цаг *</label><input id="cntWhen" type="datetime-local">' +
     '<p class="muted" style="margin-top:8px;font-size:13px">Тоолсон цагаас хойших борлуулалтыг сервер тооцож зөрүүг гаргана.</p>' +
     '<button class="btn" onclick="sendCount()">Илгээх</button><button class="btn ghost" onclick="closeSheet(\'cntSheet\')">Болих</button></div></div>');
-  $('cntSum').textContent = items.length + ' бараа · ' + loc;
+  $('cntSum').textContent = items.length + ' бараа' + (nNew ? ' (' + nNew + ' нь шинэ)' : '') + ' · ' + loc;
   if (!$('cntWho').value) $('cntWho').value = staffName || '';
   $('cntWhen').value = todayStr(now) + 'T' + timeStr(now);
   $('cntWhen').max = $('cntWhen').value;
@@ -1283,7 +1324,8 @@ function submitCount() {
 }
 function cntItems() {
   return Object.keys(cntVals).filter(function (k) { return cntVals[k] !== '' && isFinite(Number(cntVals[k])) && Number(cntVals[k]) >= 0; })
-    .map(function (k) { return { item: k, counted: Number(cntVals[k]) }; });
+    .map(function (k) { return { item: k, counted: Number(cntVals[k]) }; })
+    .concat(cntNewItems().filter(function (x) { return x.item && isFinite(x.counted) && x.counted > 0; }).map(function (x) { return { item: x.item, counted: x.counted }; }));
 }
 function sendCount() {
   var items = cntItems(), loc = $('cntLoc') ? $('cntLoc').value : 'Дэлгүүр';
@@ -1292,7 +1334,7 @@ function sendCount() {
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(when)) { toast('Тоолсон огноо, цагаа оруулна уу'); return; }
   if (when > now) { toast('Ирээдүйн цаг байж болохгүй'); return; }
   if (when < todayStr(new Date(Date.now() - 7 * 864e5))) { toast('7 хоногоос өмнөх тооллогыг илгээх боломжгүй'); return; }
-  var done = function (msg) { cntVals = {}; closeSheet('cntSheet'); renderCount(); toast(msg); };
+  var done = function (msg) { cntVals = {}; cntNew = []; closeSheet('cntSheet'); renderCount(); cntNewRender(); toast(msg); };
   if (!API_URL) {   // туршилтын горим: удирдлагын хуудсанд «Хүлээгдэж» болж харагдана
     var st = stock || {}, k = loc === 'Агуулах' ? 'wh' : 'shop', all = load('nb_demo_counts', []), diffN = 0;
     items.forEach(function (x, i) { var sys = (st[x.item] || {})[k] || 0, d = Math.round((x.counted - sys) * 1000) / 1000; if (!d) return; diffN++;

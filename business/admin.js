@@ -1612,14 +1612,18 @@ function countsView() {
   var sel = state.cntSel = state.cntSel || {};
   Object.keys(sel).forEach(function (k) { if (!list.some(function (m) { return m.id === k; })) delete sel[k]; });
   var nSel = Object.keys(sel).length, allOn = list.length && nSel === list.length;
-  return '<p class="hint">Ажилтны тоолсон тоо системийнхээс зөрсөн бараа. «Батлах» дарвал зөрүүгээр үлдэгдэл засагдана (дутсан бол хорогдолд, илүүдэл нь хорогдлыг бууруулна), «Татгалзах» бол юу ч өөрчлөгдөхгүй.</p>' +
+  var reg = {}; ((BUSINESSES[state.biz] || {}).products || []).forEach(function (p) { reg[String(p.name).trim().toLowerCase()] = 1; });   // «Шинэ бараа» — ажилтны тооллогоор нэмсэн бүртгэлгүй нэр (2026-12-03)
+  var nNew = list.filter(function (m) { return !reg[String(m.item).trim().toLowerCase()]; }).length;
+  return '<p class="hint">Ажилтны тоолсон тоо системийнхээс зөрсөн бараа. «Батлах» дарвал зөрүүгээр үлдэгдэл засагдана (дутсан бол хорогдолд, илүүдэл нь хорогдлыг бууруулна), «Татгалзах» бол юу ч өөрчлөгдөхгүй.' +
+    (nNew ? ' <b>Шинэ бараа</b> — бүртгэлд байхгүй, ажилтан тооллогоор нэмсэн: «Бүртгэх» дарж зарах үнийг оруулна (үнэ оруулах хүртэл дэлгүүрт зарагдахгүй).' : '') + '</p>' +
     (list.length ? '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>' + (nSel ? nSel + ' сонгосон' : 'Сонгоогүй') + '</b>' +
       '<button class="b-btn" ' + (nSel ? '' : 'disabled ') + 'onclick="countBulk(1)">Сонгосныг батлах</button><button class="b-btn" ' + (nSel ? '' : 'disabled ') + 'onclick="countBulk(0)">Сонгосныг татгалзах</button>' +
       '<span style="flex:1"></span><button class="b-btn" onclick="countBulk(1,1)">Бүгдийг батлах (' + list.length + ')</button><button class="b-btn" onclick="countBulk(0,1)">Бүгдийг татгалзах</button></div>' : '') +
     '<div class="card"><div class="scroll"><table class="rep-t"><tr><th><input type="checkbox" title="Бүгдийг сонгох"' + (allOn ? ' checked' : '') + ' onchange="countSelAll(this.checked)"></th><th>Тоолсон цаг</th><th>Тоолсон хүн</th><th>Байршил</th><th>Бараа</th><th class="n">Байх ёстой</th><th class="n">Тооллого</th><th class="n">Зөрүү</th><th></th></tr>' +
     (list.length ? list.map(function (m) {
       var mm = String(m.note || '').match(/Тоолсон ([\d.,-]+), системд ([\d.,-]+)/) || [];   // «Тоолсон X, системд Y · …»
-      return '<tr><td><input type="checkbox"' + (sel[m.id] ? ' checked' : '') + ' onchange="countSel(\'' + esc(m.id) + '\',this.checked)"></td><td>' + esc(String(m.date).slice(5)) + '</td><td>' + esc(m.by || '') + '</td><td>' + esc(m.loc || '') + '</td><td>' + esc(m.item) + '</td>' +
+      return '<tr><td><input type="checkbox"' + (sel[m.id] ? ' checked' : '') + ' onchange="countSel(\'' + esc(m.id) + '\',this.checked)"></td><td>' + esc(String(m.date).slice(5)) + '</td><td>' + esc(m.by || '') + '</td><td>' + esc(m.loc || '') + '</td><td>' + esc(m.item) +
+        (reg[String(m.item).trim().toLowerCase()] ? '' : ' <span class="tag r">Шинэ бараа</span> <button class="mini" style="color:var(--accent)" onclick="openProduct(' + esc(JSON.stringify(m.item)) + ')">Бүртгэх</button>') + '</td>' +
         '<td class="n">' + esc(mm[2] || '') + '</td><td class="n">' + esc(mm[1] || '') + '</td>' +
         '<td class="n"><b class="' + (m.qty < 0 ? 'neg' : '') + '">' + (m.qty > 0 ? '+' : '') + m.qty + '</b></td><td class="n" style="white-space:nowrap">' +
         '<button class="mini" style="color:var(--accent)" onclick="countAct(\'' + esc(m.id) + '\',1)">Батлах</button> <button class="mini" onclick="countAct(\'' + esc(m.id) + '\',0)">Татгалзах</button></td></tr>';
