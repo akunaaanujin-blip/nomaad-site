@@ -39,7 +39,7 @@ function loadOrders() {
   if (!API_URL) return;
   ordPost({ type: 'orders' }, function (err, d) {
     if (!err) {
-      var keep = orders.filter(function (x) { return x.pending || x.failed; });   // хадгалагдаж байгаа шинэ захиалгыг алдахгүй
+      var keep = orders.filter(function (x) { return (x.pending || x.failed) && !(x.rid && d.orders.some(function (y) { return y.id === x.rid; })); });   // хадгалагдаж байгаа шинэ захиалгыг алдахгүй; серверт орсныг дахин харуулахгүй
       orders = d.orders.concat(keep); save(LS_ORD, orders.filter(function (x) { return !x.pending; }));
     }
     renderOrders(); ordWebCheck(); ordHomeRedraw();
@@ -61,6 +61,7 @@ setInterval(function () {
   loadOrders();
 }, 120000);
 function saveOrder(o, done) {
+  if (!o.id && !o.rid) o.rid = 'O' + Date.now();   // «Дахин хадгалах» ижил rid-ээр очно → сервер давхар захиалга үүсгэхгүй
   var body = { type: 'order_save', order: Object.assign({}, o, { biz: BIZ_KEY, items: typeof o.items === 'string' ? o.items : JSON.stringify(o.items || []) }) };
   if (!API_URL) {
     o.biz = BIZ_KEY;
@@ -78,7 +79,9 @@ function saveOrder(o, done) {
         toast('Захиалга ' + o.phone + ' хадгалагдсангүй — жагсаалтаас «Дахин хадгалах» дарна уу'); return; }
       var saved = d.order; saved.items = ordItems(saved);
       if (i >= 0) orders[i] = saved; else orders.push(saved);
+      orders = orders.filter(function (x) { return x === saved || x.id !== saved.id; });   // жагсаалт шинэчлэгдэхэд серверээс аль хэдийн ирсэн байж болно
       save(LS_ORD, orders.filter(function (x) { return !x.pending; })); renderOrders();
+      if (d.dup) toast('Энэ захиалга аль хэдийн хадгалагдсан байна — давхар бүртгэсэнгүй');
     });
     return;
   }
