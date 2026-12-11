@@ -1242,6 +1242,12 @@ function loadRequests() {
 }
 // ── Тооллого: «Байх ёстой» (системийн үлдэгдэл, сонгосон байршлаар) ба бодит тоолсон тоо, зөрүү; удирдлага батална ──
 var cntVals = {};
+var cntBusy = false;   // илгээж байх үед дахин дарахыг үл тооно (2026-12-03: 6 удаа дарж 42 давхар мөр үүссэн)
+function cntBusySet(on) {
+  cntBusy = !!on;
+  var b = $('cntSendBtn'); if (!b) return;
+  b.disabled = cntBusy; b.textContent = cntBusy ? 'Илгээж байна…' : 'Илгээх';
+}
 function cntNames() {   // тоолох жагсаалт: идэвхтэй бараа + үлдэгдэлтэй нэр → нэгж
   var names = {};
   products.forEach(function (p) { if (!p.off) names[p.name] = p.unit || BIZ.unit || ''; });
@@ -1306,6 +1312,7 @@ function cntNewErr() {
   return err;
 }
 function submitCount() {
+  if (cntBusy) { openSheet('cntSheet'); toast('Илгээж байна — түр хүлээнэ үү'); return; }   // илгээж байхад тоо, огноог дахин бөглөхгүй
   var nErr = cntNewErr(); if (nErr) { toast(nErr); return; }
   var items = cntItems(), nNew = cntNewItems().length;
   if (!items.length) { toast('Тоолсон тоогоо оруулна уу'); return; }
@@ -1315,7 +1322,7 @@ function submitCount() {
     '<label for="cntWho">Тоолсон хүний нэр *</label><input id="cntWho" placeholder="Жишээ: Болд, Сараа">' +
     '<label for="cntWhen">Тоолсон огноо, цаг *</label><input id="cntWhen" type="datetime-local">' +
     '<p class="muted" style="margin-top:8px;font-size:13px">Тоолсон цагаас хойших борлуулалтыг сервер тооцож зөрүүг гаргана.</p>' +
-    '<button class="btn" onclick="sendCount()">Илгээх</button><button class="btn ghost" onclick="closeSheet(\'cntSheet\')">Болих</button></div></div>');
+    '<button class="btn" id="cntSendBtn" onclick="sendCount()">Илгээх</button><button class="btn ghost" onclick="closeSheet(\'cntSheet\')">Болих</button></div></div>');
   $('cntSum').textContent = items.length + ' бараа' + (nNew ? ' (' + nNew + ' нь шинэ)' : '') + ' · ' + loc;
   if (!$('cntWho').value) $('cntWho').value = staffName || '';
   $('cntWhen').value = todayStr(now) + 'T' + timeStr(now);
@@ -1328,24 +1335,28 @@ function cntItems() {
     .concat(cntNewItems().filter(function (x) { return x.item && isFinite(x.counted) && x.counted > 0; }).map(function (x) { return { item: x.item, counted: x.counted }; }));
 }
 function sendCount() {
+  if (cntBusy) return;   // хариу ирэх хүртэл дахин дарсныг үл тооно
   var items = cntItems(), loc = $('cntLoc') ? $('cntLoc').value : 'Дэлгүүр';
   var who = $('cntWho').value.trim(), when = String($('cntWhen').value || '').replace('T', ' ').slice(0, 16), now = todayStr() + ' ' + timeStr();
   if (!who) { toast('Тоолсон хүний нэрийг бичнэ үү'); $('cntWho').focus(); return; }
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(when)) { toast('Тоолсон огноо, цагаа оруулна уу'); return; }
   if (when > now) { toast('Ирээдүйн цаг байж болохгүй'); return; }
   if (when < todayStr(new Date(Date.now() - 7 * 864e5))) { toast('7 хоногоос өмнөх тооллогыг илгээх боломжгүй'); return; }
-  var done = function (msg) { cntVals = {}; cntNew = []; closeSheet('cntSheet'); renderCount(); cntNewRender(); toast(msg); };
+  var done = function (msg) { cntBusySet(false); cntVals = {}; cntNew = []; closeSheet('cntSheet'); renderCount(); cntNewRender(); toast(msg); };
+  var fail = function (msg) { cntBusySet(false); toast(msg); };   // алдаа гарвал товч буцаж нээгдэнэ, тоо хэвээр
   if (!API_URL) {   // туршилтын горим: удирдлагын хуудсанд «Хүлээгдэж» болж харагдана
     var st = stock || {}, k = loc === 'Агуулах' ? 'wh' : 'shop', all = load('nb_demo_counts', []), diffN = 0;
     items.forEach(function (x, i) { var sys = (st[x.item] || {})[k] || 0, d = Math.round((x.counted - sys) * 1000) / 1000; if (!d) return; diffN++;
       all.push({ id: 'M' + Date.now() + '-c' + i, date: when, loc: loc, item: x.item, kind: 'Тооллого', qty: d, by: who, note: 'Тоолсон ' + x.counted + ', системд ' + sys + ' · илгээсэн ' + staffName, biz: BIZ_KEY, status: 'Хүлээгдэж' }); });
     save('nb_demo_counts', all); done(diffN ? 'Илгээгдлээ — ' + diffN + ' бараанд зөрүүтэй, удирдлага батална' : 'Зөрүүгүй — бүх тоо таарч байна'); return;
   }
+  cntBusySet(true);
   fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'stock_count', token: session ? session.token : '', loc: loc, items: items, counter: who, at: when }) })
     .then(function (r) { return r.json(); }).then(function (d) {
-      if (!d || d.status !== 'ok') { toast(d && d.error === 'auth' ? 'Дахин нэвтэрнэ үү' : d && d.error === 'time' ? 'Тоолсон цаг буруу байна' : 'Илгээж чадсангүй — дахин оролдоно уу'); return; }
+      if (!d || d.status !== 'ok') { fail(d && d.error === 'auth' ? 'Дахин нэвтэрнэ үү' : d && d.error === 'time' ? 'Тоолсон цаг буруу байна' : 'Илгээж чадсангүй — дахин оролдоно уу'); return; }
+      if (d.dup) { done('Аль хэдийн илгээгдсэн — дахин бичигдээгүй'); return; }   // сервер: ижил тооллого 10 минутын дотор
       done(d.diff ? 'Илгээгдлээ — ' + d.diff + ' бараанд зөрүүтэй, удирдлага батална' : 'Зөрүүгүй — бүх тоо таарч байна');
-    }).catch(function () { toast('Интернэт холболтоо шалгана уу — илгээгдсэнгүй'); });
+    }).catch(function () { fail('Интернэт холболтоо шалгана уу — илгээгдсэнгүй'); });
 }
 
 // ── Бараа ирсэн, карго: ажилтан зөвхөн ирсэн тоо, каргоны дүнг бичнэ (үнэ, өртөг харахгүй); үлдэгдэлд удирдлага баталмагц орно ──
