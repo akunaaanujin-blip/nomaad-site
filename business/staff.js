@@ -838,6 +838,7 @@ function openSale(mode) {
   if (BIZ.barcode && $('saleSearchWrap') && !$('scanBtn')) $('saleSearchWrap').insertAdjacentHTML('beforeend', '<button class="btn sm ghost2 scan-btn" id="scanBtn" onclick="scanOpen()">Уншуулах</button>');
   scanClose();
   discWhyEnsure(); if ($('saleDiscWhy')) $('saleDiscWhy').value = '';
+  extraEnsure(); if ($('saleExtra')) { $('saleExtra').value = ''; $('saleExtraWhy').value = ''; }
   if ($('saleDisc')) { $('saleDisc').value = ''; setDiscU('%'); $('salePhone').value = ''; $('salePhoneHint').textContent = ''; $('saleSplitOn').checked = false; $('saleSplitAmt').value = ''; $('saleSplitWrap').style.display = 'none'; }
   parkBtnUpd();
   if ($('saleSpPhone')) { $('saleSpPhone').value = ''; $('saleSpInfo').textContent = ''; }
@@ -976,7 +977,7 @@ function discAmt() {
   var bd = v > 0 ? Math.min(g, Math.round(sale.discU === '%' ? g * Math.min(v, 100) / 100 : v)) : 0;
   return ld + bd;
 }
-function cartTotal() { return cartGross() - discAmt() + dlvFee(); }   // төлөх дүн (хөнгөлөлтийн дараа, хүргэлттэй бол хүргэлтийн төлбөр нэмэгдэнэ)
+function cartTotal() { return cartGross() - discAmt() + dlvFee() + extraAmt(); }   // төлөх дүн (хөнгөлөлтийн дараа, хүргэлттэй бол хүргэлтийн төлбөр нэмэгдэнэ)
 function dFeeFreeTog() { var c = $('dFeeFree').checked; $('dFee').disabled = c; $('dFee').value = c ? 0 : (typeof FEE_DEFAULT !== 'undefined' ? FEE_DEFAULT : 7000); calcSale(); }
 function dlvFee() { return sale && sale.mode === 'dlv' && sale.cart && sale.cart.length && $('dFee') ? Math.max(0, Math.round(Number($('dFee').value) || 0)) : 0; }   // хоосон сагсанд хүргэлтийн төлбөр нэмэхгүй
 // Хөнгөлөлтийн шалтгаан (хөнгөлөлт > 0 бол заавал)
@@ -988,6 +989,14 @@ function discWhyEnsure() {
     DISC_WHY.map(function (w) { return '<option>' + w + '</option>'; }).join('') + '</select><input id="saleDiscWhyTxt" placeholder="Тайлбар" style="display:none"></div>');
 }
 function discWhy() { var s = $('saleDiscWhy'); if (!s || !s.value) return ''; if (s.value !== 'Бусад') return s.value; var t = $('saleDiscWhyTxt').value.trim(); return t ? 'Бусад: ' + t : ''; }
+// Нэмэлт төлбөр (+): хүргэлт гэх мэт бараанаас гадуурх дүн — нийт дүнд нэмэгдэж, «Хүргэлтийн төлбөр» мөр болж бичигдэнэ (эзэн 2026-12-18)
+function extraEnsure() {
+  if ($('saleExtra') || !$('saleDisc')) return;
+  var row = $('saleDiscWhyRow') || $('saleDisc').closest('.pe-row') || $('saleDisc').parentNode;
+  row.insertAdjacentHTML('afterend', '<div class="pe-row" id="saleExtraRow"><label for="saleExtra">Нэмэх (хүргэлт г.м) ₮</label><input id="saleExtra" type="number" inputmode="numeric" min="0" placeholder="0" oninput="calcSale()"></div>' +
+    '<div class="pe-row" id="saleExtraWhyRow" style="display:none"><label for="saleExtraWhy">Шалтгаан *</label><input id="saleExtraWhy" placeholder="Жишээ: хүргэлт"></div>');
+}
+function extraAmt() { var el = $('saleExtra'); return el && sale && sale.mode !== 'dlv' && sale.cart && sale.cart.length ? Math.max(0, Math.round(Number(el.value) || 0)) : 0; }
 function setDiscU(u) {
   sale.discU = u; var b = $('discU'); if (b) [].forEach.call(b.children, function (x) { x.classList.toggle('on', x.dataset.u === u); });
   if (sale.cart) calcSale();
@@ -1062,6 +1071,8 @@ function calcSale() {
   $('saleSubmit').textContent = sale.cart.length ? lbl + ' · ' + fmt(cartTotal()) : lbl; $('saleSubmit').disabled = !sale.cart.length;
   if ($('saleDiscWhyRow')) $('saleDiscWhyRow').style.display = dsc ? '' : 'none';
   if (sub && sale.mode === 'dlv' && dlvFee()) sub.innerHTML += '<span>Хүргэлт +' + fmt(dlvFee()) + '</span>';
+  if (sub && extraAmt()) sub.innerHTML += '<span>Нэмэлт +' + fmt(extraAmt()) + '</span>';
+  if ($('saleExtraWhyRow')) $('saleExtraWhyRow').style.display = extraAmt() ? '' : 'none';
   calcChange();
 }
 function submitSale() {
@@ -1082,6 +1093,8 @@ function submitSale() {
   if (dsc && !isManager && dsc > cartGross() * 0.1 + 0.5) { toast('10%-иас их хөнгөлөлтийг менежер өгнө'); return; }
   if (dsc && !discWhy()) { toast('Хөнгөлөлтийн шалтгааныг сонгоно уу'); $('saleDiscWhy').focus(); return; }
   if (sp && sp.err) { toast(sp.err); return; }
+  var ext = extraAmt();
+  if (ext && !String($('saleExtraWhy').value).trim()) { toast('Нэмэлт төлбөрийн шалтгааныг бичнэ үү'); $('saleExtraWhy').focus(); return; }
   var phone = $('salePhone') ? String($('salePhone').value).replace(/\D/g, '') : '';
   if (phone && phone.length < 8) { toast('Хэрэглэгчийн утас 8 оронтой байна'); return; }
   var cust = $('saleCust').value.trim();
@@ -1108,6 +1121,8 @@ function submitSale() {
   var cu = lines[0] && lines[0].customer;
   if (dsc) lines.push({ type: 'sale', item: DISC_ITEM, qty: 1, unit: '', price: -dsc, amount: -dsc, pay: sale.pay, bill: bill, customer: cu || '',
     note: 'Хөнгөлөлт ' + (linesDisc() ? 'мөрөөр ' + fmt(linesDisc()) + (dsc > linesDisc() ? ' + ' : '') : '') + (dsc > linesDisc() ? (sale.discU === '%' ? $('saleDisc').value + '%' : fmt(dsc - linesDisc())) : '') + ' · ' + discWhy() + ' · ' + staffName });
+  if (ext) lines.push({ type: 'sale', item: FEE_ITEM, qty: 1, unit: '', price: ext, amount: ext, pay: sale.pay, bill: bill, customer: cu || '',
+    note: 'Нэмэлт төлбөр · ' + String($('saleExtraWhy').value).trim().slice(0, 60) + ' · ' + staffName });
   if (sp) (sp.list || [sp]).forEach(function (x) {   // нэг хэлбэрээс нөгөө рүү: орлого өөрчлөгдөхгүй, касс/карт зөв хуваагдана
     lines.push({ type: 'sale', item: SPLIT_ITEM, qty: 1, unit: '', price: -x.amt2, amount: -x.amt2, pay: sale.pay, bill: bill, customer: cu || '' });
     lines.push({ type: 'sale', item: SPLIT_ITEM, qty: 1, unit: '', price: x.amt2, amount: x.amt2, pay: x.pay2, bill: bill, customer: cu || '' });
@@ -1284,19 +1299,20 @@ function cntNote() {
 // ── Шинэ бараа: жагсаалтад байхгүй бараа олдвол нэр, тоог бичнэ (эзэн 2026-12-03). Сервер түүнийг системд 0 гэж үзэж
 //    «+тоо» зөрүүтэй тооллого болгоно → удирдлага «Тооллого батлах»-д «Шинэ бараа» гэж харж, «Бүртгэх»-ээр үнийг оруулна ──
 var cntNew = [];
-function cntNewAdd() { cntNew.push({ name: '', qty: '' }); cntNewRender(cntNew.length - 1); }
+function cntNewAdd() { cntNew.push({ name: '', qty: '', price: '' }); cntNewRender(cntNew.length - 1); }
 function cntNewDel(i) { cntNew.splice(i, 1); cntNewRender(); cntNote(); }
 function cntNewRender(focus) {
   var el = $('cntNewList'); if (!el) return;
-  el.innerHTML = cntNew.length ? '<table class="rep-t cnt-t" style="margin-bottom:8px"><tr><th>Барааны нэр</th><th class="num">Тоолсон</th><th></th></tr>' + cntNew.map(function (x, i) {
+  el.innerHTML = cntNew.length ? '<table class="rep-t cnt-t" style="margin-bottom:8px"><tr><th>Барааны нэр</th><th class="num">Тоолсон</th><th class="num">Зарах үнэ ₮ *</th><th></th></tr>' + cntNew.map(function (x, i) {
     return '<tr><td><input id="cntNm' + i + '" maxlength="80" placeholder="Жишээ: Шилэн аяга 350мл" style="width:100%;min-width:150px;padding:7px 9px;font-size:15px" value="' + esc(x.name) +
       '" oninput="cntNew[' + i + '].name=this.value;cntNote()"></td><td class="num"><input class="cnt-in" type="number" inputmode="decimal" min="0" step="any" value="' + esc(x.qty) +
-      '" oninput="cntNew[' + i + '].qty=this.value;cntNote()"></td><td><button type="button" class="link" onclick="cntNewDel(' + i + ')" aria-label="Хасах">✕</button></td></tr>'; }).join('') + '</table>' : '';
+      '" oninput="cntNew[' + i + '].qty=this.value;cntNote()"></td><td class="num"><input class="cnt-in" type="number" inputmode="numeric" min="1" step="1" placeholder="₮" value="' + esc(x.price == null ? '' : x.price) +
+      '" oninput="cntNew[' + i + '].price=this.value;cntNote()"></td><td><button type="button" class="link" onclick="cntNewDel(' + i + ')" aria-label="Хасах">✕</button></td></tr>'; }).join('') + '</table>' : '';
   if (focus != null && $('cntNm' + focus)) $('cntNm' + focus).focus();
 }
 function cntNewItems() {   // бөглөж эхэлсэн мөрүүд (хоосон мөрийг тооцохгүй)
-  return cntNew.map(function (x) { return { item: String(x.name || '').replace(/\s+/g, ' ').trim(), raw: String(x.qty == null ? '' : x.qty).trim() }; })
-    .filter(function (x) { return x.item || x.raw; }).map(function (x) { return { item: x.item, raw: x.raw, counted: Number(x.raw) }; });
+  return cntNew.map(function (x) { return { item: String(x.name || '').replace(/\s+/g, ' ').trim(), raw: String(x.qty == null ? '' : x.qty).trim(), price: Math.round(Number(x.price) || 0) }; })
+    .filter(function (x) { return x.item || x.raw || x.price; }).map(function (x) { return { item: x.item, raw: x.raw, counted: Number(x.raw), price: x.price }; });
 }
 function cntNewErr() {
   var known = {}, seen = {}, err = '';
@@ -1305,6 +1321,7 @@ function cntNewErr() {
     var key = x.item.toLowerCase();
     if (!x.item) err = 'Шинэ барааны нэрийг бичнэ үү';
     else if (!x.raw || !isFinite(x.counted) || x.counted <= 0) err = '«' + x.item + '»-ийн тоолсон тоог бичнэ үү';
+    else if (!(x.price > 0)) err = '«' + x.item + '»-ийн зарах үнийг бичнэ үү (удирдлага батална)';
     else if (known[key]) err = '«' + known[key] + '» жагсаалтад байна — дээрээс хайж тоолно уу';
     else if (seen[key]) err = '«' + x.item + '» хоёр удаа бичигдсэн байна — нэг мөрөнд нийлүүлнэ үү';
     seen[key] = 1; return !!err;
@@ -1332,7 +1349,7 @@ function submitCount() {
 function cntItems() {
   return Object.keys(cntVals).filter(function (k) { return cntVals[k] !== '' && isFinite(Number(cntVals[k])) && Number(cntVals[k]) >= 0; })
     .map(function (k) { return { item: k, counted: Number(cntVals[k]) }; })
-    .concat(cntNewItems().filter(function (x) { return x.item && isFinite(x.counted) && x.counted > 0; }).map(function (x) { return { item: x.item, counted: x.counted }; }));
+    .concat(cntNewItems().filter(function (x) { return x.item && isFinite(x.counted) && x.counted > 0; }).map(function (x) { return { item: x.item, counted: x.counted, newPrice: x.price }; }));
 }
 function sendCount() {
   if (cntBusy) return;   // хариу ирэх хүртэл дахин дарсныг үл тооно

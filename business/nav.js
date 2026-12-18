@@ -257,7 +257,10 @@ function alertsOf(biz) {
   // Хүргэгдсэн ч мөнгө нь ороогүй захиалга (эзэн 2026-11-28) — «Шийдэх →» «Мөнгө ороогүй» шүүлтүүрээр нээгдэнэ
   if (B.orders && typeof mgAdmList === 'function') try {
     var mgL = mgAdmList(biz), mgA = mgL.filter(function (m) { return m.ask; }).length, mgS = mgL.filter(function (m) { return m.k === 'sp'; }).length;
-    if (mgL.length) out.push({ txt: 'Хүргэгдсэн ч мөнгө ороогүй ' + mgL.length + ' захиалга · ' + mny(mgSum(mgL)) + (mgA ? ' · Буухиа шилжүүлээгүй ' + mgA + ' — Буухиагаас лавла' : '') + (mgS ? ' · StorePay-ээс авах ' + mgS : ''), n: mgL.length, fn: "state.ordF='mg';state.oq='';navGo('sales/orders')", bad: true, red: true });   // red — улаан (бусад «чухал» нь шар)
+    // StorePay-ээс авах мөнгө нь баталгаатай (асуудал биш) — тусад нь, улаангүй; бусад ороогүй мөнгө (Буухиа, хэрэглэгч) — яаралтай, улаан (эзэн 2026-12-18)
+    var mgSp = mgL.filter(function (m) { return m.k === 'sp'; }), mgOt = mgL.filter(function (m) { return m.k !== 'sp'; });
+    if (mgOt.length) out.push({ txt: 'Мөнгө ороогүй (StorePay-ээс бусад) ' + mgOt.length + ' захиалга · ' + mny(mgSum(mgOt)) + (mgA ? ' · Буухиа шилжүүлээгүй ' + mgA + ' — Буухиагаас лавла' : ''), n: mgOt.length, fn: "state.ordF='mg';state.oq='';navGo('sales/orders')", bad: true, red: true });
+    if (mgSp.length) out.push({ txt: 'StorePay-ээс авах ' + mgSp.length + ' захиалга · ' + mny(mgSum(mgSp)) + ' (баталгаатай, асуудалгүй)', n: mgSp.length, fn: "state.ordF='mg';state.oq='';navGo('sales/orders')", bad: false });
     var mgR = typeof mgProblems === 'function' ? mgProblems().rows.filter(function (m) { return m.k === 'ret'; }).length : 0;   // г) Буухиа цуцалсан, бараа ирснийг бүртгээгүй
     if (mgR) out.push({ txt: 'Буухиа цуцалсан ' + mgR + ' захиалгын бараа буцаж ирснийг бүртгээгүй', n: mgR, fn: "navGo('sales/buuhia')", bad: true });
   } catch (e) {}

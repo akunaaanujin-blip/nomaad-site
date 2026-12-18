@@ -1429,7 +1429,7 @@ var SUBS = {
             ['dash', 'Бүртгэлийн шалгалт'], ['entry', 'Журналын бичилт'], ['journal', 'Ерөнхий журнал'], ['trial', 'Гүйлгээ баланс'], ['ledger', 'Дансны хуулга'], ['gl', 'Ерөнхий дэвтэр'],
             ['cash', 'Касс, харилцах (өдрөөр)'], ['cashflow', 'Мөнгөн урсгал'], ['expenses', 'Зарлага, касс хаалт'], ['partners', 'Авлага, өглөгийн товчоо'], ['aging_r', 'Авлагын насжилт'],
             ['aging_p', 'Өглөгийн насжилт'], ['pstmt', 'Харилцагчийн хуулга'], ['balance', 'Санхүүгийн байдал (баланс)'], ['pl', 'Орлогын тайлан'], ['equity', 'Өмчийн өөрчлөлт'],
-            ['opening', 'Эхний үлдэгдэл'], ['accounts', 'Дансны төлөвлөгөө'], ['security', 'Нэвтрэлт, аюулгүй байдал'], ['aiprop', 'AI санал'], ['api', 'API холболт'], ['lock', 'Гүйлгээ түгжих'], ['close', 'Он хаах, нөөц'], ['glossary', 'Нэр томьёо']],
+            ['opening', 'Эхний үлдэгдэл'], ['accounts', 'Дансны төлөвлөгөө'], ['security', 'Нэвтрэлт, аюулгүй байдал'], ['api', 'API холболт'], ['lock', 'Гүйлгээ түгжих'], ['close', 'Он хаах, нөөц'], ['glossary', 'Нэр томьёо']],
 };
 function subTabs() {
   var cur = state.sub[state.module];
@@ -1623,7 +1623,7 @@ function countsView() {
     (list.length ? list.map(function (m) {
       var mm = String(m.note || '').match(/Тоолсон ([\d.,-]+), системд ([\d.,-]+)/) || [];   // «Тоолсон X, системд Y · …»
       return '<tr><td><input type="checkbox"' + (sel[m.id] ? ' checked' : '') + ' onchange="countSel(\'' + esc(m.id) + '\',this.checked)"></td><td>' + esc(String(m.date).slice(5)) + '</td><td>' + esc(m.by || '') + '</td><td>' + esc(m.loc || '') + '</td><td>' + esc(m.item) +
-        (reg[String(m.item).trim().toLowerCase()] ? '' : ' <span class="tag r">Шинэ бараа</span> <button class="mini" style="color:var(--accent)" onclick="openProduct(' + esc(JSON.stringify(m.item)) + ')">Бүртгэх</button>') + '</td>' +
+        (reg[String(m.item).trim().toLowerCase()] ? '' : ' <span class="tag r">Шинэ бараа' + (/санал болгосон зарах үнэ ₮(\d+)/.test(String(m.note || '')) ? ' · санал ₮' + Number(RegExp.$1).toLocaleString('en-US') : '') + '</span> <button class="mini" style="color:var(--accent)" onclick="openProduct(' + esc(JSON.stringify(m.item)) + ')">Бүртгэх</button>') + '</td>' +
         '<td class="n">' + esc(mm[2] || '') + '</td><td class="n">' + esc(mm[1] || '') + '</td>' +
         '<td class="n"><b class="' + (m.qty < 0 ? 'neg' : '') + '">' + (m.qty > 0 ? '+' : '') + m.qty + '</b></td><td class="n" style="white-space:nowrap">' +
         '<button class="mini" style="color:var(--accent)" onclick="countAct(\'' + esc(m.id) + '\',1)">Батлах</button> <button class="mini" onclick="countAct(\'' + esc(m.id) + '\',0)">Татгалзах</button></td></tr>';
