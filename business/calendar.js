@@ -174,7 +174,8 @@ function repOrders(biz) {
     act += ' <button class="mini" title="Асуудал, анхаарах зүйл бичих" onclick="admOrdNote(\'' + o.id + '\')">📝 Тайлбар</button>';
     if (!ordDead(o)) act += ' <button class="mini dd-btn" title="Бусад үйлдэл" aria-haspopup="menu" onclick="ddMenu(this,[[\'Засах\',\'ordEditOpen(&quot;' + o.id + '&quot;)\'],[\'Цуцлах\',\'ordCancelOpen(&quot;' + o.id + '&quot;)\']])">⋯</button>';
     var ebx = typeof ebOfOrder === 'function' ? ebOfOrder(o) : null, ebw = ebx && ebMismatch(o, ebx);   // буухиагийн төлөв манайхтай зөрвөл ⚠
-    var mg = mgAdm(o, ebx), pt = payStTag(o), pay = mg ? { __html: pt.__html + mgTag(mg), toString: function () { return pt + ' · ' + mgTxt(mg) + (mg.ask ? ' · ' + MG_ASK : ''); } } : pt;   // 2026-11-28: мөнгө ороогүй — улаан
+    var mg = mgAdm(o, ebx); if (mg && !ordDead(o) && /^yes:/.test(o.saleDone || '')) act += ' <button class="mini" style="color:var(--red,#DC2626)" title="Хэрэглэгч буцаасан — борлуулалт буцна" onclick="ordReturnOpen(\'' + o.id + '\')">Буцаалт</button>';   // «Мөнгө ороогүй»-гээс шууд буцаалт (2026-12-18)
+    var pt = payStTag(o), pay = mg ? { __html: pt.__html + mgTag(mg), toString: function () { return pt + ' · ' + mgTxt(mg) + (mg.ask ? ' · ' + MG_ASK : ''); } } : pt;   // 2026-11-28: мөнгө ороогүй — улаан
     return { _cls: o.status === 'Цуцалсан' ? 'ord-canc' : '', date: o.date + ' ' + o.time, phone: o.phone, customer: (dupOf(o) || ebw ? '⚠ ' : '') + (o.customer ? o.customer + ' (' + o.phone + ')' : o.phone) + (ebw ? ' · Буухиа: ' + ebw : '') + (ordUserNote(o) ? ' · 📝 ' + ordUserNote(o) : ''), items: items(o), status: ordStTag(o), pay: pay, payType: o.payType,
              bank: bk, amount: o.amount, staff: o.staff, _act: act };
   });

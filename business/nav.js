@@ -649,20 +649,22 @@ applyCompany();
 
 // ═══════════ Удирдлагаас захиалга цуцлах ═══════════
 // Шалтгаан заавал (Давхар — аль захиалгын давхар; Хэрэглэгч татгалзсан; Бусад + тайлбар). Илгээгдсэн бол: бараа гарт ирсэн үед борлуулалтыг буцаана.
-function ordCancelOpen(id) {
+// ret — «Буцаалт»: хүргэгдсэн (борлуулалт бичигдсэн) захиалгыг хэрэглэгч буцаасан. Үйлдэл цуцлахтай ижил (орлого 6001-д буцна); бараа ирмэгц «Бараа буцаж ирсэн»-ээр үлдэгдэлд нэмнэ (2026-12-18, эзэн «мөнгө ороогүй хэсгээс буцаалт хийх»)
+function ordReturnOpen(id) { ordCancelOpen(id, true); }
+function ordCancelOpen(id, ret) {
   var o = (window.adminOrders || []).filter(function (x) { return x.id === id; })[0]; if (!o) return;
   var ph = function (p) { return String(p || '').replace(/\D/g, '').slice(-8); };
   var twins = (window.adminOrders || []).filter(function (x) { return x.id !== id && x.biz === o.biz && !ordDead(x) && ph(x.phone) === ph(o.phone); });
   var sold = /^yes:/.test(o.saleDone || ''), eb = o.ebCode && o.ebCode !== 'бусад';
-  gOpen('<h2>Захиалга цуцлах</h2><p class="muted">' + esc(o.customer ? o.customer + ' (' + o.phone + ')' : o.phone) + ' · ' + esc(o.date) + ' · ' + fmt(o.amount) + ' · ' + esc(ordStLabel(o)) + '</p>' +
+  gOpen('<h2>' + (ret ? 'Буцаалт хийх' : 'Захиалга цуцлах') + '</h2><p class="muted">' + esc(o.customer ? o.customer + ' (' + o.phone + ')' : o.phone) + ' · ' + esc(o.date) + ' · ' + fmt(o.amount) + ' · ' + esc(ordStLabel(o)) + '</p>' +
     '<label for="ocWhy">Шалтгаан *</label><select id="ocWhy" onchange="$(\'ocTwinW\').style.display=this.value===\'Давхар\'?\'\':\'none\'">' +
-      ['Давхар', 'Хэрэглэгч татгалзсан', 'Бусад'].map(function (x) { return '<option' + (x === 'Давхар' && dupOf(o) ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
+      (ret ? ['Хэрэглэгч буцаасан', 'Бараа гэмтэлтэй', 'Бусад'] : ['Давхар', 'Хэрэглэгч татгалзсан', 'Бусад']).map(function (x) { return '<option' + (x === 'Давхар' && dupOf(o) ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
     '<div id="ocTwinW"' + (dupOf(o) ? '' : ' style="display:none"') + '><label for="ocTwin">Аль захиалгын давхар вэ</label><select id="ocTwin">' + (twins.length ? twins.map(function (x) {
       return '<option value="' + x.id + '">' + esc(x.date + ' · ' + (x.customer ? x.customer + ' · ' : '') + fmt(x.amount) + ' · ' + ordStLabel(x) + (x.ebCode && x.ebCode !== 'бусад' ? ' · ' + x.ebCode : '')) + '</option>'; }).join('') : '<option value="">Ижил утастай өөр захиалга алга</option>') + '</select></div>' +
     '<label for="ocNote">Тайлбар</label><input id="ocNote" placeholder="«Бусад» бол заавал">' +
-    (sold ? '<p class="muted" style="font-size:12.5px;margin:10px 0 0">Цуцлахад борлуулалт буцаагдана: орлого «Борлуулалтын буцаалт» (6001), өртөг Дт 1404 / Кт 6101, бараа үлдэгдэлд нэмэгдэнэ.</p>' : '') +
+    (sold ? '<p class="muted" style="font-size:12.5px;margin:10px 0 0">' + (ret ? 'Буцаахад орлого «Борлуулалтын буцаалт» (6001)-д буцаж, мөнгө ороогүй жагсаалтаас гарна. Бараа агуулахад бодитоор ирмэгц захиалгын «⋯ → Бараа буцаж ирсэн» дарж үлдэгдэлд нэмнэ.' : 'Цуцлахад борлуулалт буцаагдана: орлого «Борлуулалтын буцаалт» (6001), өртөг Дт 1404 / Кт 6101, бараа үлдэгдэлд нэмэгдэнэ.') + '</p>' : '') +
     (eb ? '<div class="alert" style="margin-top:10px"><div>Энэ захиалга Буухиа дээр байна (<b>' + esc(o.ebCode) + '</b>) — <b>Буухиа дээр бас цуцлана уу.</b></div><a class="b-btn" href="https://ebuuhia.com/" target="_blank" rel="noopener">Буухиа нээх</a></div>' : '') +
-    '<div style="margin-top:12px"><button class="btn danger" onclick="ordCancelDo(\'' + id + '\')">Цуцлах</button><button class="btn ghost" onclick="gClose()">Болих</button></div>');
+    '<div style="margin-top:12px"><button class="btn danger" onclick="ordCancelDo(\'' + id + '\')">' + (ret ? 'Буцаалт бүртгэх' : 'Цуцлах') + '</button><button class="btn ghost" onclick="gClose()">Болих</button></div>');
 }
 function ordCancelDo(id) {
   var o = (window.adminOrders || []).filter(function (x) { return x.id === id; })[0]; if (!o) return;
