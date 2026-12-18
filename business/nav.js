@@ -241,6 +241,22 @@ render = function () {
 };
 
 // ═══════════ АНХААРАХ ЗҮЙЛС (нүүр + хонх) ═══════════
+// «Мөнгө ороогүй» жагсаалтыг удирдлага журналаас тооцоолж серверт нийтэлнэ — ажилтны хуудас яг үүнийг харуулна (хоёр хуудас ялгаатай болохоос сэргийлнэ).
+// Өгөгдөл бүрэн ачаалагдаагүй үед (журнал, захиалга хоосон) НИЙТЭЛЖ БОЛОХГҮЙ — хоосон жагсаалт ажилтанд «бүгд орсон» гэж харуулна.
+function mgPublish(biz, L) {
+  try {
+    if (typeof API_URL === 'undefined' || !API_URL || typeof post !== 'function' || biz !== state.biz) return;
+    if (!(window.adminOrders && window.adminOrders.length > 50) || !(typeof J === 'function' && J().length > 500)) return;
+    var list = L.map(function (m) { return { id: m.id, k: m.k, amt: m.amt, days: m.days, since: m.since, ask: m.ask ? 1 : 0, who: m.who }; });
+    var sig = JSON.stringify(list), key = 'nb_mgpub_' + biz, prev = null; try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    if (window.__mgPubBusy || (prev && prev.sig === sig && Date.now() - prev.t < 6 * 36e5)) return;   // өөрчлөлтгүй бол 6 цагт нэг
+    window.__mgPubBusy = true;
+    post({ type: 'admin_setting', key: 'mg', biz: biz, value: { list: list } }, function (err) {
+      window.__mgPubBusy = false;
+      if (!err) { try { localStorage.setItem(key, JSON.stringify({ sig: sig, t: Date.now() })); } catch (e) {} }
+    });
+  } catch (e) {}
+}
 // [текст, тоо, үйлдэл, чухал эсэх] — зөвхөн шийдэх зүйл байвал
 function alertsOf(biz) {
   var B = BUSINESSES[biz] || {}, t = todayStr(), out = [], add = function (txt, n, fn, bad) { if (n) out.push({ txt: txt, n: n, fn: fn, bad: !!bad }); };
@@ -256,7 +272,8 @@ function alertsOf(biz) {
     if (ncL) out.push({ txt: 'Буухиад бүртгэгдээгүй (кодгүй) ' + ncL + ' захиалга — «Буухиад өгсөн» боловч хүргэлт үүсээгүй, дахин илгээнэ үү', n: ncL, fn: window.ebOnAll ? "navGo('sales/buuhia')" : "navGo('sales/orders')", bad: true }); }
   // Хүргэгдсэн ч мөнгө нь ороогүй захиалга (эзэн 2026-11-28) — «Шийдэх →» «Мөнгө ороогүй» шүүлтүүрээр нээгдэнэ
   if (B.orders && typeof mgAdmList === 'function') try {
-    var mgL = mgAdmList(biz), mgA = mgL.filter(function (m) { return m.ask; }).length, mgS = mgL.filter(function (m) { return m.k === 'sp'; }).length;
+    var mgL = mgAdmList(biz); if (typeof mgPublish === 'function') mgPublish(biz, mgL);
+    var mgA = mgL.filter(function (m) { return m.ask; }).length, mgS = mgL.filter(function (m) { return m.k === 'sp'; }).length;
     // StorePay-ээс авах мөнгө нь баталгаатай (асуудал биш) — тусад нь, улаангүй; бусад ороогүй мөнгө (Буухиа, хэрэглэгч) — яаралтай, улаан (эзэн 2026-12-18)
     var mgSp = mgL.filter(function (m) { return m.k === 'sp'; }), mgOt = mgL.filter(function (m) { return m.k !== 'sp'; });
     if (mgOt.length) out.push({ txt: 'Мөнгө ороогүй (StorePay-ээс бусад) ' + mgOt.length + ' захиалга · ' + mny(mgSum(mgOt)) + (mgA ? ' · Буухиа шилжүүлээгүй ' + mgA + ' — Буухиагаас лавла' : ''), n: mgOt.length, fn: "state.ordF='mg';state.oq='';navGo('sales/orders')", bad: true, red: true });

@@ -597,6 +597,7 @@ function loadProducts() {
     save(LS_PROD, sheetProducts);
     if (data.payInfo !== undefined) save('nb_payinfo_' + BIZ_KEY, data.payInfo);   // захиалгын төлбөрийн мессежид
     if (data.notices) { save('nb_notice_' + BIZ_KEY, data.notices); noticeShow(); }   // удирдлагын санамж
+    if (data.mg) save('nb_mg_' + BIZ_KEY, data.mg);   // «Мөнгө ороогүй» — удирдлагын журналаас тооцоолсон жагсаалт (ажилтан удирдлагатай ижил харна)
     save('nb_sp_' + BIZ_KEY, !!data.storepay); spShowBtn();   // StorePay тохируулсан эсэх
     if (data.barcodes) save('nb_bc_' + BIZ_KEY, data.barcodes);   // баркод → барааны нэр
     products = mergeProducts(BIZ.products, sheetProducts);

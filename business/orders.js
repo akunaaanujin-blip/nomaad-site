@@ -358,7 +358,21 @@ function ordEbX(o) {
   return L.filter(function (y) { return y.code === o.ebCode; })[0] || L.filter(function (y) { return y.st === 10; })[0] || L[0] || null;
 }
 // Мөнгө ороогүй (common.js mgOf, журналгүй — зөвхөн харуулна): хүргэгдсэн ч хэрэглэгч төлөөгүй, эсвэл «Буухиа хураасан» гэсэн ч Буухиагийн тайланд «авсан» хоосон
-function ordMg(o) { return o.pending || o.failed ? null : mgOf(o, ordEbX(o), null, ordRP(o.id)); }
+// Удирдлагын нийтэлсэн жагсаалт (журналаас) байвал ЯГ ТЭРИЙГ харуулна; шинэ (нийтэлсний дараах) эсвэл хуучирсан бол өмнөх төсөөлөл (2026-12-18)
+function ordMgPub() {
+  var p = load('nb_mg_' + BIZ_KEY, null); if (!p || !Array.isArray(p.list) || !p.at) return null;
+  var t = new Date(String(p.at).replace(' ', 'T') + ':00').getTime(); if (!isFinite(t) || Date.now() - t > 72 * 36e5) return null;   // 3 хоногоос хуучин бол үл тооно
+  return p;
+}
+function ordMg(o) {
+  if (o.pending || o.failed) return null;
+  var p = ordMgPub();
+  if (p && String(o.deliverDate || o.date || '') < String(p.at).slice(0, 10)) {   // нийтлэхээс өмнөх захиалга — удирдлагын шийдвэрийг дагана
+    var e = p.list.filter(function (x) { return x.id === o.id; })[0];
+    return e ? { k: e.k, amt: e.amt, days: e.days, since: e.since, who: e.who || '', ask: !!e.ask, id: o.id, phone: o.phone } : null;
+  }
+  return mgOf(o, ordEbX(o), null, ordRP(o.id));
+}
 function ordMgList() { return orders.map(ordMg).filter(Boolean).sort(function (a, b) { return b.days - a.days; }); }
 // Вэб дэлгүүрээс (wise.ub.mn/cozy/) үйлчлүүлэгч өөрөө өгсөн захиалга — сервер ажилтныг «Вэб захиалга» гэж бичнэ
 function ordIsWeb(o) { return o.staff === 'Вэб захиалга'; }
