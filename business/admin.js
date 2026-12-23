@@ -2037,14 +2037,15 @@ function ebAutoBook(fresh) {
   var biz = state.biz, E = [], ordUpd = [], tot = 0, n = 0, recv = {};
   RC.forEach(function (r) {
     var tag = ' · ' + r.x.phone + ' #' + r.o.id + ' #EBR:' + r.x.code;
-    E.push({ biz: biz, date: r.d, dr: '1299', cr: '1201', amount: r.x.got, partner: ordCust(r.o), desc: 'Буухиа хураасан · хэрэглэгчийн авлага буухиад' + tag });
-    E.push({ biz: biz, date: r.d, dr: '1201', cr: '1299', amount: r.x.got, partner: BUUHIA, desc: 'Буухиа хураасан · буухиагаас авах' + tag });
+    // r.o.biz: бичилт захиалгын компанид орно — нээлттэй байгаа компани (state.biz) биш (2026-12-23: Cozy-ийн ₮147,000 аяллын дэлгүүрт бичигдсэн)
+    E.push({ biz: r.o.biz, date: r.d, dr: '1299', cr: '1201', amount: r.x.got, partner: ordCust(r.o), desc: 'Буухиа хураасан · хэрэглэгчийн авлага буухиад' + tag });
+    E.push({ biz: r.o.biz, date: r.d, dr: '1201', cr: '1299', amount: r.x.got, partner: BUUHIA, desc: 'Буухиа хураасан · буухиагаас авах' + tag });
     r.o.confirmed = r.d + ' буухиа хураасан'; r.o.paid = 'Орсон'; if (!r.o.ebCode) r.o._code = r.x.code; ordUpd.push(r.o); recv[r.x.code] = 1;
   });
   RX.forEach(function (r) {
     var tag = ' · ' + r.x.phone + ' #' + r.o.id + ' #EBX:' + r.x.code;
-    E.push({ biz: biz, date: r.d, dr: '1299', cr: '1201', amount: r.got, partner: BUUHIA, desc: 'Буухиа цуцалсан · хураасан мөнгө буцаав' + tag });
-    E.push({ biz: biz, date: r.d, dr: '1201', cr: '1299', amount: r.got, partner: ordCust(r.o), desc: 'Буухиа цуцалсан · авлага хэрэглэгч рүү' + tag });
+    E.push({ biz: r.o.biz, date: r.d, dr: '1299', cr: '1201', amount: r.got, partner: BUUHIA, desc: 'Буухиа цуцалсан · хураасан мөнгө буцаав' + tag });
+    E.push({ biz: r.o.biz, date: r.d, dr: '1201', cr: '1299', amount: r.got, partner: ordCust(r.o), desc: 'Буухиа цуцалсан · авлага хэрэглэгч рүү' + tag });
     if (/буухиа хураасан/.test(r.o.confirmed || '')) { r.o.confirmed = ''; r.o.paid = 'Ороогүй'; ordUpd.push(r.o); }
   });
   days.forEach(function (day) {

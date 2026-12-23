@@ -4,8 +4,8 @@
 var ebSet = { st: 'open', f: '', t: '' };
 var EB_SET_FROM = '2026-10-26';   // үүнээс хойш үүссэн захиалгагүй хүргэлтийн хөлсийг тооцоонд санал болгоно
 
-function ebSetData() {
-  var E = J(), rec = openItems(E, ['1201'], 1, '9999-12-31'), pay = openItems(E, ['3101'], -1, '9999-12-31');
+function ebSetData(biz) {
+  var E = biz && biz !== state.biz ? buildJournal(biz, R()) : J(), rec = openItems(E, ['1201'], 1, '9999-12-31'), pay = openItems(E, ['3101'], -1, '9999-12-31');
   var O = {}; (window.adminOrders || []).forEach(function (o) { O[o.id] = o; });
   var X = {}, M = ebAdm.list ? ebLink() : {}; Object.keys(M).forEach(function (c) { X[M[c].id] = (ebAdm.list || []).filter(function (x) { return x.code === c; })[0]; });
   var rows = {}, old = [], row = function (id, d) { return rows[id] = rows[id] || { id: id, date: d, o: O[id] || null, col: 0, colLeft: 0, fee: 0, feeLeft: 0, closed: '', feeClosed: '' }; };
@@ -38,6 +38,24 @@ function ebSetData() {
   return { rows: L, old: old, oldLeft: r0(oldLeft), ebLeft: r0(ebLeft), j1201: r0(j1201), j3101: r0(j3101), colOpen: r0(colOpen), feeOpen: r0(feeOpen),
     way: way, wayAmt: way.reduce(function (a, x) { return a + (Number(x.price) || 0); }, 0), M: M };
 }
+// Буухиагийн нэг шилжүүлэгт нөгөө компанийн захиалга хамт ордог — тэдгээрийн хаагдаагүй хүргэлт (r.biz = захиалгын компани)
+function ebBizName(k) { return BUSINESSES[k] ? BUSINESSES[k].name : k; }
+function ebOtherRows() {
+  var out = [];
+  Object.keys(BUSINESSES).forEach(function (k) {
+    if (k === state.biz || BUSINESSES[k].hidden) return;
+    ebSetData(k).rows.forEach(function (r) { if (r.x && r.o && r.o.biz === k && (r.colLeft > 0.5 || r.feeLeft > 0.5)) { r.biz = k; out.push(r); } });
+  });
+  return out;
+}
+// Захиалгын компаниас өөр компанид бичигдсэн бичилт (компани хоорондын 1290-ээс бусад)
+function ebWrongBiz() {
+  var O = {}; (window.adminOrders || []).forEach(function (o) { O[o.id] = o; });
+  return (journal || []).filter(function (e) {
+    var id = (String(e.desc).match(/#(O\d+)/) || [])[1], o = id && O[id];
+    return o && o.biz !== e.biz && e.partner === BUUHIA && e.dr !== '1290' && e.cr !== '1290';
+  });
+}
 // Захиалгын тэггүй 3101 Буухиа: тайлбартаа (K…)/(Q…) Буухиа кодтой Дт 7124 бол захиалгагүй хүргэлтийн хөлс, бусад нь хуучин өр
 function ebOldLbl(it) { return it.eb ? 'Захиалгагүй хүргэлтийн хөлс · ' + it.eb : 'Хуучин өр (эхний үлдэгдэл)'; }
 // Буухиа дээр Хүргэгдсэн, манай захиалгагүй (жишээ нь буцаалт авчирсан, манай дугаар руу) хүргэлтийн хөлс — журналд бичигдээгүй
@@ -55,6 +73,8 @@ function ebSetChecks(D) {
   line(Math.abs(D.j1201 - D.colOpen) < 1, 'Журналын 1201 Буухиа ' + mny(D.j1201) + (Math.abs(D.j1201 - D.colOpen) < 1 ? ' = ' : ' ≠ ') + 'хүснэгтийн хаагдаагүй хураасан ' + mny(D.colOpen));
   var f2 = r0(D.feeOpen + D.oldLeft);
   line(Math.abs(D.j3101 - f2) < 1, 'Журналын 3101 Буухиа ' + mny(D.j3101) + (Math.abs(D.j3101 - f2) < 1 ? ' = ' : ' ≠ ') + 'хаагдаагүй хөлс ' + mny(D.feeOpen) + (D.ebLeft ? ' + захиалгагүй хүргэлтийн хөлс ' + mny(D.ebLeft) : '') + ' + хуучин өр ' + mny(r0(D.oldLeft - D.ebLeft)));
+  var wb = ebWrongBiz();
+  line(!wb.length, wb.length ? 'Буруу компанид бичигдсэн Буухиагийн бичилт: ' + esc(wb.map(function (e) { return e.date + ' ' + fmt(e.amount) + ' (' + ebBizName(e.biz) + ')'; }).join(', ')) : 'Буухиагийн бичилт бүр захиалгын компанидаа байна');
   if (!ebAdm.list) { out.push('<p class="muted" style="margin:6px 0 0">Буухиагийн мэдээлэл татаагүй — доорх 2 шалгалт хийгдээгүй.</p>'); return out.join(''); }
   var miss = ebMoneyBad().bad;
   line(!miss.length, miss.length ? 'Буухиа дээр Хүргэгдсэн боловч журналд хураасан гэж ороогүй: ' + esc(miss.map(function (x) { return x.phone + ' (' + x.code + ')'; }).join(', ')) : 'Буухиа дээр Хүргэгдсэн хүргэлт бүр журналд орсон');
@@ -170,14 +190,14 @@ function ebBkBatch(u) {
 function ebBankOpen(lineId, batch) {
   var l = bankLines.filter(function (x) { return x.id === lineId; })[0]; if (!l) return;
   var D = ebSetData();
-  ebBk = { l: l, rows: D.rows.filter(function (r) { return r.colLeft > 0.5 || r.feeLeft > 0.5; }), old: D.old.filter(function (it) { return !it.closed; }), unl: ebSetUnlinked(D.M) };
+  ebBk = { l: l, rows: D.rows.filter(function (r) { return r.colLeft > 0.5 || r.feeLeft > 0.5; }).concat(ebOtherRows()), old: D.old.filter(function (it) { return !it.closed; }), unl: ebSetUnlinked(D.M) };
   var tr = function (k, i, d, who, col, fee, extra, ph) {
     return '<tr' + ebOwnTr(ph) + '><td><input type="checkbox" data-k="' + k + '" data-i="' + i + '" onchange="ebBkCalc()"></td><td class="nw">' + esc(d) + '</td><td>' + who + '</td><td class="n">' + (col ? mny(col) : '') + '</td><td class="n">' + extra + '</td></tr>';
   };
   var body = ebBk.old.map(function (it, i) {
     return tr('o', i, it.date, esc(ebOldLbl(it)), 0, 0, '<input type="number" id="ebBkOld' + i + '" value="' + r0(it.amt - it.paid) + '" max="' + r0(it.amt - it.paid) + '" style="width:110px;text-align:right" oninput="ebBkCalc()">');
   }).join('') + ebBk.rows.map(function (r, i) {
-    return tr('r', i, r.date, esc(r.phone) + ' <small class="muted">' + esc(r.code) + (r.stName ? ' · ' + esc(r.stName) : '') + '</small>' + ebOwnLbl(r.phone), r.colLeft, r.feeLeft, r.feeLeft > 0.5 ? '−' + fmt(r.feeLeft) : '', r.phone);
+    return tr('r', i, r.date, esc(r.phone) + ' <small class="muted">' + esc(r.code) + (r.stName ? ' · ' + esc(r.stName) : '') + (r.biz ? ' · <b>' + esc(ebBizName(r.biz)) + '</b>' : '') + '</small>' + ebOwnLbl(r.phone), r.colLeft, r.feeLeft, r.feeLeft > 0.5 ? '−' + fmt(r.feeLeft) : '', r.phone);
   }).join('') + ebBk.unl.map(function (u, i) {
     return tr('u', i, String(u.x.created).slice(0, 10).replace(/\//g, '-'), 'Захиалгагүй хүргэлт · ' + esc(u.x.phone) + ' <small class="muted">' + esc(u.x.code) + '</small>' + ebOwnLbl(u.x.phone), 0, u.fee, '−' + fmt(u.fee), u.x.phone);
   }).join('');
@@ -238,8 +258,21 @@ function ebBkCalc() {
 function ebBankSave(sel) {
   var S = ebBkSel(sel); if (!(S.r.length || S.o.length || S.u.length) || (Math.abs(S.diff) >= 1 && !ebBkFixOk(S))) return;
   var l = ebBk.l, info = bankAcctInfo(l.acct), acc = info ? info.acc : '1101', d = l.date.slice(0, 10), biz = state.biz, E = [], tags = [], recv = 0;
+  var crossExt = 0;
   S.r.forEach(function (i) {
     var r = ebBk.rows[i], tg = ' · ' + r.phone + ' #' + r.id, f = Math.min(r.feeLeft, r.colLeft);
+    if (r.biz && r.biz !== biz) {   // нөгөө компанийн захиалга: мөнгө манай дансанд орсон → 1290 (компани хооронд), авлага тэр компанид хаагдана
+      var ob = r.biz, on = ebBizName(ob), me = ebBizName(biz), net = r0(r.colLeft - f), owe = r0(r.feeLeft - f), ex = r0(ebBkExt(r.code));
+      if (f > 0.5) E.push({ biz: ob, date: d, dr: '3101', cr: '1201', amount: r0(f), partner: BUUHIA, desc: 'Буухиа тооцоо · хөлс суутгасан' + tg });
+      if (net > 0.5) E.push({ biz: biz, date: d, dr: acc, cr: '1290', amount: net, partner: on, desc: 'Буухиа тооцоо · ' + on + '-ийн мөнгө' + tg },
+        { biz: ob, date: d, dr: '1290', cr: '1299', amount: net, partner: me, desc: 'Буухиа тооцоо · ' + me + '-ийн дансанд орсон' + tg },
+        { biz: ob, date: d, dr: '1299', cr: '1201', amount: net, partner: BUUHIA, desc: 'Буухиа тооцоо · орсон мөнгө' + tg });
+      if (owe > 0.5) E.push({ biz: ob, date: d, dr: '3101', cr: '1290', amount: owe, partner: me, desc: 'Буухиа тооцоо · хөлсийг ' + me + '-ээс суутгасан' + tg },
+        { biz: biz, date: d, dr: '1290', cr: acc, amount: owe, partner: on, desc: 'Буухиа тооцоо · ' + on + '-ийн хөлс' + tg });
+      if (ex > 0.5) { crossExt += ex; E.push({ biz: ob, date: d, dr: '7124', cr: '1290', amount: ex, partner: me, desc: 'Буухиа тооцоо · нэмэлт төлбөр' + tg },
+        { biz: biz, date: d, dr: '1290', cr: acc, amount: ex, partner: on, desc: 'Буухиа тооцоо · ' + on + '-ийн нэмэлт төлбөр' + tg }); }
+      return;
+    }
     if (f > 0.5) E.push({ biz: biz, date: d, dr: '3101', cr: '1201', amount: r0(f), partner: BUUHIA, desc: 'Буухиа тооцоо · хөлс суутгасан' + tg });
     if (r.feeLeft - f > 0.5) E.push({ biz: biz, date: d, dr: '3101', cr: acc, amount: r0(r.feeLeft - f), partner: BUUHIA, desc: 'Буухиа тооцоо · хөлс (мөнгө хураагаагүй)' + tg });
     if (r.colLeft - f > 0.5) { recv += r.colLeft - f; tags.push('#' + r.id); }
@@ -252,7 +285,7 @@ function ebBankSave(sel) {
   // Орсон мөнгө хөлсний бичилтүүдийн ДАРАА: openItems олон тэмдэгтэй төлбөрийг захиалга бүрийн бүтэн үлдэгдлээр дараалан хуваадаг тул
   // түрүүлж орвол хөлс нь хаагдсан захиалгаас хамгийн хуучин нээлттэй мөр рүү үсэрч, хүргэлт хооронд дүн зөрдөг байсан (2026-11-23, 197,000-д 16,000 зөрсөн)
   if (recv > 0.5) E.push({ biz: biz, date: d, dr: acc, cr: '1201', amount: r0(recv), partner: BUUHIA, desc: 'Буухиа тооцоо · орсон мөнгө · ' + S.r.length + ' захиалга ' + tags.join(' ') });
-  if (S.ext > 0.5) E.push({ biz: biz, date: d, dr: '7124', cr: acc, amount: S.ext, partner: BUUHIA, desc: 'Буухиа тооцоо · нэмэлт төлбөр (нэмэлт, овор, оператор, мессеж)' });
+  if (S.ext - crossExt > 0.5) E.push({ biz: biz, date: d, dr: '7124', cr: acc, amount: r0(S.ext - crossExt), partner: BUUHIA, desc: 'Буухиа тооцоо · нэмэлт төлбөр (нэмэлт, овор, оператор, мессеж)' });
   if (Math.abs(S.diff) >= 1) E.push({ biz: biz, date: d, dr: S.diff < 0 ? '7124' : acc, cr: S.diff < 0 ? acc : '7124', amount: Math.abs(S.diff), partner: BUUHIA, desc: 'Буухиа тооцоо · хөлсний зөрүү' });
   E.forEach(function (e) { e.bankId = l.id; });
   var upd = [{ id: l.id, status: 'Тулгасан', link: 'Буухиа тооцоо · ' + S.r.length + ' захиалга' }];
