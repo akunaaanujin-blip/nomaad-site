@@ -44,7 +44,7 @@ function ebOtherRows() {
   var out = [];
   Object.keys(BUSINESSES).forEach(function (k) {
     if (k === state.biz || BUSINESSES[k].hidden) return;
-    ebSetData(k).rows.forEach(function (r) { if (r.x && r.o && r.o.biz === k && (r.colLeft > 0.5 || r.feeLeft > 0.5)) { r.biz = k; out.push(r); } });
+    ebSetData(k).rows.forEach(function (r) { if (r.o && r.o.ebCode && r.o.ebCode !== 'бусад' && r.o.biz === k && (r.colLeft > 0.5 || r.feeLeft > 0.5)) { r.biz = k; out.push(r); } });
   });
   return out;
 }
