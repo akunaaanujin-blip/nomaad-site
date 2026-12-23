@@ -1,6 +1,6 @@
 /* Цэгцтэй нүүр «Шаргал, намрын» загвар (эзэн 2026-12-23 сонгосон). champagne.css-ийн дараа ачаална */
-html body.hl-home{--pt-bg:#F6EBDD;--pt-head:#F6EBDD;--pt-side:#4A3426;--pt-card:#FFFBF5;--pt-input:#FFFBF5;--pt-text:#3D2B1F;--pt-text-2:#4F3A2C;--pt-muted:#7A6250;--pt-deco:#8A7260;--pt-border:#E2CFB8;--pt-divider:#EADBC8;--pt-hover:#F1E2CF;--pt-selected:#F1E2CF;--pt-primary:#B5562F;--pt-primary-soft:#FBE6DA;--pt-primary-on-soft:#97401F;--pt-on-primary:#fff;background:#F6EBDD;color:#3D2B1F}
-html body.hl-home main,html body.hl-home #view{background:#F6EBDD}
+html body.hl-warm{--pt-bg:#F6EBDD;--pt-head:#F6EBDD;--pt-side:#4A3426;--pt-card:#FFFBF5;--pt-input:#FFFBF5;--pt-text:#3D2B1F;--pt-text-2:#4F3A2C;--pt-muted:#7A6250;--pt-deco:#8A7260;--pt-border:#E2CFB8;--pt-divider:#EADBC8;--pt-hover:#F1E2CF;--pt-selected:#F1E2CF;--pt-primary:#B5562F;--pt-primary-soft:#FBE6DA;--pt-primary-on-soft:#97401F;--pt-on-primary:#fff;background:#F6EBDD;color:#3D2B1F}
+html body.hl-warm main,html body.hl-warm #view{background:#F6EBDD}
 .hl{max-width:1080px;color:#3D2B1F;font-variant-numeric:tabular-nums}
 .hl h1{font-size:28px;margin:0}.hl-sub{color:#7A6250;margin:4px 0 20px}
 .hl h2{font-size:21px;margin:30px 0 14px;color:#3D2B1F}
@@ -40,13 +40,6 @@ html body.hl-home main,html body.hl-home #view{background:#F6EBDD}
 /* Компанийн дотор: аяллын дэлгүүр чидун ногоон, Cozy шавар улаан */
 body[data-co="travel"]{--pt-primary:#6B7B3A;--pt-primary-h:#7A8C44;--pt-primary-a:#55632B;--pt-primary-soft:#EEF0DC;--pt-primary-on-soft:#55632B;--pt-on-primary:#fff;--pt-selected:#EEF0DC}
 body[data-co="cozy"]{--pt-primary:#B5562F;--pt-primary-h:#C4673F;--pt-primary-a:#97401F;--pt-primary-soft:#FBE6DA;--pt-primary-on-soft:#97401F;--pt-on-primary:#fff;--pt-selected:#FBE6DA}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) body[data-co="travel"]{--pt-primary:#BFCB8A;--pt-primary-h:#CEDA9C;--pt-primary-a:#CEDA9C;--pt-primary-soft:#474C34;--pt-primary-on-soft:#CEDA9C;--pt-on-primary:#241a12;--pt-selected:#474C34}
-  :root:not([data-theme="light"]) body[data-co="cozy"]{--pt-primary:#F0A987;--pt-primary-h:#F6BCA0;--pt-primary-a:#F6BCA0;--pt-primary-soft:#5A4035;--pt-primary-on-soft:#F6BCA0;--pt-on-primary:#241a12;--pt-selected:#5A4035}
-}
-:root[data-theme="dark"] body[data-co="travel"]{--pt-primary:#BFCB8A;--pt-primary-h:#CEDA9C;--pt-primary-a:#CEDA9C;--pt-primary-soft:#474C34;--pt-primary-on-soft:#CEDA9C;--pt-on-primary:#241a12;--pt-selected:#474C34}
-:root[data-theme="dark"] body[data-co="cozy"]{--pt-primary:#F0A987;--pt-primary-h:#F6BCA0;--pt-primary-a:#F6BCA0;--pt-primary-soft:#5A4035;--pt-primary-on-soft:#F6BCA0;--pt-on-primary:#241a12;--pt-selected:#5A4035}
-
 /* Хажуугийн цэс (харанхуй суурь) — компанийн өнгө */
 body[data-co="travel"]{--cg-gold:#CEDA9C;--cg-gold-soft:rgba(191,203,138,.2);--hl-side:#CEDA9C;--hl-side-bg:rgba(191,203,138,.2)}
 body[data-co="cozy"]{--cg-gold:#F6BCA0;--cg-gold-soft:rgba(240,169,135,.22);--hl-side:#F6BCA0;--hl-side-bg:rgba(240,169,135,.22)}
@@ -57,5 +50,15 @@ html body .fn-kpis.pt-kpis5{grid-template-columns:repeat(auto-fit,minmax(200px,1
 html body .pt-kpis5 .pt-kpi b{font-size:clamp(20px,2vw,28px)!important}
 
 /* Нүүр дээрх хажуугийн цэс: бор суурь, цайвар бичиг */
-html body.hl-home .subnav,html body.hl-home .rail{background:#4A3426!important}
-html body.hl-home .subnav :is(button,a,span,b,h3,h4,div,small),html body.hl-home .subnav svg,html body.hl-home .rail :is(button,a,span,b,small),html body.hl-home .rail svg{color:#F6EBDD!important}
+html body.hl-warm .subnav,html body.hl-warm .rail{background:#4A3426!important}
+html body.hl-warm .subnav :is(button,a,span,b,h3,h4,div,small),html body.hl-warm .subnav svg,html body.hl-warm .rail :is(button,a,span,b,small),html body.hl-warm .rail svg{color:#F6EBDD!important}
+
+/* Компани солих товчнууд */
+.hl-sw{display:flex;flex-direction:column;gap:6px;padding:10px 10px 12px;border-bottom:1px solid rgba(246,235,221,.18);margin-bottom:8px}
+html body.hl-warm .hl-sw button{font:inherit;font-weight:700;font-size:14px;text-align:left;border:0;border-left:5px solid var(--b);border-radius:10px;padding:10px 12px;min-height:42px;cursor:pointer;background:rgba(246,235,221,.1);color:#F6EBDD!important}
+html body.hl-warm .hl-sw button.cur{background:#F6EBDD;color:#3D2B1F!important}
+.hl-sw [data-co="travel"]{--b:#A9BC5F}.hl-sw [data-co="cozy"]{--b:#E58A5C}.hl-sw [data-co="mgmt"]{--b:#D9A441}
+html body.hl-warm main,html body.hl-warm #view{background:#F6EBDD}
+
+/* Дулаан загвар зөвхөн цайвар тул хар/цагаан солих товчийг нуув */
+html body.hl-warm .pt-theme{display:none!important}

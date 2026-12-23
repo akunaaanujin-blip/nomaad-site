@@ -134,5 +134,12 @@ render = function () {
   _hlRender();
   var co = (state.view === 'company' && state.biz) || '';
   if (co) document.body.setAttribute('data-co', co); else document.body.removeAttribute('data-co');
-  document.body.classList.toggle('hl-home', state.view === 'companies' && isOwner());
+  document.body.classList.toggle('hl-warm', isOwner());
+  if (isOwner()) ptThemeApply('light');   // дулаан загвар зөвхөн цайвар горимд уншигдана (эзэн 2026-12-23)
+  // Компанийн дотор хажуугийн цэсний дээд талд компаниудын нэр (эзэн 2026-12-23)
+  var side = document.getElementById('subnav');
+  var at = side && (side.querySelector('nav') || side.firstElementChild);
+  if (at && co && isOwner()) at.insertAdjacentHTML('beforebegin', '<div class="hl-sw">' + HEALTH_CO.concat(['mgmt']).filter(function (k) { return k === 'mgmt' || KEYS.indexOf(k) >= 0; }).map(function (k) {
+    return '<button type="button" data-co="' + k + '" class="' + (k === co ? 'cur' : '') + '" onclick="' + (k === 'mgmt' ? 'openMgmt()' : "state.module='home';go('company','" + k + "')") + '">' + (k === 'mgmt' ? 'Хувийн санхүү' : esc(hlName(k))) + '</button>';
+  }).join('') + '</div>');
 };

@@ -982,8 +982,18 @@ function bankApply(ids, quiet, auto) {   // auto — автомат тулгал
   reqDone.forEach(function (rid) { reqSetStatus(rid, 'Төлсөн', 'банк'); });
   post({ type: 'admin_bank', by: ownerName, updates: updates }, function (err) { if (err) toast('Алдаа: ' + err); fin(); });
   };
-  if (entries.length) post({ type: 'admin_journal', by: ownerName, entries: entries }, function (err) { if (err) { if (err !== 'locked') toast('Журнал бичигдсэнгүй: ' + err); refresh(); return; } rest(); });
-  else rest();
+  // Бүгдийг нэг хүсэлтээр (сервер admin_apply): тасарсан ч хагас хадгалагдахгүй. Менежерийн эрх, хуучин сервер бол доорх олон алхмаар.
+  var steps = function () {
+    if (entries.length) post({ type: 'admin_journal', by: ownerName, entries: entries }, function (err) { if (err) { if (err !== 'locked') toast('Журнал бичигдсэнгүй: ' + err); refresh(); return; } rest(); });
+    else rest();
+  };
+  post({ type: 'admin_apply', by: ownerName, entries: entries, closeLoans: loanCloseIds, updates: updates,
+    orders: orderUpd.map(function (u) { return { id: u.id, fields: u.fields, what: ordAudWhat((window.adminOrders || []).filter(function (z) { return z.id === u.id; })[0], u.fields) }; }) }, function (err, d) {
+    if (err === 'role' || (!err && !(d && d.applied))) { steps(); return; }
+    if (err) { if (err !== 'locked') toast(err === 'done' ? 'Энэ гүйлгээ аль хэдийн тулгагдсан' : 'Тулгалт хадгалагдсангүй: ' + err); refresh(); return; }
+    reqDone.forEach(function (rid) { reqSetStatus(rid, 'Төлсөн', 'банк'); });
+    toast(skipMsg + updates.length + ' гүйлгээ тулгагдлаа'); refresh();
+  });
 }; if (__ptMsg) ptConfirm(__ptMsg, __ptK3); else __ptK3();
 }; if (askMsg) ptConfirm(askMsg + '\n\n' + bankEffect(entries, biz) + '\n\nТулгах уу?', __ptK); else __ptK();
 }
