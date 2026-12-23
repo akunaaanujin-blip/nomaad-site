@@ -1,0 +1,49 @@
+/* Цэгцтэй нүүр + компанийн өнгө (эзэн 2026-12-23). champagne.css-ийн дараа ачаална */
+.hl{max-width:960px}
+.hl h2{font-size:13px;color:var(--pt-muted);font-weight:600;margin:24px 0 10px}
+.hl h2:first-child{margin-top:0}
+.hl-list{list-style:none;margin:0;padding:0;background:var(--pt-card);border:1px solid var(--pt-border);border-radius:12px}
+.hl-list li{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.hl-list li+li{border-top:1px solid var(--pt-divider)}
+.hl-list div{flex:1;min-width:0}
+.hl-list b{display:block;font-weight:600}
+.hl small{display:block;color:var(--pt-muted);font-size:12.5px;font-weight:400}
+.hl-list i,.hl-h i{width:9px;height:9px;border-radius:9px;flex:none}
+.hl-list i.bad{background:var(--st-bad)}
+.hl-list i.wait{background:var(--st-wait)}
+.hl button{font:inherit;cursor:pointer;color:var(--pt-text)}
+.hl-list button,.hl-more button{border:1px solid var(--pt-border);background:transparent;border-radius:8px;padding:8px 14px;min-height:40px}
+.hl-ok{background:var(--pt-card);border:1px solid var(--pt-border);border-radius:12px;padding:16px;color:var(--pt-muted)}
+.hl-cos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.hl-co{display:block;text-align:left;background:var(--pt-card);border:1px solid var(--pt-border);border-top:4px solid var(--hl-co);border-radius:12px;padding:18px}
+.hl-co[data-co="travel"]{--hl-co:#2e8b67}
+.hl-co[data-co="cozy"]{--hl-co:#3f6fd0}
+.hl-h{display:flex;align-items:center;gap:8px}
+.hl-h i{background:var(--hl-co)}
+.hl-h b{flex:1}
+.hl-h em{font-style:normal;font-size:12px;color:var(--pt-muted)}
+.hl-h em.bad{color:var(--st-bad)}
+.hl-big{display:block;font-size:28px;font-weight:700;margin:12px 0;font-variant-numeric:tabular-nums}
+.hl-two{display:flex;gap:28px;border-top:1px solid var(--pt-divider);padding-top:10px;font-weight:600}
+.hl-rem{margin-top:16px;border:1px dashed var(--pt-border);border-radius:12px;padding:12px 16px}
+.hl-rem summary{cursor:pointer;color:var(--pt-muted)}
+.hl-rem[open] summary{margin-bottom:10px}
+.hl-more{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+body[data-co="travel"]{--pt-primary:#1f6f57;--pt-primary-h:#278066;--pt-primary-a:#185a46;--pt-primary-soft:#dcede6;--pt-primary-on-soft:#185a46;--pt-on-primary:#fff;--pt-selected:#dcede6}
+body[data-co="cozy"]{--pt-primary:#2f5cc5;--pt-primary-h:#3a69d6;--pt-primary-a:#264da8;--pt-primary-soft:#e2e9fa;--pt-primary-on-soft:#264da8;--pt-on-primary:#fff;--pt-selected:#e2e9fa}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body[data-co="travel"]{--pt-primary:#7fcfae;--pt-primary-h:#93dabd;--pt-primary-a:#a2e2c8;--pt-primary-soft:#2f4c42;--pt-primary-on-soft:#a2e2c8;--pt-on-primary:#14271f;--pt-selected:#2f4c42}
+  :root:not([data-theme="light"]) body[data-co="cozy"]{--pt-primary:#9cb8f2;--pt-primary-h:#b0c7f6;--pt-primary-a:#bfd2f8;--pt-primary-soft:#32405f;--pt-primary-on-soft:#bfd2f8;--pt-on-primary:#16203a;--pt-selected:#32405f}
+}
+:root[data-theme="dark"] body[data-co="travel"]{--pt-primary:#7fcfae;--pt-primary-h:#93dabd;--pt-primary-a:#a2e2c8;--pt-primary-soft:#2f4c42;--pt-primary-on-soft:#a2e2c8;--pt-on-primary:#14271f;--pt-selected:#2f4c42}
+:root[data-theme="dark"] body[data-co="cozy"]{--pt-primary:#9cb8f2;--pt-primary-h:#b0c7f6;--pt-primary-a:#bfd2f8;--pt-primary-soft:#32405f;--pt-primary-on-soft:#bfd2f8;--pt-on-primary:#16203a;--pt-selected:#32405f}
+
+/* Хажуугийн цэс (харанхуй суурь) — компанийн өнгө */
+body[data-co="travel"]{--cg-gold:#a2e2c8;--cg-gold-soft:rgba(127,207,174,.18);--hl-side:#a2e2c8;--hl-side-bg:rgba(127,207,174,.18)}
+body[data-co="cozy"]{--cg-gold:#bfd2f8;--cg-gold-soft:rgba(156,184,242,.2);--hl-side:#bfd2f8;--hl-side-bg:rgba(156,184,242,.2)}
+html body.bz-admin[data-co] .fn-pages li button.on,html body.pos10[data-co] .ep-it.on{background:var(--hl-side-bg)!important;color:var(--hl-side)!important}
+
+/* Компанийн нүүрийн том тоо хайрцгаасаа хальдаг байсныг засав */
+html body .fn-kpis.pt-kpis5{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important}
+html body .pt-kpis5 .pt-kpi b{font-size:clamp(20px,2vw,28px)!important}
