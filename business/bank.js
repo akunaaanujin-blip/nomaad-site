@@ -1103,10 +1103,10 @@ function poLines() {
   var L = (bankLines || []).filter(function (l) { return l.biz === state.biz && l.status === 'Шинэ' && +l.credit > 0 && ((bankAcctInfo(l.acct) || {}).acc || '1101') === acc; })
     .map(function (l) { return { l: l, d: Math.abs(+l.credit - payOrd.amount), hit: ph && l.desc.replace(/\s/g, '').indexOf(ph) >= 0 }; })
     .sort(function (a, b) { return (b.hit - a.hit) || (a.d - b.d); }).slice(0, 40);
-  if (!L.length) { poPick = null; el.innerHTML = '<p class="muted" style="font-size:12.5px;margin:6px 0">Энэ дансанд тулгагдаагүй орлого алга — доор гараар бүртгэнэ.</p>'; return; }
+  if (!L.length) { poPick = null; el.innerHTML = '<p class="muted" style="font-size:12.5px;margin:6px 0">Энэ дансанд тулгагдаагүй орлого алга.' + (acc.indexOf('11') === 0 && acc !== '110106' ? ' Банкны хуулгаа эхлээд оруулна. Бэлнээр авсан бол «Касс» сонгоно.' : '') + '</p>'; return; }
   if (poPick && !L.some(function (x) { return x.l.id === poPick; })) poPick = null;
   el.innerHTML = '<label style="margin-top:8px">Тулгагдаагүй орлогууд (' + L.length + ') — таарахыг сонгоно уу</label><div class="dc-list" style="max-height:200px;overflow:auto">' +
-    '<label class="dc-l"><input type="radio" name="poLine"' + (poPick ? '' : ' checked') + ' onchange="poSelLine(null)"><span class="dc-d">Хуулгаас сонгохгүй (гараар бүртгэнэ)</span></label>' +
+    '<label class="dc-l"><input type="radio" name="poLine"' + (poPick ? '' : ' checked') + ' onchange="poSelLine(null)"><span class="dc-d">Хуулгаас сонгоогүй</span></label>' +
     L.map(function (x) {
       return '<label class="dc-l' + (x.d < 1 ? ' hit' : '') + '"><input type="radio" name="poLine"' + (poPick === x.l.id ? ' checked' : '') + ' onchange="poSelLine(\'' + x.l.id + '\')"><span>' + esc(x.l.date.slice(0, 16)) + '</span><span class="dc-d">' + esc(x.l.desc) + '</span><b>' + fmt(+x.l.credit) + '</b>' + (x.d < 1 ? '<em>дүн таарсан</em>' : x.hit ? '<em>утас таарсан</em>' : '') + '</label>';
     }).join('') + '</div>';
@@ -1133,6 +1133,8 @@ function savePayOrder() {
   var o = payOrd, received = Number($('poAmount').value) || 0, diff = ordDue(o) - received, d = $('poDate').value, acc = $('poAcc').value;
   if (!(received > 0)) { toast('Орж ирсэн дүнг оруулна уу'); return; }
   if (diff < 0) { toast('Орсон дүн захиалгын дүнгээс их байна — илүү мөнгийг «Кассын баримт»-аар бүртгэнэ үү'); return; }
+  // Харилцах дансанд орсон гэвэл тэр банкны гүйлгээг заавал сонгоно (эзэн 2026-12-23). Бэлнээр авсан бол «Касс».
+  if (acc.indexOf('11') === 0 && acc !== '110106' && !poPick) { toast('Банкны гүйлгээг жагсаалтаас сонгоно уу. Бэлнээр авсан бол «Касс дахь мөнгө» сонгоно. Гүйлгээ алга бол хуулгаа эхлээд оруулна.'); return; }
   var pe = orderPayEntries(o, state.biz, acc, d, received, diff, $('poDiff').value, 'гараар');
   ptConfirm('Захиалга ' + o.phone + ' — ' + fmt(received) + ' орсныг баталгаажуулж санхүүд бичих үү?' + (diff ? '\nЗөрүү ' + fmt(diff) + ': ' + accName($('poDiff').value) : ''), function () {
   var fields = { confirmed: d + ' гараар', saleDone: pe.saleDone, note: 'Төлбөр ' + d };
@@ -1145,8 +1147,17 @@ function savePayOrder() {
   var go2 = function () { post({ type: 'admin_order', id: o.id, by: ownerName, what: ordAudWhat(o, fields), fields: fields }, function (err) { if (err) { toast('Алдаа: ' + err); return; }
     if (bl) { bl.status = 'Тулгасан'; bl.link = 'Захиалга ' + o.phone + ' #' + o.id; post({ type: 'admin_bank', by: ownerName, updates: [{ id: bl.id, status: 'Тулгасан', link: bl.link }] }, function () {}); }
     closeSheet('payOrderSheet'); toast(bl ? 'Төлбөр бүртгэгдэж, банкны гүйлгээ тулгагдлаа' : 'Төлбөр бүртгэгдлээ'); refresh(); }); };
-  if (pe.entries.length) post({ type: 'admin_journal', by: ownerName, entries: pe.entries }, function (err) { if (err) { if (err !== 'locked') toast('Алдаа: ' + err); return; } go2(); });
-  else go2();
+  var steps = function () {
+    if (pe.entries.length) post({ type: 'admin_journal', by: ownerName, entries: pe.entries }, function (err) { if (err) { if (err !== 'locked') toast('Алдаа: ' + err); return; } go2(); });
+    else go2();
+  };
+  if (!bl) { steps(); return; }
+  post({ type: 'admin_apply', by: ownerName, entries: pe.entries, orders: [{ id: o.id, fields: fields, what: ordAudWhat(o, fields) }],
+    updates: [{ id: bl.id, status: 'Тулгасан', link: 'Захиалга ' + o.phone + ' #' + o.id }] }, function (err, r) {
+    if (err === 'role' || (!err && !(r && r.applied))) { steps(); return; }
+    if (err) { if (err !== 'locked') toast(err === 'done' ? 'Энэ гүйлгээ аль хэдийн тулгагдсан' : 'Алдаа: ' + err); refresh(); return; }
+    closeSheet('payOrderSheet'); toast('Төлбөр бүртгэгдэж, банкны гүйлгээ тулгагдлаа'); refresh();
+  });
 });
 }
 // Буруу тэмдэглэсэн төлбөрийг буцаах: холбоотой бичилтүүдийг цуцалж, банкны мөрийг дахин «Тулгах» болгоно
