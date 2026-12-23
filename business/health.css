@@ -1,49 +1,61 @@
-/* Цэгцтэй нүүр + компанийн өнгө (эзэн 2026-12-23). champagne.css-ийн дараа ачаална */
-.hl{max-width:960px}
-.hl h2{font-size:13px;color:var(--pt-muted);font-weight:600;margin:24px 0 10px}
-.hl h2:first-child{margin-top:0}
-.hl-list{list-style:none;margin:0;padding:0;background:var(--pt-card);border:1px solid var(--pt-border);border-radius:12px}
-.hl-list li{display:flex;align-items:center;gap:12px;padding:12px 16px}
-.hl-list li+li{border-top:1px solid var(--pt-divider)}
-.hl-list div{flex:1;min-width:0}
-.hl-list b{display:block;font-weight:600}
-.hl small{display:block;color:var(--pt-muted);font-size:12.5px;font-weight:400}
-.hl-list i,.hl-h i{width:9px;height:9px;border-radius:9px;flex:none}
-.hl-list i.bad{background:var(--st-bad)}
-.hl-list i.wait{background:var(--st-wait)}
-.hl button{font:inherit;cursor:pointer;color:var(--pt-text)}
-.hl-list button,.hl-more button{border:1px solid var(--pt-border);background:transparent;border-radius:8px;padding:8px 14px;min-height:40px}
-.hl-ok{background:var(--pt-card);border:1px solid var(--pt-border);border-radius:12px;padding:16px;color:var(--pt-muted)}
-.hl-cos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.hl-co{display:block;text-align:left;background:var(--pt-card);border:1px solid var(--pt-border);border-top:4px solid var(--hl-co);border-radius:12px;padding:18px}
-.hl-co[data-co="travel"]{--hl-co:#2e8b67}
-.hl-co[data-co="cozy"]{--hl-co:#3f6fd0}
-.hl-h{display:flex;align-items:center;gap:8px}
-.hl-h i{background:var(--hl-co)}
-.hl-h b{flex:1}
-.hl-h em{font-style:normal;font-size:12px;color:var(--pt-muted)}
-.hl-h em.bad{color:var(--st-bad)}
-.hl-big{display:block;font-size:28px;font-weight:700;margin:12px 0;font-variant-numeric:tabular-nums}
-.hl-two{display:flex;gap:28px;border-top:1px solid var(--pt-divider);padding-top:10px;font-weight:600}
-.hl-rem{margin-top:16px;border:1px dashed var(--pt-border);border-radius:12px;padding:12px 16px}
-.hl-rem summary{cursor:pointer;color:var(--pt-muted)}
-.hl-rem[open] summary{margin-bottom:10px}
+/* Цэгцтэй нүүр «Шаргал, намрын» загвар (эзэн 2026-12-23 сонгосон). champagne.css-ийн дараа ачаална */
+html body.hl-home{--pt-bg:#F6EBDD;--pt-head:#F6EBDD;--pt-side:#4A3426;--pt-card:#FFFBF5;--pt-input:#FFFBF5;--pt-text:#3D2B1F;--pt-text-2:#4F3A2C;--pt-muted:#7A6250;--pt-deco:#8A7260;--pt-border:#E2CFB8;--pt-divider:#EADBC8;--pt-hover:#F1E2CF;--pt-selected:#F1E2CF;--pt-primary:#B5562F;--pt-primary-soft:#FBE6DA;--pt-primary-on-soft:#97401F;--pt-on-primary:#fff;background:#F6EBDD;color:#3D2B1F}
+html body.hl-home main,html body.hl-home #view{background:#F6EBDD}
+.hl{max-width:1080px;color:#3D2B1F;font-variant-numeric:tabular-nums}
+.hl h1{font-size:28px;margin:0}.hl-sub{color:#7A6250;margin:4px 0 20px}
+.hl h2{font-size:21px;margin:30px 0 14px;color:#3D2B1F}
+.hl small{display:block;font-size:12.5px;font-weight:400}
+.hl button{font:inherit;cursor:pointer}
+.hl-cos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:20px}
+.hl-co{min-width:0;background:#FFFBF5;border-radius:26px;overflow:hidden;box-shadow:0 10px 30px rgba(140,80,30,.14)}
+.hl-co[data-co="travel"]{--c:#6B7B3A;--s:#EEF0DC}.hl-co[data-co="cozy"]{--c:#B5562F;--s:#FBE6DA}
+.hl .hl-top{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:22px 24px;color:#fff}
+.hl-co[data-co="travel"] .hl-top{background:linear-gradient(135deg,#55632B,#8A9A4B)}
+.hl-co[data-co="cozy"] .hl-top{background:linear-gradient(135deg,#97401F,#D07A45)}
+.hl-top b{display:block;font-size:18px}.hl-top strong{display:block;font-size:clamp(28px,8vw,44px);font-weight:800;line-height:1.1;margin-top:10px}
+.hl-chip{display:inline-block;margin-top:10px;background:#FFE08A;color:#4A3200;border-radius:99px;padding:6px 14px;font-weight:700;font-size:13px}
+.hl-body{padding:18px 20px 22px}
+.hl-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.hl-kp>div{border-radius:16px;padding:12px;background:var(--s)}.hl-kp b{font-size:17px}.hl-kp small{color:#6D584A}
+.hl-kp .neg{background:#FFE4DC}.hl-kp .neg b{color:#B42C14}.hl-kp .pos{background:#FFEFC2}.hl-kp .pos b{color:#7A5200}
+.hl h3{font-size:14px;margin:20px 0 6px;color:#3D2B1F}
+.hl-bars{display:flex;gap:14px;align-items:flex-end;min-height:138px}.hl-bars>div{flex:1;min-width:0;text-align:center}
+.hl-bars span{display:block;font-size:12px;font-weight:700;margin-bottom:4px}.hl-bars small{color:#7A6250;margin-top:5px}
+.hl-bars i{display:block;border-radius:10px 10px 4px 4px;background:var(--c);opacity:.35}.hl-bars>div:last-child i{opacity:1}
+.hl-days{display:flex;gap:3px;align-items:flex-end;height:50px;margin-top:16px}.hl-days i{flex:1;min-width:0;background:#D9A441;border-radius:3px}
+.hl-dl{display:flex;justify-content:space-between;font-size:11.5px;color:#7A6250;margin-top:4px}
+.hl-errs{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px}
+.hl-errs article{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.hl-errs .bad{background:#FFDDD3}.hl-errs .wait{background:#FFEBB5}
+.hl-errs em{font-style:normal;font-size:12px;font-weight:700;color:#6D584A;text-transform:uppercase}
+.hl-errs strong{font-size:28px;font-weight:800;color:#8A5A00}.hl-errs .bad strong{color:#B42C14}
+.hl-errs h4{font-size:15px;margin:0;color:#3D2B1F}.hl-errs p{font-size:13px;color:#6D584A;flex:1;margin:0}
+.hl .hl-errs button{border:0;border-radius:99px;min-height:44px;font-weight:700;background:#4A3426;color:#fff}
+.hl-ok{background:#FFFBF5;border-radius:18px;padding:18px;color:#7A6250}
+.hl-rem{margin-top:18px;border:1px dashed #D5BC9D;border-radius:16px;padding:12px 16px}
+.hl-rem summary{cursor:pointer;color:#7A6250}.hl-rem[open] summary{margin-bottom:10px}
 .hl-more{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.hl .hl-more button{border:1px solid #D5BC9D;background:#FFFBF5;color:#3D2B1F;border-radius:99px;padding:8px 16px;min-height:40px}
 
-body[data-co="travel"]{--pt-primary:#1f6f57;--pt-primary-h:#278066;--pt-primary-a:#185a46;--pt-primary-soft:#dcede6;--pt-primary-on-soft:#185a46;--pt-on-primary:#fff;--pt-selected:#dcede6}
-body[data-co="cozy"]{--pt-primary:#2f5cc5;--pt-primary-h:#3a69d6;--pt-primary-a:#264da8;--pt-primary-soft:#e2e9fa;--pt-primary-on-soft:#264da8;--pt-on-primary:#fff;--pt-selected:#e2e9fa}
+/* Компанийн дотор: аяллын дэлгүүр чидун ногоон, Cozy шавар улаан */
+body[data-co="travel"]{--pt-primary:#6B7B3A;--pt-primary-h:#7A8C44;--pt-primary-a:#55632B;--pt-primary-soft:#EEF0DC;--pt-primary-on-soft:#55632B;--pt-on-primary:#fff;--pt-selected:#EEF0DC}
+body[data-co="cozy"]{--pt-primary:#B5562F;--pt-primary-h:#C4673F;--pt-primary-a:#97401F;--pt-primary-soft:#FBE6DA;--pt-primary-on-soft:#97401F;--pt-on-primary:#fff;--pt-selected:#FBE6DA}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) body[data-co="travel"]{--pt-primary:#7fcfae;--pt-primary-h:#93dabd;--pt-primary-a:#a2e2c8;--pt-primary-soft:#2f4c42;--pt-primary-on-soft:#a2e2c8;--pt-on-primary:#14271f;--pt-selected:#2f4c42}
-  :root:not([data-theme="light"]) body[data-co="cozy"]{--pt-primary:#9cb8f2;--pt-primary-h:#b0c7f6;--pt-primary-a:#bfd2f8;--pt-primary-soft:#32405f;--pt-primary-on-soft:#bfd2f8;--pt-on-primary:#16203a;--pt-selected:#32405f}
+  :root:not([data-theme="light"]) body[data-co="travel"]{--pt-primary:#BFCB8A;--pt-primary-h:#CEDA9C;--pt-primary-a:#CEDA9C;--pt-primary-soft:#474C34;--pt-primary-on-soft:#CEDA9C;--pt-on-primary:#241a12;--pt-selected:#474C34}
+  :root:not([data-theme="light"]) body[data-co="cozy"]{--pt-primary:#F0A987;--pt-primary-h:#F6BCA0;--pt-primary-a:#F6BCA0;--pt-primary-soft:#5A4035;--pt-primary-on-soft:#F6BCA0;--pt-on-primary:#241a12;--pt-selected:#5A4035}
 }
-:root[data-theme="dark"] body[data-co="travel"]{--pt-primary:#7fcfae;--pt-primary-h:#93dabd;--pt-primary-a:#a2e2c8;--pt-primary-soft:#2f4c42;--pt-primary-on-soft:#a2e2c8;--pt-on-primary:#14271f;--pt-selected:#2f4c42}
-:root[data-theme="dark"] body[data-co="cozy"]{--pt-primary:#9cb8f2;--pt-primary-h:#b0c7f6;--pt-primary-a:#bfd2f8;--pt-primary-soft:#32405f;--pt-primary-on-soft:#bfd2f8;--pt-on-primary:#16203a;--pt-selected:#32405f}
+:root[data-theme="dark"] body[data-co="travel"]{--pt-primary:#BFCB8A;--pt-primary-h:#CEDA9C;--pt-primary-a:#CEDA9C;--pt-primary-soft:#474C34;--pt-primary-on-soft:#CEDA9C;--pt-on-primary:#241a12;--pt-selected:#474C34}
+:root[data-theme="dark"] body[data-co="cozy"]{--pt-primary:#F0A987;--pt-primary-h:#F6BCA0;--pt-primary-a:#F6BCA0;--pt-primary-soft:#5A4035;--pt-primary-on-soft:#F6BCA0;--pt-on-primary:#241a12;--pt-selected:#5A4035}
 
 /* Хажуугийн цэс (харанхуй суурь) — компанийн өнгө */
-body[data-co="travel"]{--cg-gold:#a2e2c8;--cg-gold-soft:rgba(127,207,174,.18);--hl-side:#a2e2c8;--hl-side-bg:rgba(127,207,174,.18)}
-body[data-co="cozy"]{--cg-gold:#bfd2f8;--cg-gold-soft:rgba(156,184,242,.2);--hl-side:#bfd2f8;--hl-side-bg:rgba(156,184,242,.2)}
+body[data-co="travel"]{--cg-gold:#CEDA9C;--cg-gold-soft:rgba(191,203,138,.2);--hl-side:#CEDA9C;--hl-side-bg:rgba(191,203,138,.2)}
+body[data-co="cozy"]{--cg-gold:#F6BCA0;--cg-gold-soft:rgba(240,169,135,.22);--hl-side:#F6BCA0;--hl-side-bg:rgba(240,169,135,.22)}
 html body.bz-admin[data-co] .fn-pages li button.on,html body.pos10[data-co] .ep-it.on{background:var(--hl-side-bg)!important;color:var(--hl-side)!important}
 
 /* Компанийн нүүрийн том тоо хайрцгаасаа хальдаг байсныг засав */
 html body .fn-kpis.pt-kpis5{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important}
 html body .pt-kpis5 .pt-kpi b{font-size:clamp(20px,2vw,28px)!important}
+
+/* Нүүр дээрх хажуугийн цэс: бор суурь, цайвар бичиг */
+html body.hl-home .subnav,html body.hl-home .rail{background:#4A3426!important}
+html body.hl-home .subnav :is(button,a,span,b,h3,h4,div,small),html body.hl-home .subnav svg,html body.hl-home .rail :is(button,a,span,b,small),html body.hl-home .rail svg{color:#F6EBDD!important}
