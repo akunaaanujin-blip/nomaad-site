@@ -349,7 +349,7 @@ function homeMgCard() {
       return '<div class="mg-row" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#E5E7EB)">' +
         '<span style="flex:1;min-width:0">' + (ph ? '<a href="tel:' + esc(ph) + '" style="font-weight:700;font-size:15px;text-decoration:none;color:inherit" title="Залгах">📞 ' + esc(m.phone) + '</a>' : '<b>' + esc(m.phone || '—') + '</b>') +
         (o.customer ? ' <small class="muted">' + esc(o.customer) + '</small>' : '') + '<small class="muted" style="display:block">' + esc(typeof ordItemsText === 'function' ? ordItemsText(o) : '') + ' · ' + esc(String(m.since).slice(5).replace('-', '/')) + '</small>' +
-        mgTag(m, true) + (m.ask && x && (x.driver || x.dphone) ? '<small class="muted" style="display:block">Жолооч: ' + esc([x.driver, x.dphone].filter(Boolean).join(' ')) + '</small>' : '') + '</span>' +
+        mgTag(m, true) + (m.ask && x && (x.driver || x.dphone) ? '<small class="muted" style="display:block">Жолооч: ' + esc([x.driver, x.dphone ? '💬 ' + x.dphone : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' +
         '<b class="num" style="white-space:nowrap;color:var(--st-bad,#C93636)">' + fmt(m.amt) + '</b></div>';
     }).join('') + (L.length > 8 ? '<small class="muted">+' + (L.length - 8) + ' захиалга — «Бүгдийг харах»</small>' : '') + '</div>';
 }

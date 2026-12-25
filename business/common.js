@@ -392,7 +392,7 @@ function ebBoard(list, at) {
       '<td class="eb-addr">' + esc(x.addr) + '</td><td>' + esc(x.item) + (x.qty ? ' <small class="muted">· ' + x.qty + 'ш</small>' : '') + '</td>' +
       '<td class="n">' + (x.price ? fmt(x.price) : '<small class="muted">0</small>') + '</td><td class="n">' + (x.got ? fmt(x.got) : '') + (x._pw ? (x.got ? '<br>' : '') + '<small class="st ' + EB_PAY[x._pw][0] + '" style="white-space:nowrap">' + EB_PAY[x._pw][1] + '</small>' : '') + '</td>' +
       '<td><span class="st ' + (EB_CLS[x.st] || 'y') + '" title="Буухиа: ' + esc(x.name || '') + '">' + esc(EB_UNI[x.st] || x.name || '—') + '</span>' + (x.at && x.at !== x.created ? '<br><small class="muted">' + esc(x.at) + '</small>' : '') + ebBack(x) + mgTag(x._mg) + '</td>' +
-      '<td>' + esc(x.driver) + (x.dphone ? '<br><small class="muted">' + esc(x.dphone) + '</small>' : '') + '</td><td>' + (x.ok === 'Тийм' ? 'Тийм' : x.ok ? '<small class="muted">' + esc(x.ok) + '</small>' : '') + '</td></tr>';
+      '<td>' + esc(x.driver) + (x.dphone ? '<br><small style="color:#b45309">💬 ' + esc(x.dphone) + '</small>' : '') + '</td><td>' + (x.ok === 'Тийм' ? 'Тийм' : x.ok ? '<small class="muted">' + esc(x.ok) + '</small>' : '') + '</td></tr>';
     if (open) tr += '<tr class="eb-d"><td colspan="9"><div class="eb-kv">' + (x.raw || []).map(function (p) {
       return '<div><small>' + esc(EB_LBL[p[0]] || p[0]) + '</small><span>' + esc(p[0] === 'status' ? x.name : p[1]) + '</span></div>';
     }).join('') + (x.id ? '<div><small>Манай систем</small><span>' + esc(x.our || '') + '</span></div>' : '<div><small>Манай систем</small><span class="muted">захиалгатай холбогдоогүй</span></div>') + '</div></td></tr>';

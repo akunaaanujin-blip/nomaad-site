@@ -447,10 +447,12 @@ function ordSyncWarn(o) {
   if (ordDead(o) && x.st === 10) return 'Буухиад хүргэгдсэн — манайд ' + String(o.status).toLowerCase();
   return '';
 }
-// Замд яваа (жолооч хуваарилагдсан) үед л жолоочийн нэр, утас — хүргэгдсэн/цуцалсан бол Буухиагийн мөр давхардахгүй
+// Жолоочийн нэр — зөвхөн замд яваа үед. Жолоочийн тайлбар (Буухиагийн driver_desc, талбарын нэр нь x.dphone) — үргэлж.
 function ordEbInfo(o) {
-  var x = ordEbX(o); if (!x || ordDead(o) || o.status === 'Хүргэгдсэн' || (!x.driver && !x.dphone)) return '';
-  return '<small class="muted" style="display:block">Жолооч: ' + esc(x.driver || '') + (x.dphone ? ' ' + esc(x.dphone) : '') + '</small>';
+  var x = ordEbX(o); if (!x) return '';
+  var tel = /^[\d\s+-]{8,}$/.test(x.dphone || ''), going = !ordDead(o) && o.status !== 'Хүргэгдсэн';
+  return (going && (x.driver || tel) ? '<small class="muted" style="display:block">Жолооч: ' + esc(x.driver || '') + (tel ? ' ' + esc(x.dphone) : '') + '</small>' : '') +
+    (x.dphone && !tel ? '<small style="display:block;color:#b45309">💬 Жолооч: ' + esc(x.dphone) + '</small>' : '');
 }
 // Мөнгөний НЭГ шошго. Цуцалсан/буцаасан захиалгаас мөнгө хүлээхгүй тул шошгогүй. «Буухиа хураасан» гэх мэт хаана орсныг зөвхөн хүргэгдсэний дараа жижиг тайлбараар.
 function ordMoney(o) {

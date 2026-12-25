@@ -319,7 +319,7 @@ function mgProbHtml() {
       '<button class="mini" onclick="mgDoneSet(\'' + o.id + '\')" title="Эзэн мэдэж байгаа / шийдсэн — жагсаалтаас далдлах">Шийдсэн</button>';
     var code = o.ebCode && o.ebCode !== 'бусад' ? o.ebCode : x ? x.code : o.ebCode === 'бусад' ? 'бусад хүргэлт' : '';
     return '<tr' + (hidden ? ' style="opacity:.6"' : '') + '><td>' + (ph ? '<a href="tel:' + esc(ph) + '" style="color:inherit;font-weight:700;text-decoration:none" title="Залгах">' + esc(o.phone) + '</a>' : '<b>' + esc(o.phone || '—') + '</b>') + (o.customer ? ' <small class="muted">' + esc(o.customer) + '</small>' : '') +
-      '<small class="muted" style="display:block">' + esc([code ? 'Буухиа ' + code : '', x && x.driver ? 'жолооч ' + x.driver : ''].filter(Boolean).join(' · ') || '—') + '</small></td>' +
+      '<small class="muted" style="display:block">' + esc([code ? 'Буухиа ' + code : '', x && x.driver ? 'жолооч ' + x.driver : '', x && x.dphone ? '💬 ' + x.dphone : ''].filter(Boolean).join(' · ') || '—') + '</small></td>' +
       '<td class="n nw"><b>' + fmt(m.amt) + '</b><small class="muted" style="display:block">' + esc(String(m.since || '').slice(5)) + ' · <b style="color:' + col + '">' + m.days + ' хоног</b></small></td>' +
       '<td><span style="color:' + col + ';font-weight:600">' + esc(t[0]) + '</span><small style="display:block;font-weight:700;margin-top:2px">→ ' + esc(t[1]) + '</small>' + (ordUserNote(o) ? '<small class="muted" style="display:block">📝 ' + esc(ordUserNote(o)) + '</small>' : '') + '</td>' +
       '<td style="text-align:right">' + btn.replace(/<\/button> /g, '</button><br>') + '</td></tr>';
