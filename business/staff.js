@@ -954,7 +954,7 @@ function setPay(v) {
   if ($('saleSpWrap')) { $('saleSpWrap').style.display = v === 'StorePay' ? '' : 'none';
     var lb = document.querySelector('#saleSpWrap .sp-row button'); if (lb) lb.style.display = spEnabled() ? '' : 'none';   // гар горимд лимит шалгахгүй
     if (v === 'StorePay' && !spEnabled()) { $('saleSpInfo').className = 'sp-info'; $('saleSpInfo').textContent = 'StorePay апп дээр хэрэглэгч баталгаажуулсныг шалгаад хадгална'; } }
-  if ($('saleSplitLbl')) { var noSp = /Зээлээр|StorePay/.test(v); $('saleSplitLbl').style.display = noSp ? 'none' : ''; if (noSp) { $('saleSplitOn').checked = false; $('saleSplitWrap').style.display = 'none'; } }
+  if ($('saleSplitLbl')) { var noSp = /Зээлээр|StorePay|Pocket/.test(v); $('saleSplitLbl').style.display = noSp ? 'none' : ''; if (noSp) { $('saleSplitOn').checked = false; $('saleSplitWrap').style.display = 'none'; } }
   if (sale.cart) calcSale();
   calcChange();
 }
@@ -1014,7 +1014,7 @@ function splitInfo() {   // { pay2, amt2, err }
   if (!$('saleSplitOn') || !$('saleSplitOn').checked) return null;
   var pay2 = $('saleSplitPay').value, amt1 = Math.round(Number($('saleSplitAmt').value) || 0), net = cartTotal(), amt2 = net - amt1;
   if ($('saleSplitA2')) $('saleSplitA2').textContent = fmt(Math.max(0, amt2));
-  var err = /Зээлээр|StorePay/.test(sale.pay) ? 'Зээлээр, StorePay төлбөрийг хуваах боломжгүй' : pay2 === sale.pay ? 'Хоёр өөр төлбөрийн хэлбэр сонгоно уу'
+  var err = /Зээлээр|StorePay|Pocket/.test(sale.pay) ? 'Зээлээр, StorePay, Pocket төлбөрийг хуваах боломжгүй' : pay2 === sale.pay ? 'Хоёр өөр төлбөрийн хэлбэр сонгоно уу'
     : !(amt1 > 0) ? sale.pay + '-аар төлөх дүнгээ бичнэ үү' : amt2 <= 0 ? 'Дүн нийт дүнгээс бага байх ёстой' : '';
   return { pay2: pay2, amt2: amt2, err: err };
 }
@@ -1101,6 +1101,7 @@ function submitSale() {
   var cust = $('saleCust').value.trim();
   if (sale.pay === 'Зээлээр' && cust.length < 2) { toast('Зээлээр авсан хүн / байгууллагын нэрийг бичнэ үү'); $('saleCust').focus(); return; }
   if (sale.pay === 'Зээлээр' && phone.length !== 8) { toast('Зээлээр авсан хүний утас (8 орон) заавал'); $('salePhone').focus(); return; }
+  if (sale.pay === 'Pocket' && phone.length !== 8) { toast('Pocket: хэрэглэгчийн утас (8 орон) заавал'); $('salePhone').focus(); return; }
   var spMan = sale.pay === 'StorePay' && !spEnabled();   // API холбоогүй: хэрэглэгч StorePay-ээр төлснийг ажилтан гараар бүртгэнэ
   if (spMan && spPhone().length !== 8) { toast('StorePay: хэрэглэгчийн утасны дугаарыг бичнэ үү'); $('saleSpPhone').focus(); return; }
   if (spMan) sale.spPhone = spPhone();
@@ -1115,6 +1116,7 @@ function submitSale() {
     };
     if (sale.pay === 'Зээлээр') r.customer = cust; else if (phone) r.customer = phone.slice(-8);
     if (sale.pay === 'StorePay') { r.customer = 'StorePay'; r.note = (spMan ? 'StorePay (гараар)' : 'StorePay #' + sale.spPaid) + ' · ' + sale.spPhone; }
+    if (sale.pay === 'Pocket') { r.customer = 'Pocket'; r.note = 'Pocket · ' + phone.slice(-8); }
     if (nt && li === 0) r.note = (r.note ? r.note + ' · ' : '') + 'Тайлбар: ' + nt;   // баримтын эхний мөрөнд
     if (l.cls) r.classificationCode = l.cls;   // БҮНА код (И-баримтад)
     return r;
@@ -1678,7 +1680,7 @@ function todayTotals() {
       t.sales += r.amount;
       if (r.pay === 'Карт') t.card += r.amount;
       else if (r.pay === 'Шилжүүлэг') t.transfer += r.amount;
-      else if (r.pay === 'Зээлээр' || r.pay === 'Урьдчилгаа' || r.pay === 'StorePay') t.credit += r.amount;   // кассанд мөнгө ороогүй
+      else if (r.pay === 'Зээлээр' || r.pay === 'Урьдчилгаа' || isLater(r.pay)) t.credit += r.amount;   // кассанд мөнгө ороогүй
       else t.cash += r.amount;
     } else if (r.type === 'expense') t.exp += r.amount;
   });

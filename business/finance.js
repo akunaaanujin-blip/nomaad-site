@@ -371,7 +371,7 @@ function openItems(E, accs, sign, to, loanKey) {
       var rest = -v, tags = (String(e.desc).match(/#[\w\-.]+/g) || []).map(function (t) { return t.slice(1); });
       var hit = function (o) { return tags.indexOf(o.ref) >= 0 || (o.bill && tags.indexOf(o.bill) >= 0) || (o.tags || []).some(function (t) { return tags.indexOf(t) >= 0; }) ? 0 : 1; };
       // Буухиа хураасан мөнгөнөөсөө хөлсөө суутгасан (Дт 3101 / 7124) — төлбөр биш, «хөлс хассан» гэж тусад нь харуулна
-      var isFee = inC && (((e.dr === '3101' || e.dr === '7124') && e.partner === BUUHIA) || (e.dr === '7201' && isLater(e.partner)));   // StorePay-ийн 8% шимтгэл бас төлбөр биш
+      var isFee = inC && (((e.dr === '3101' || e.dr === '7124') && e.partner === BUUHIA) || (e.dr === '7201' && (isLater(e.partner) || e.pk)));   // StorePay-ийн 8% шимтгэл бас төлбөр биш
       var order = tags.length ? p.open.slice().sort(function (a, b) { return hit(a) - hit(b); }) : p.open.slice();
       for (var q = 0; q < order.length && rest > 0.005; q++) { var o = order[q], u2 = Math.min(rest, o.amt - o.paid); o.paid += u2; if (isFee) o.fee += u2; rest -= u2; o.pays.push({ date: e.date, time: e.time || '', doc: e.doc, desc: e.desc, partner: e.partner, acc: acc, other: inD ? e.cr : e.dr, v: u2, key: '' }); if (o.paid >= o.amt - 0.5) o.closed = e.date; }
       p.open = p.open.filter(function (o) { return !o.closed; });

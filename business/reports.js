@@ -472,11 +472,15 @@ function buildJournal(biz, R) {
       acc = r0(acc + amt); mo++;
     }
   });
+  // Cozy-ийн Pocket борлуулалтын мөнгө Номаад Аутдорын (аяллын дэлгүүрийн) дансанд ордог → посын мөнгөтэй нэг тооцоонд (нэг «pos» шилжүүлгээр хаана)
+  if (biz === POS_SHARE.from) E.forEach(function (e) { if (e.partner === 'Pocket' && e.bill && (e.dr === '1201' || e.cr === '1201')) { e.partner = POS_SHARE.rec; e.pos = 1; e.pk = 1; } });
   // Cozy-ийн посын мөнгө энэ компанийн дансанд ордог: Дт 110106 / Кт 3101 — Cozy-ийн авлагатай яг ижил дүн (мөнгө дансанд ормогц 110106 хаагдана)
   if (biz === POS_SHARE.to) buildJournal(POS_SHARE.from, R).forEach(function (e) {
     if (!e.pos) return;
     var inc = e.dr === '1201';
     E.push({ date: e.date, doc: 'Посын өглөг', ref: e.ref ? e.ref + '-pos' : '', dr: inc ? '110106' : '3101', cr: inc ? '3101' : '110106', amount: e.amount, desc: e.desc, partner: POS_SHARE.pay, bill: e.bill, time: e.time });
+    // Pocket: энэ компани Pocket-оос авна (110106 тэглэгдэнэ)
+    if (e.pk) E.push({ date: e.date, doc: 'Pocket авлага', ref: e.ref ? e.ref + '-pk' : '', dr: inc ? '1201' : '110106', cr: inc ? '110106' : '1201', amount: e.amount, desc: 'Cozy · ' + e.desc, partner: 'Pocket', bill: e.bill, time: e.time });
   });
   // Phase 2 (F-9): НӨАТ төлөгч компанид борлуулалтаас 1/11-ийг 3402 НӨАТ-ын өрт (FIN_V2_FROM-оос)
   if (typeof EBARIMT !== 'undefined' && EBARIMT[biz] && (EBARIMT[biz].taxType === 'VAT_ABLE' || EBARIMT[biz].vatFrom)) {   // vatFrom — тайлангийн НӨАТ; taxType — И-баримтын төрөл (тусдаа)

@@ -7,9 +7,10 @@ var PV_TYPES = [
   { v: 'Бэлэн', t: 'Бэлэн мөнгө', ic: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>' },
   { v: 'Шилжүүлэг', t: 'Данс', ic: '<svg viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M4 14v3.5A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>' },
   { v: 'Зээлээр', t: 'Зээл', ic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.4-.8-1.4-1.3-2.5-1.3-1.5 0-2.6.8-2.6 2s1.1 1.6 2.6 1.9 2.7.8 2.7 2.1-1.2 2.1-2.7 2.1c-1.2 0-2.2-.5-2.6-1.4M12 6.5v11"/></svg>' },
-  { v: 'StorePay', t: 'StorePay', ic: '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>' }
+  { v: 'StorePay', t: 'StorePay', ic: '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>' },
+  { v: 'Pocket', t: 'Pocket', ic: '<svg viewBox="0 0 24 24"><path d="M5 5h14v7a7 7 0 0 1-14 0z"/><path d="m8.5 10 3.5 3.5 3.5-3.5"/></svg>' }
 ];
-var PV_LBL = { 'Карт': 'Картаар', 'Бэлэн': 'Бэлнээр', 'Шилжүүлэг': 'Дансаар', 'Зээлээр': 'Зээлээр', 'StorePay': 'StorePay' };
+var PV_LBL = { 'Карт': 'Картаар', 'Бэлэн': 'Бэлнээр', 'Шилжүүлэг': 'Дансаар', 'Зээлээр': 'Зээлээр', 'StorePay': 'StorePay', 'Pocket': 'Pocket' };
 
 function pvEnsure() {
   if ($('payView')) return;
@@ -138,7 +139,7 @@ function pvRender() {
   var tot = cartTotal(), due = pvDue(), sp = !!pv.special;
   $('pvTotal').textContent = fmt(tot);
   $('pvTypes').innerHTML = PV_TYPES.filter(function (t) { return t.v !== 'StorePay' || (document.querySelector('#paySeg [data-v="StorePay"]') || {}).style.display !== 'none'; }).map(function (t) {
-    var only = t.v === 'Зээлээр' || t.v === 'StorePay', dis = (sp && pv.special !== t.v) || (!sp && only && pv.tenders.length) || (!sp && !only && due <= 0);
+    var only = t.v === 'Зээлээр' || isLater(t.v), dis = (sp && pv.special !== t.v) || (!sp && only && pv.tenders.length) || (!sp && !only && due <= 0);
     return '<button class="pv-type' + (pv.special === t.v ? ' on' : '') + '"' + (dis ? ' disabled' : '') + ' onclick="pvAdd(\'' + t.v + '\')">' + t.ic + '<span>' + t.t + '</span></button>';
   }).join('');
   $('pvPaid').innerHTML = sp ? '<div class="pv-paid"><i>✓</i><span>' + esc(PV_LBL[pv.special]) + '</span><small>бүтэн дүнгээр</small><b>' + fmt(tot) + '</b><button onclick="pvUndo(-1)" aria-label="Хасах">✕</button></div>'
@@ -182,12 +183,12 @@ function pvIco(k) {
 }
 // Төлбөрийн хэлбэр дарахад: оруулсан дүнгээр «Төлсөн төлбөрүүд»-д нэмнэ. Зээл, StorePay — бүтэн дүнгээр, ганцаараа.
 function pvAdd(pay) {
-  if (pay === 'Зээлээр' || pay === 'StorePay') {
+  if (pay === 'Зээлээр' || isLater(pay)) {
     if (pv.tenders.length) { toast(pay + ' — бусад төлбөртэй хуваах боломжгүй'); return; }
     pv.special = pay; setPay(pay);
     $('saleCustWrap').style.display = pay === 'Зээлээр' ? 'block' : 'none';
     pvRender();
-    var f = pay === 'Зээлээр' ? $('saleCust') : $('saleSpPhone'); if (f) f.focus();
+    var f = pay === 'Зээлээр' ? $('saleCust') : pay === 'Pocket' ? $('salePhone') : $('saleSpPhone'); if (f) f.focus();
     return;
   }
   var due = pvDue(), amt = Math.round(Number($('pvAmt').value) || 0);

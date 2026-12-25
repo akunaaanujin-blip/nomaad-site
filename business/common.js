@@ -311,8 +311,8 @@ function mgCalc(o, x, J, rp) {
   return r('none', o.amount, n);
 }
 // StorePay — хэрэглэгч төлсөн, мөнгө StorePay-д: «Мөнгө ороогүй (хэрэглэгч)»-ээс тусад нь ягаанаар (эзэн 2026-11-28)
-function mgTxt(m) { return !m ? '' : (m.k === 'sp' ? (m.who || 'StorePay') + '-ээс авах · ' : 'Мөнгө ороогүй · ') + m.days + ' хоног'; }
-function mgSub(m) { return !m ? '' : m.k === 'eb' ? 'Буухиагаас ' + fmt(m.amt) + ' ирээгүй' : m.k === 'sp' ? 'Хэрэглэгч ' + (m.who || 'StorePay') + '-ээр төлсөн · ' + fmt(m.amt) + ' манай дансанд ирээгүй' : m.k === 'part' ? 'Үлдэгдэл ' + fmt(m.amt) + ' ороогүй' : 'Хэрэглэгчээс ' + fmt(m.amt) + ' ороогүй'; }
+function mgTxt(m) { return !m ? '' : (m.k === 'sp' ? (m.who === 'Pocket' ? 'Pocket-оос' : 'StorePay-ээс') + ' авах · ' : 'Мөнгө ороогүй · ') + m.days + ' хоног'; }
+function mgSub(m) { return !m ? '' : m.k === 'eb' ? 'Буухиагаас ' + fmt(m.amt) + ' ирээгүй' : m.k === 'sp' ? 'Хэрэглэгч ' + (m.who === 'Pocket' ? 'Pocket-оор' : 'StorePay-ээр') + ' төлсөн · ' + fmt(m.amt) + ' манай дансанд ирээгүй' : m.k === 'part' ? 'Үлдэгдэл ' + fmt(m.amt) + ' ороогүй' : 'Хэрэглэгчээс ' + fmt(m.amt) + ' ороогүй'; }
 var MG_ASK = 'Буухиа шилжүүлээгүй — Буухиагаас лавла';
 var MG_RED = 'color:var(--st-bad,#C93636);background:var(--st-bad-bg,#FFF0F0)', MG_SP = 'color:var(--st-approve,#6941C6);background:var(--st-approve-bg,#F2EDFC)', MG_SPF = 'color:var(--st-approve,#6941C6)';
 // Шошго (хоёр хуудсанд ижил): улаан «Мөнгө ороогүй · N хоног» (+ «Буухиа шилжүүлээгүй — Буухиагаас лавла»), ягаан «StorePay-ээс авах · N хоног» + хаанаас хэд ороогүй

@@ -294,7 +294,7 @@ function alertsOf(biz) {
   }
   // Посын мөнгө: Cozy-ийн картын мөнгө аяллын дэлгүүрийн посоор орж ирдэг — шилжүүлээгүй үлдэгдлийг хоёр компанийн нүүрэнд сануулна
   // 2026-11-28: «Мөнгө ороогүй» гэж улаанаар (хоёр компанид ижил текст — AI төвийн бүртгэлд нэг асуудал)
-  try { if (biz === POS_SHARE.to || biz === POS_SHARE.from) { var pv = posOwed(); if (pv >= 1000) out.push({ txt: 'Мөнгө ороогүй: Cozy-ийн посын мөнгө ' + mny(pv) + ' — Вайсын посоор орсон, Cozy руу шилжүүлээгүй', n: 1, fn: 'posHelp()', bad: true, red: true }); } } catch (e) {}
+  try { if (biz === POS_SHARE.to || biz === POS_SHARE.from) { var pv = posOwed(); if (pv >= 1000) out.push({ txt: 'Мөнгө ороогүй: Cozy-ийн посын болон Pocket-ийн мөнгө ' + mny(pv) + ' — аяллын дэлгүүр Cozy руу шилжүүлээгүй', n: 1, fn: 'posHelp()', bad: true, red: true }); } } catch (e) {}
   // 30 хоногоос удсан авлага
   try {
     var E = J(), lim = todayStr(new Date(Date.now() - 30 * 864e5)), by = {};
@@ -772,7 +772,8 @@ function posOwed() { return Math.max(0, r0(mrPos(buildJournal(POS_SHARE.to, R())
 function posCozyAcct() { var L = (window.bankLinks || []).filter(function (l) { return l.biz === POS_SHARE.from; }); return L.length ? L[0].no : ''; }
 function posHelp() {
   var v = posOwed(), no = posCozyAcct();
-  gOpen('<h2>Посын мөнгө шилжүүлэх</h2><table class="rep-t">' +
+  var pk = 0; buildJournal(POS_SHARE.to, R()).forEach(function (e) { if (e.partner !== 'Pocket') return; if (e.dr === '1201') pk += e.amount; if (e.cr === '1201') pk -= e.amount; });
+  gOpen('<h2>Cozy руу мөнгө шилжүүлэх (пос, Pocket)</h2>' + (pk >= 1 ? '<p class="alert">Pocket-оос ' + mny(pk) + ' хараахан орж бүртгэгдээгүй. Орсон эсэхийг шалгаад шилжүүлнэ.</p>' : '') + '<table class="rep-t">' +
     '<tr><td>Хаанаас</td><td><b>' + esc(BUSINESSES[POS_SHARE.to].name) + '</b></td></tr>' +
     '<tr><td>Хаашаа</td><td><b>' + esc(BUSINESSES[POS_SHARE.from].name) + '</b>' + (no ? ' · ' + esc(no) + ' <button class="mini" onclick="navigator.clipboard.writeText(\'' + esc(no) + '\');toast(\'Хуулагдлаа\')">Хуулах</button>' : '') + '</td></tr>' +
     '<tr><td>Дүн</td><td><b>' + mny(v) + '</b> <button class="mini" onclick="navigator.clipboard.writeText(\'' + Math.round(v) + '\');toast(\'Хуулагдлаа\')">Хуулах</button></td></tr>' +
