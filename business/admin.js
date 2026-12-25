@@ -1870,10 +1870,10 @@ function ebRecvd() {   // хураасан гэж Буухиа руу шилжү
 function ebSettled() { var m = {}; (journal || []).forEach(function (j) { (String(j.desc).match(/#EB:[\w-]+/g) || []).forEach(function (t) { m[t.slice(4)] = 1; }); }); return m; }
 // Буухиа тооцоо нийлэхдээ хүргэлтүүдийг нэг дор шинэчилдэг (updated_at ижил, хаагдсаны дараа) — тэр багцад орсон нь нийлсэн
 function ebRaw(x, k) { var p = (x.raw || []).filter(function (y) { return y[0] === k; })[0]; return p ? p[1] : ''; }
-function ebSettledByEb(list) {
+function ebSettledByEb(list, all) {   // all — нэг хүргэлттэй багцыг ч тооцно
   var c = {}, late = function (x) { var u = ebRaw(x, 'updated_at'); return u && u > ebRaw(x, 'closed_at') ? u : ''; };
   list.forEach(function (x) { var u = late(x); if (u) c[u] = (c[u] || 0) + 1; });
-  var m = {}; list.forEach(function (x) { var u = late(x); if (u && c[u] >= 2) m[x.code] = u; }); return m;
+  var m = {}; list.forEach(function (x) { var u = late(x); if (u && (all || c[u] >= 2)) m[x.code] = u; }); return m;
 }
 // Буухиагийн хүргэгдсэн хүргэлт бүрийг манай захиалгатай холбоно: эхлээд кодоор (захиалгын ID), дараа нь кодгүй хуучин захиалгыг утсаар (хөлс нь хүргэх үед өглөгөөр бичигдсэн тул)
 // Буухиагийн хүргэлт → манай захиалга: 1) сервер холбосон (x.id) эсвэл захиалгын ebCode — БҮХ төлөвт, 2) утас + огноо ±1 өдөр + дүн, 3) хуучин хүргэгдсэн (утас / хаяг)

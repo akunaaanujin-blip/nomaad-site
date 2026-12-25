@@ -145,9 +145,9 @@ function ebSetExcel() {
 // ── Банкны хуулга: Буухиагаас орсон мөнгөөр тооцоо хаах (захиалгыг чагтаар сонгоно) ──
 var ebBk = null;
 // Буухиатай тайлан нийлсэн багц бүр: хаагдаагүй хүргэлтүүдийн цэвэр дүн (хураасан − хөлс), тус тусад нь
-function ebBatches() {
+function ebBatches(all) {
   if (!ebAdm.list || ebAdm.biz !== state.biz || typeof ebSettledByEb !== 'function') return [];
-  var B = ebSettledByEb(ebAdm.list), by = {}; Object.keys(B).forEach(function (c) { (by[B[c]] = by[B[c]] || {})[c] = 1; });
+  var B = ebSettledByEb(ebAdm.list, all), by = {}; Object.keys(B).forEach(function (c) { (by[B[c]] = by[B[c]] || {})[c] = 1; });
   if (!Object.keys(by).length) return [];
   var D = ebSetData(), unl = ebSetUnlinked(D.M);
   return Object.keys(by).sort().reverse().map(function (u) {
@@ -160,7 +160,7 @@ function ebBatches() {
 }
 function ebBatchOpts(L, l) {
   var o = L.map(function (b) { return ['EB:b|' + b.u, 'Тайлан нийлсэн ' + ebGenTime(b.u) + ' · ' + b.n + ' хүргэлт · ' + mny(b.amt), 'Буухиа']; });
-  var cm = l ? ebBatchCombo(L, l) : null;
+  var cm = l ? ebBatchCombo(L, l) || ebBatchCombo(ebBatches(true), l) : null;
   if (cm) o.unshift(['EB:b|' + cm.us.join(','), 'Тайлан нийлсэн ' + cm.us.length + ' багц (' + cm.us.map(function (u) { return String(u).slice(5, 10).replace('/', '-'); }).join(', ') + ') · ' + cm.n + ' хүргэлт · ' + mny(cm.amt), 'Буухиа']);
   return o;
 }
@@ -177,11 +177,12 @@ function ebBatchCombo(L, l) {
   }
   return hit.length === 1 ? hit[0] : null;
 }
-function ebBatchDef(L, l) { var a = ebBkAmt(l), m = L.filter(function (b) { return Math.abs(b.amt - a) < 1; }); if (m.length === 1) return 'EB:b|' + m[0].u; var cm = ebBatchCombo(L, l); return cm ? 'EB:b|' + cm.us.join(',') : 'EB:set'; }
+function ebBatchDef(L, l) { var a = ebBkAmt(l), m = L.filter(function (b) { return Math.abs(b.amt - a) < 1; }); if (m.length === 1) return 'EB:b|' + m[0].u; // Буухиа заримдаа хүргэлтийг нэг нэгээр нь «нийлсэн» болгодог — хатуу багц таарахгүй бол нэг хүргэлттэйг оруулж дахин нэмнэ (2026-12-25: 1,772,000-аас 1,269,000 л танигдсан)
+  var cm = ebBatchCombo(L, l) || ebBatchCombo(ebBatches(true), l); return cm ? 'EB:b|' + cm.us.join(',') : 'EB:set'; }
 function ebBU(u) { var o = {}; String(u || '').split(',').forEach(function (x) { if (x) o[x] = 1; }); return o; }   // «EB:b|u1,u2» → {u1:1, u2:1}
 // Сонгосон багцын хүргэлтүүдийг чагтална — дүн зөрвөл доорх «Зөрүү»-д харагдана
 function ebBkBatch(u) {
-  var B = ebSettledByEb(ebAdm.list || []), U = ebBU(u), n = 0, on = function (k, i) { var c = document.querySelector('#gBody input[data-k=' + k + '][data-i="' + i + '"]'); if (c) { c.checked = true; n++; } };
+  var B = ebSettledByEb(ebAdm.list || [], true), U = ebBU(u), n = 0, on = function (k, i) { var c = document.querySelector('#gBody input[data-k=' + k + '][data-i="' + i + '"]'); if (c) { c.checked = true; n++; } };
   ebBk.rows.forEach(function (r, i) { if (U[B[r.code]]) on('r', i); });
   ebBk.old.forEach(function (it, i) { if (it.eb && U[B[it.eb]]) on('o', i); });
   ebBk.unl.forEach(function (x, i) { if (U[B[x.x.code]]) on('u', i); });
@@ -305,7 +306,7 @@ function ebBankSave(sel) {
 // Нэмэлт төлбөр, хуучин өр зэргээс болж зөрвөл (diff ≥ 1₮) тулгахгүй — гараар үлдэнэ. true — тулгаж эхэлсэн
 function ebAutoSettle(lineId, u) {
   var l = bankLines.filter(function (x) { return x.id === lineId; })[0]; if (!l || !ebAdm.list) return false;
-  var D = ebSetData(), B = ebSettledByEb(ebAdm.list), U = ebBU(u);
+  var D = ebSetData(), B = ebSettledByEb(ebAdm.list, true), U = ebBU(u);
   ebBk = { l: l, rows: D.rows.filter(function (r) { return r.colLeft > 0.5 || r.feeLeft > 0.5; }), old: D.old.filter(function (it) { return !it.closed; }), unl: ebSetUnlinked(D.M) };
   var sel = { r: [], o: [], u: [] };
   ebBk.rows.forEach(function (r, i) { if (U[B[r.code]]) sel.r.push(i); });
