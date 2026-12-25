@@ -396,7 +396,8 @@ function debtCat(k, g) {
   if (g.w === BUUHIA_T) return 'Буухиад байгаа бараа';
   if (g.w === BUUHIA) return k === 'r' ? 'Буухиа (хураасан мөнгө)' : 'Буухиа (хүргэлтийн хөлс)';
   if (isLater(g.w)) return g.w;
-  if (g.w === POS_SHARE.rec || g.w === POS_SHARE.pay) return 'Посын тооцоо';
+  if (g.w === POS_SHARE.rec) return 'Номаадаас авах авлага';
+  if (g.w === POS_SHARE.pay) return 'Посын тооцоо';
   if (ALL_KEYS.some(function (b) { return BUSINESSES[b].name === g.w; })) return 'Компани хооронд';
   if (g.L.some(function (it) { return it.acc === '1208'; })) return 'Удирдлагын авлага';
   if (g.L.some(function (it) { return it.acc === '3802'; })) return 'Хэрэглэгчээс авсан урьдчилгаа';
