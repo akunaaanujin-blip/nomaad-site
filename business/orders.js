@@ -4,7 +4,7 @@
 // Ажилтны «Төлбөр орсон/ороогүй» нь зөвхөн тэмдэглэл — санхүүд бичигдэхгүй. Удирдлага банкны хуулгаар тулгаж баталгаажуулахад л санхүүд орно.
 
 var ORD_STATUS = ['Шинэ', 'Буухиад өгсөн', 'Хүргэгдсэн', 'Буцаасан', 'Цуцалсан'];
-var ORD_PAYTYPE = ['Шилжүүлэг', 'Хүргэлтээр бэлэн', 'Дансаар дараа'];
+var ORD_PAYTYPE = ['Шилжүүлэг', 'StorePay', 'Pocket', 'Хүргэлтээр бэлэн', 'Дансаар дараа'];
 var LS_ORD = 'nb_orders_' + (typeof BIZ_KEY !== 'undefined' ? BIZ_KEY : 'cozy');
 var orders = load(LS_ORD, []), ordTab = 'new', ordEdit = null, ordCart = [];
 
@@ -105,7 +105,7 @@ function ordCustomer(o) { return (o.customer ? o.customer + ' ' : '') + o.phone;
 // Удирдлага баталгаажуулсан (o.confirmed) бол мөнгө нь урьдчилгаа (3802)-д байгаа → бараа өгөхөд орлого болно;
 // бусад үед дансаар (1101) — хэрэглэгчийн шийдвэр: Cozy-гийн бүх захиалга дансаар төлөгддөг, авлагаар бичихгүй.
 // StorePay-ээр төлсөн захиалга (payType «StorePay», 2026-11-30) — борлуулалт «StorePay» (журнал: Дт 1201 StorePay 92% + 8% шимтгэл 7201), Буухиа дүнгүй
-function ordSalePay(o) { return o.confirmed ? 'Урьдчилгаа' : o.payType === 'StorePay' ? 'StorePay' : 'Шилжүүлэг'; }
+function ordSalePay(o) { return o.confirmed ? 'Урьдчилгаа' : isLater(o.payType) ? o.payType : 'Шилжүүлэг'; }
 function ordBook(o, prev) {
   var sold = /^yes:/.test(o.saleDone || ''), salePay = sold ? o.saleDone.slice(4) : '';
   var lines = function (sign, pay) {
@@ -274,7 +274,7 @@ function submitOrder2() {
     items: ordCart.slice().concat(ordDiscLines(prev)).concat(ordFeeVal() ? [{ name: FEE_ITEM, qty: 1, price: ordFeeVal() }] : []),
     amount: Math.round(ordCartTotal() + ordDiscLines(prev).reduce(function (a, x) { return a + x.qty * x.price; }, 0)), deliverDate: $('orDate').value,
     payType: $('orPayType').value, courier: $('orCourier') ? $('orCourier').value : prev.courier || '', paid: $('orPaid').value, status: ordEdit ? $('orStatus').value : 'Шинэ', note: $('orNote').value.trim() });
-  var spChg = prev.id && /^yes:/.test(prev.saleDone || '') && (prev.payType === 'StorePay') !== (o.payType === 'StorePay');   // илгээгдсэн захиалгын борлуулалт аль хэдийн бичигдсэн
+  var spChg = prev.id && /^yes:/.test(prev.saleDone || '') && (isLater(prev.payType) || isLater(o.payType)) && prev.payType !== o.payType;   // илгээгдсэн захиалгын борлуулалт аль хэдийн бичигдсэн
   var __ptK = function () {  var bad = ordBook(o, prev);
   if (bad) { alert('Үлдэгдэл хүрэлцэхгүй — хүргэлтэд гаргах боломжгүй:\n\n' + bad + '\n\nУдирдлагаар орлого бүртгүүлсний дараа дахин оролдоно уу.'); loadStock(); return; }
   if (!prev.id && ordShort(o).length) toast('Анхаар: үлдэгдэл хүрэлцэхгүй — орлого ортол буухиад өгөх боломжгүй');
@@ -282,7 +282,7 @@ function submitOrder2() {
   if ($('orPrint')) save('nb_lbl_auto', doPrint);
   saveOrder(o, function (saved) {
     closeSheet('orderSheet'); toast(prev.id ? 'Хадгалагдлаа' : 'Захиалга бүртгэгдлээ');
-    if (spChg) alert('Энэ захиалга Буухиад өгөгдсөн тул борлуулалт нь өмнөх төлбөрийн хэлбэрээр бичигдсэн хэвээр.\nStorePay болгохыг удирдлагад хэлнэ үү (самбараас солино).');
+    if (spChg) alert('Энэ захиалга Буухиад өгөгдсөн тул борлуулалт нь өмнөх төлбөрийн хэлбэрээр бичигдсэн хэвээр.\nТөлбөрийн хэлбэрийг удирдлагад хэлж солиулна уу.');
     if (doPrint && typeof lblQuick === 'function') lblQuick([saved.id]);   // «Хадгалаад шошго хэвлэх»
     else if (!prev.id && saved.paid !== 'Орсон') copyPayMsg(saved.id);
   });
@@ -456,13 +456,13 @@ function ordEbInfo(o) {
 function ordMoney(o) {
   if (o.pending || o.failed || ordDead(o) || ordEbCancel(o)) return '';
   var m = ordMg(o); if (m) return mgTag(m);   // улаан «Мөнгө ороогүй · N хоног» / ягаан StorePay — яагаад гэдэг нь дотор
-  var x = ordEbX(o), sp = ordRP(o.id) === 'StorePay' || o.payType === 'StorePay', cf = String(o.confirmed || '');
+  var x = ordEbX(o), ap = isLater(ordRP(o.id)) ? ordRP(o.id) : isLater(o.payType) ? o.payType : '', cf = String(o.confirmed || '');
   if (o.confirmed || o.paid === 'Орсон') {
     var pw = x && x.st === 10 && typeof ebPayWhere === 'function' ? ebPayWhere(x, o, ordRP(o.id)) : '';
     var wh = pw && pw !== 'none' && EB_PAY[pw] ? EB_PAY[pw][1] : /буухиа/i.test(cf) ? 'Буухиа хураасан' : /банк/i.test(cf) ? 'Манай дансанд' : '';
     return '<small style="display:block"><span class="st g">Мөнгө ирсэн</span>' + (wh || !o.confirmed ? ' <span class="muted">· ' + esc([wh, o.confirmed ? '' : 'баталгаажаагүй'].filter(Boolean).join(' · ')) + '</span>' : '') + '</small>';
   }
-  if (sp) return mgSpTag();   // StorePay-ээр төлсөн, мөнгө StorePay-д
+  if (ap) return mgSpTag(ap + '-ээр төлсөн');   // StorePay-ээр төлсөн, мөнгө StorePay-д
   return '<small style="display:block"><span class="st n">Мөнгө хүлээгдэж байна</span></small>';
 }
 // «Илгээх» таб — Буухиад аль хэдийн хүргэгдсэн ч манайд «Шинэ»/«Буухиад өгсөн» хэвээр үлдсэн захиалгууд
@@ -584,7 +584,7 @@ function dlvWrap() {
   if (!w) { var wrap = document.querySelector('#main .wrap'); if (!wrap) return null; w = document.createElement('div'); w.id = 'dlvView'; w.setAttribute('data-view', 'dlv'); w.style.display = 'none'; wrap.appendChild(w); }
   return w;
 }
-function dlvCod(o) { return o.paid === 'Орсон' || o.confirmed || o.payType === 'StorePay' ? 0 : Number(o.amount) || 0; }
+function dlvCod(o) { return o.paid === 'Орсон' || o.confirmed || isLater(o.payType) ? 0 : Number(o.amount) || 0; }
 window.ebRedraw = function (keep) {
   renderDlv();
   if (keep) { var q = document.getElementById('ebQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }

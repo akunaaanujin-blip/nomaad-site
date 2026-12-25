@@ -371,7 +371,7 @@ function openItems(E, accs, sign, to, loanKey) {
       var rest = -v, tags = (String(e.desc).match(/#[\w\-.]+/g) || []).map(function (t) { return t.slice(1); });
       var hit = function (o) { return tags.indexOf(o.ref) >= 0 || (o.bill && tags.indexOf(o.bill) >= 0) || (o.tags || []).some(function (t) { return tags.indexOf(t) >= 0; }) ? 0 : 1; };
       // Буухиа хураасан мөнгөнөөсөө хөлсөө суутгасан (Дт 3101 / 7124) — төлбөр биш, «хөлс хассан» гэж тусад нь харуулна
-      var isFee = inC && (((e.dr === '3101' || e.dr === '7124') && e.partner === BUUHIA) || (e.dr === '7201' && e.partner === 'StorePay'));   // StorePay-ийн 8% шимтгэл бас төлбөр биш
+      var isFee = inC && (((e.dr === '3101' || e.dr === '7124') && e.partner === BUUHIA) || (e.dr === '7201' && isLater(e.partner)));   // StorePay-ийн 8% шимтгэл бас төлбөр биш
       var order = tags.length ? p.open.slice().sort(function (a, b) { return hit(a) - hit(b); }) : p.open.slice();
       for (var q = 0; q < order.length && rest > 0.005; q++) { var o = order[q], u2 = Math.min(rest, o.amt - o.paid); o.paid += u2; if (isFee) o.fee += u2; rest -= u2; o.pays.push({ date: e.date, time: e.time || '', doc: e.doc, desc: e.desc, partner: e.partner, acc: acc, other: inD ? e.cr : e.dr, v: u2, key: '' }); if (o.paid >= o.amt - 0.5) o.closed = e.date; }
       p.open = p.open.filter(function (o) { return !o.closed; });
@@ -395,7 +395,7 @@ function debtCat(k, g) {
   if (g.w === BUUHIA_G) return 'Буухиад байгаа буцаалтын бараа';
   if (g.w === BUUHIA_T) return 'Буухиад байгаа бараа';
   if (g.w === BUUHIA) return k === 'r' ? 'Буухиа (хураасан мөнгө)' : 'Буухиа (хүргэлтийн хөлс)';
-  if (g.w === 'StorePay') return 'StorePay';
+  if (isLater(g.w)) return g.w;
   if (g.w === POS_SHARE.rec || g.w === POS_SHARE.pay) return 'Посын тооцоо';
   if (ALL_KEYS.some(function (b) { return BUSINESSES[b].name === g.w; })) return 'Компани хооронд';
   if (g.L.some(function (it) { return it.acc === '1208'; })) return 'Удирдлагын авлага';
@@ -514,6 +514,7 @@ function stmtWhat(x, s) {
     if (g) return cash ? 'Бид Буухиад мөнгө өгсөн' : 'Буухиа хэрэглэгчээс мөнгө хураасан (бидэнд өгнө)';
     return cash ? 'Буухиа манай дансанд шилжүүлсэн' : /^(3101|7124)$/.test(o) ? 'Буухиа хүргэлтийн хөлсөө суутгасан' : /цуцал/i.test(t) ? 'Захиалга цуцлагдсан — хураасан мөнгө буцсан' : o === '1299' ? 'Буухиа тооцоо' : 'Буухиа тооцоо · ' + nm;
   }
+  if (who === 'Pocket') return o === '7201' ? 'Pocket шимтгэлээ суутгасан' : g ? (cash ? 'Бид Pocket-д мөнгө өгсөн' : 'Pocket-оор худалдан авалт (Pocket бидэнд өгнө)') : 'Pocket мөнгөө шилжүүлсэн';
   if (who === 'StorePay') return g ? (cash ? 'Бид StorePay-д мөнгө өгсөн' : 'StorePay-ээр худалдан авалт (StorePay бидэнд өгнө)') : o === '7201' ? 'StorePay шимтгэлээ суутгасан' : cash ? 'StorePay манай дансанд шилжүүлсэн' : 'StorePay тооцоо · ' + nm;
   if (a === '1209') return g ? 'Бараа Буухиад байгаа (буцаалт)' : /^(1404|1505|1503|1401)$/.test(o) ? 'Бараа дэлгүүрт буцаж ирсэн' : 'Тооцоонд орсон · ' + nm;
   if (a === '1290') {   // компани хооронд: утгаар нь (Boost, Буухиагийн хөлс, «өмнөөс», «данснаас төлсөн»), эсвэл мөнгө шилжүүлсэн
@@ -834,10 +835,10 @@ function mgJMap() {
   var c = debtCache(); if (c.mg) return c.mg;
   var O = {}, M = {}; (window.adminOrders || []).forEach(function (o) { if (o.biz === state.biz) O[o.id] = 1; });
   openItems(typeof Jc === 'function' ? Jc() : J(), ['1201'], 1, '9999-12-31').items.forEach(function (it) {
-    var k = it.who === BUUHIA ? 'eb' : it.who === 'StorePay' ? 'sp' : 'c', ids = (k === 'eb' ? [] : [it.bill]).concat(it.tags || []);
+    var k = it.who === BUUHIA ? 'eb' : isLater(it.who) ? 'sp' : 'c', ids = (k === 'eb' ? [] : [it.bill]).concat(it.tags || []);
     var id = ids.filter(function (x) { return x && O[x]; })[0]; if (!id) return;
     var e = (M[id] = M[id] || {})[k] = M[id][k] || { left: 0, d: '', had: 1 }, left = it.closed ? 0 : r0(it.amt - it.paid);
-    if (left > 0.5) { e.left = r0(e.left + left); if (!e.d || it.date < e.d) e.d = it.date; }
+    if (left > 0.5) { e.left = r0(e.left + left); if (k === 'sp') e.who = it.who; if (!e.d || it.date < e.d) e.d = it.date; }
   });
   return c.mg = M;
 }

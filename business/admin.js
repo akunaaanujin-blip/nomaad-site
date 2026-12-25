@@ -355,7 +355,7 @@ function sums(list) {
     var a = Number(x.amount) || 0;
     if (x.type === 'sale') {
       s.sales += a; if (a > 0) s.n++;
-      if (x.pay === 'Карт') s.card += a; else if (x.pay === 'Шилжүүлэг') s.transfer += a; else if (x.pay === 'Зээлээр' || x.pay === 'Урьдчилгаа' || x.pay === 'StorePay') s.credit += a; else s.cash += a;
+      if (x.pay === 'Карт') s.card += a; else if (x.pay === 'Шилжүүлэг') s.transfer += a; else if (x.pay === 'Зээлээр' || x.pay === 'Урьдчилгаа' || isLater(x.pay)) s.credit += a; else s.cash += a;
     } else if (x.type === 'expense') s.exp += a;
   });
   return s;
@@ -656,7 +656,7 @@ function openBillAdm(key) {
 }
 // ── Төлбөрийн хэлбэр засах: ажилтан буруу сонгосон (Бэлэн → Шилжүүлэг г.м) — огноо хэвээр, нэг баримтын бүх мөр хамт ──
 // Журнал records-оос үүсдэг тул pay солигдмогц Дт 10003 Касс → Дт 1298 / 110106 / 1201 болж шилжинэ.
-var PAY_FIX = ['Бэлэн', 'Карт', 'Шилжүүлэг', 'Зээлээр', 'StorePay'];
+var PAY_FIX = ['Бэлэн', 'Карт', 'Шилжүүлэг', 'Зээлээр', 'StorePay', 'Pocket'];
 function payFixWhy(L) {   // засах боломжгүй шалтгаан ('' бол болно)
   var o = groupBills(L)[0], cashIn = L.some(function (x) { return (x.pay || 'Бэлэн') === 'Бэлэн'; });
   if (!L[0].bill) return 'Баримтын дугааргүй хуучин бичлэг';

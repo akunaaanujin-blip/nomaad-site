@@ -213,8 +213,8 @@ function mrData(ms) {
     var f = mm + '-01', e = lastDayOf(mm), t = e < td ? e : td, p = plData(E, f, t), b = balances(E, t), b0 = balances(E, prevDay(f)), io = { i: {}, o: {} }, spFee = 0, sp = 0;
     drillLines({ acc: cash, from: f, to: t, sign: 1, grp: 'type' }, E).lines.forEach(function (x) { if (x.partner === POS_SHARE.pay) return; var g = x.v > 0 ? io.i : io.o; g[x.key] = (g[x.key] || 0) + Math.abs(x.v); });
     E.forEach(function (x) {
-      if (x.partner === 'StorePay' && x.date <= t) { if (x.dr === '1201') sp += x.amount; if (x.cr === '1201') sp -= x.amount; }
-      if (x.partner === 'StorePay' && x.date >= f && x.date <= t) { if (ACC[x.dr] && ACC[x.dr].type === 'exp') spFee += x.amount; if (ACC[x.cr] && ACC[x.cr].type === 'exp') spFee -= x.amount; }
+      if (isLater(x.partner) && x.date <= t) { if (x.dr === '1201') sp += x.amount; if (x.cr === '1201') sp -= x.amount; }
+      if (isLater(x.partner) && x.date >= f && x.date <= t) { if (ACC[x.dr] && ACC[x.dr].type === 'exp') spFee += x.amount; if (ACC[x.cr] && ACC[x.cr].type === 'exp') spFee -= x.amount; }
     });
     var pos = posBiz(biz) ? mrPos(E, t, biz) : 0, pos0 = isTo ? mrPos(E, prevDay(f), biz) : 0;
     return { m: mm, f: f, t: t, part: t !== e, p: p, b: b, io: io, sp: sp, spFee: spFee, pos: pos, open: mrSum(cash.map(function (k) { return b0[k]; })) - pos0,
@@ -241,7 +241,7 @@ function mrData(ms) {
     rec.v = rec.v.map(function (x, i) { return x - v[i]; });
     other.splice(other.indexOf(rec) + 1, 0, { n: name, v: v, code: code });
   };
-  split('Төлөгдөөгүй тооцоо (StorePay)', M.map(function (x) { return x.sp; }), 'sp');
+  split('Төлөгдөөгүй тооцоо (StorePay, Pocket)', M.map(function (x) { return x.sp; }), 'sp');
   if (isFrom) split('Посын авлага (банкинд ороогүй)', M.map(function (x) { return x.pos; }), 'pos');
   if (isTo && M.some(function (x) { return Math.abs(x.pos) >= 0.5; })) {
     money.push({ n: 'Хасах: ' + BUSINESSES[POS_SHARE.from].name + '-ийн посын мөнгө', v: M.map(function (x) { return -x.pos; }), code: 'pos' });

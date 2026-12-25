@@ -139,8 +139,9 @@ function debitNormal(c) { var t = ACC[c] && ACC[c].type; return t === 'asset' ||
 
 var PAY_ACC = { 'Бэлэн': '10003', 'Карт': '110106', 'Шилжүүлэг': '1101', 'Харилцах': '1101', 'Зээлээр': '3101', 'Захиалга': '1505' };   // бараа орлого (худалдан авалт); Захиалга — урьдчилж төлсөн бараа захиалгаас
 // Урьдчилгаа: хүргэлтээс өмнө төлсөн захиалга — мөнгө ирэхэд 3802-т, бараа өгөхөд 3802 → орлого
-var SP_FEE = 0.08;   // StorePay-ийн суутгал (борлуулалтын дүнгийн 8%)
-var SALE_ACC = { 'Бэлэн': '10003', 'Карт': '110106', 'Шилжүүлэг': '1298', 'Зээлээр': '1201', 'Урьдчилгаа': '3802', 'StorePay': '1201' };   // StorePay — мөнгийг StorePay дараа шилжүүлнэ (авлага)                       // борлуулалт: зээлээр = авлага
+var PAY_FEE = { StorePay: 0.08, Pocket: 0.065 };   // апп-ын суутгал (борлуулалтын дүнгээс)
+var SP_FEE = PAY_FEE.StorePay;   // StorePay-ийн суутгал (борлуулалтын дүнгийн 8%)
+var SALE_ACC = { 'Бэлэн': '10003', 'Карт': '110106', 'Шилжүүлэг': '1298', 'Зээлээр': '1201', 'Урьдчилгаа': '3802', 'StorePay': '1201', 'Pocket': '1201' };   // StorePay — мөнгийг StorePay дараа шилжүүлнэ (авлага)                       // борлуулалт: зээлээр = авлага
 // Пос: банк 1% татдаг тул борлуулалт шууд 1% хассан дүнгээр бичигдэнэ. Cozy-ийн пос NOMAAD аяллын дэлгүүрийн дансанд ордог: Cozy-д авлага (1201), аяллын дэлгүүрт өглөг (3101).
 // Харилцагч нь тусдаа нэртэй — бусад компани хоорондын өртэй холилдохгүй, хоёр тал банкны хуулгаар («Авлага хаах» / «Өглөг хаах») хаана.
 var POS_SHARE = { from: 'cozy', to: 'travel', fee: 0.01, rec: 'Посын орлого авлага (NOMAAD аяллын дэлгүүр)', pay: 'Посын өглөг (Cozy Home Ulaanbaatar)' };
@@ -321,11 +322,11 @@ function buildJournal(biz, R) {
     var a = Number(x.amount) || 0, d = x.date;
     if (x.type === 'sale') {
       var oo = ORD[x.bill] && x.pay === 'Шилжүүлэг' ? ORD[x.bill] : null;
-      var cash = oo ? '1201' : salePayAcc(biz, x.pay) || '10003', cust = oo ? (EBR[oo.id] > 0 ? (oo.customer ? oo.customer + ' ' : '') + oo.phone : ordParty(oo)) : x.pay === 'StorePay' ? 'StorePay' : x.pay === 'Зээлээр' || x.pay === 'Урьдчилгаа' ? (x.customer || '(нэргүй харилцагч)') : '';
+      var cash = oo ? '1201' : salePayAcc(biz, x.pay) || '10003', cust = oo ? (EBR[oo.id] > 0 ? (oo.customer ? oo.customer + ' ' : '') + oo.phone : ordParty(oo)) : isLater(x.pay) ? x.pay : x.pay === 'Зээлээр' || x.pay === 'Урьдчилгаа' ? (x.customer || '(нэргүй харилцагч)') : '';
       var item = String(x.item).replace(/ \(буцаалт\)$/, ''), bt = cust === BUUHIA_T ? ' #' + x.bill : '';   // олон захиалга нэг харилцагчид — #ID-аар өөрийн авлагаас хасна
       var c = Math.abs(ce.rec[x.id] || 0);
       // StorePay мөнгөө 8% суутгаж шилжүүлдэг — борлуулалтын мөр бүрт шимтгэлийг зардалд (Дт 7201 / Кт 1201 StorePay), авлага 92% үлдэнэ
-      var spf = x.pay === 'StorePay' && !oo ? Math.round(Math.abs(a) * SP_FEE) : 0;
+      var spf = isLater(x.pay) && !oo ? Math.round(Math.abs(a) * PAY_FEE[x.pay]) : 0;
       if (baseItem(x.item) === SPLIT_ITEM) {   // хуваан төлсөн: орлого өөрчлөгдөхгүй, мөнгө нэг хэлбэрээс нөгөөд
         if (a >= 0) add(d, 'Төлбөр хуваалт', x.id, cash, '5101', a, 'Хуваан төлсөн (' + (x.pay || 'Бэлэн') + ')' + bt, cust, x.bill);
         else add(d, 'Төлбөр хуваалт', x.id, '5101', cash, -a, 'Хуваан төлсөн (' + (x.pay || 'Бэлэн') + ')' + bt, cust, x.bill);
@@ -335,7 +336,7 @@ function buildJournal(biz, R) {
         var kd = EBC[x.bill];
         if (kd && a > 0) return;   // буухиа цуцалсан захиалгын буцаалтын мөр — хөнгөлөлт цуцлах үед буцаагдсан
         add(d, 'Борлуулалтын хөнгөлөлт', x.id, '6002', cash, -a, (oo ? 'Хөнгөлөлт (захиалга, авлага)' : 'Хөнгөлөлт · баримт ' + (x.bill || '')) + bt, cust, x.bill);   // захиалгад баримт (И-баримт) гардаггүй
-        if (spf && a < 0) add(d, 'StorePay шимтгэл (хөнгөлөлт)', x.id + '-spf', '1201', '7201', spf, 'StorePay шимтгэл · хөнгөлөлтийн хэсэг #' + x.bill, 'StorePay', x.bill);
+        if (spf && a < 0) add(d, x.pay + ' шимтгэл (хөнгөлөлт)', x.id + '-spf', '1201', '7201', spf, x.pay + ' шимтгэл · хөнгөлөлтийн хэсэг #' + x.bill, x.pay, x.bill);
         if (kd && a < 0 && !(R.closed && kd.date <= R.closed)) add(kd.date, 'Буухиа цуцалсан', x.id + '-ebc', cash, '6002', -a, 'Буухиа ' + kd.kind + ' · хөнгөлөлт буцаав #EBC:' + x.bill + bt, cust, x.bill);
         return;
       }
@@ -344,7 +345,7 @@ function buildJournal(biz, R) {
       if (a >= 0) {
         var ri = E.length;   // MASTER 2026 (F-06): өртөггүй (тодорхойгүй) барааны борлуулалтыг тэмдэглэхэд
         add(d, 'Борлуулалт', x.id, cash, ownFee ? '5102' : '5101', a, item + ' × ' + x.qty + ' (' + (oo ? 'захиалга, авлага' : x.pay || 'Бэлэн') + ')' + (bt ? ' · ' + (oo.customer ? oo.customer + ' ' : '') + oo.phone : ''), cust, x.bill);
-        if (spf) add(d, 'StorePay шимтгэл', x.id + '-spf', '7201', '1201', spf, 'StorePay шимтгэл ' + SP_FEE * 100 + '% · ' + item + ' #' + x.bill, 'StorePay', x.bill);   // борлуулалтын дараа — авлагаас «хассан» гэж харагдана
+        if (spf) add(d, x.pay + ' шимтгэл', x.id + '-spf', '7201', '1201', spf, x.pay + ' шимтгэл ' + PAY_FEE[x.pay] * 100 + '% · ' + item + ' #' + x.bill, x.pay, x.bill);   // борлуулалтын дараа — авлагаас «хассан» гэж харагдана
         // Хуучин (EB_PAY_FROM-оос өмнө буухиад өгсөн) захиалга: буухиад өгмөгц Дт 7124 / Кт 3101 Өглөг (Буухиа). Шинэд өглөг зөвхөн тооцоо нийлэхэд үүснэ
         if (oo && isFee(item) && oo.ebCode !== 'бусад' && ebFeeAuto(d)) add(d, 'Буухиагийн хөлс', x.id, '7124', '3101', a, 'Хүргэлт · ' + oo.phone + ' #' + oo.id, BUUHIA, x.bill);
         if (c) { add(d, 'Борлуулалт · өртөг', x.id, '6101', '1404', c, item + ' × ' + x.qty); if (ce.est[item]) E[E.length - 1].est = 1; }
@@ -357,7 +358,7 @@ function buildJournal(biz, R) {
         }
       } else {
         if (!EBC[x.bill]) add(d, 'Борлуулалтын буцаалт', x.id, '6001', cash, -a, item + ' × ' + Math.abs(x.qty) + bt, cust, x.bill);   // буухиа цуцалсан бол орлого аль хэдийн буцаагдсан
-        if (spf) add(d, 'StorePay шимтгэл (буцаалт)', x.id + '-spf', '1201', '7201', spf, 'StorePay шимтгэл буцаав · ' + item + ' #' + x.bill, 'StorePay', x.bill);
+        if (spf) add(d, x.pay + ' шимтгэл (буцаалт)', x.id + '-spf', '1201', '7201', spf, x.pay + ' шимтгэл буцаав · ' + item + ' #' + x.bill, x.pay, x.bill);
         // буцаасан/цуцалсан хүргэлтэд буухиа хөлс авдаггүй — хүргэх үед бичсэн өглөгийг буцаана
         if (oo && isFee(item) && oo.ebCode !== 'бусад' && ebFeeAuto(EB_FEE_DATE[oo.id] || d)) add(d, 'Буухиагийн хөлс (буцаалт)', x.id, '3101', '7124', -a, 'Хүргэлт буцаасан · ' + oo.phone + ' #' + oo.id, BUUHIA, x.bill);
         if (c && EBC[x.bill]) add(d, 'Буцаалт хүлээн авсан', x.id, '1404', '1209', c, item + ' × ' + Math.abs(x.qty) + ' · буухиагаас буцаж ирсэн #' + x.bill, BUUHIA_G, x.bill);

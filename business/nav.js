@@ -682,11 +682,13 @@ function ordCancelDo(id) {
 
 // Удирдлагаас захиалга засах: хэрэглэгчийн нэр, хаяг, хүргэх өдөр, тэмдэглэл (утас, бараа, дүнг ажилтан засна)
 // Хүргэлтийн төлбөр, хөнгөлөлтийг засвал захиалгын дүн ба (илгээгдсэн бол) борлуулалтын мөр, авлага дагаж шинэчлэгдэнэ
-var ORD_EDIT = [['customer', 'Хэрэглэгчийн нэр'], ['district', 'Дүүрэг'], ['khoroo', 'Хороо'], ['address', 'Хаяг'], ['deliverDate', 'Хүргэх өдөр', 'date'], ['note', 'Тэмдэглэл'],
+var ORD_PAY_OPT = ['Шилжүүлэг', 'StorePay', 'Pocket', 'Хүргэлтээр бэлэн', 'Дансаар дараа'];
+var ORD_EDIT = [['payType', 'Төлбөрийн хэлбэр', 'sel'], ['customer', 'Хэрэглэгчийн нэр'], ['district', 'Дүүрэг'], ['khoroo', 'Хороо'], ['address', 'Хаяг'], ['deliverDate', 'Хүргэх өдөр', 'date'], ['note', 'Тэмдэглэл'],
   ['courier', 'Хүргэлтийн компани', 'sel'], ['fee', 'Хүргэлтийн төлбөр (₮)', 'number'], ['disc', 'Хөнгөлөлт (₮)', 'number']];
 function ordEdVal(o, k) {
   var it = o.items; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (e) { it = []; } }
   var sum = function (n) { return (it || []).filter(function (i) { return baseItem(i.name) === n; }).reduce(function (a, i) { return a + (Number(i.price) || 0) * (Number(i.qty) || 1); }, 0); };
+  if (k === 'payType') return o.payType || 'Шилжүүлэг';
   if (k === 'courier') return o.courier === 'Бусад' || o.ebCode === 'бусад' ? 'Бусад' : 'Буухиа';
   if (k === 'fee') return String(sum(FEE_ITEM)); if (k === 'disc') return String(-sum(DISC_ITEM));
   return String(o[k] == null ? '' : o[k]);
@@ -694,7 +696,7 @@ function ordEdVal(o, k) {
 function ordEditOpen(id) {
   var o = (window.adminOrders || []).filter(function (x) { return x.id === id; })[0]; if (!o) return;
   gOpen('<h2>Захиалга засах</h2><p class="muted">' + esc(o.phone) + ' · ' + esc(o.date) + ' · ' + fmt(o.amount) + ' · ' + esc(ordStLabel(o)) + '</p>' +
-    ORD_EDIT.map(function (f) { var v = ordEdVal(o, f[0]); return '<label for="oe_' + f[0] + '">' + f[1] + '</label>' + (f[2] === 'sel' ? '<select id="oe_' + f[0] + '">' + ['Буухиа', 'Бусад'].map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
+    ORD_EDIT.map(function (f) { var v = ordEdVal(o, f[0]); return '<label for="oe_' + f[0] + '">' + f[1] + '</label>' + (f[2] === 'sel' ? '<select id="oe_' + f[0] + '">' + (f[0] === 'payType' ? ORD_PAY_OPT : ['Буухиа', 'Бусад']).map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
       : '<input id="oe_' + f[0] + '"' + (f[2] ? ' type="' + f[2] + '"' : '') + ' value="' + esc(v) + '">'); }).join('') +
     '<p class="muted" style="font-size:12.5px">Утас, барааг ажилтны хуудаснаас засна. Хүргэлтийн төлбөр, хөнгөлөлтийг засвал захиалгын дүн, борлуулалт, авлага дагаж шинэчлэгдэнэ.</p>' +
     '<div style="margin-top:12px"><button class="btn" onclick="ordEditDo(\'' + id + '\')">Хадгалах</button><button class="btn ghost" onclick="gClose()">Болих</button></div>');
@@ -707,11 +709,21 @@ function ordEditDo(id) {
   if (!ch.length) { gClose(); return; }
   var what = (o.customer ? o.customer + ' ' : '') + o.phone + ' · ' + ch.join('; ');
   if (!API_URL) { Object.assign(o, ed); gClose(); render(); toast('Хадгаллаа'); return; }
-  post({ type: 'admin_order', id: id, by: ownerName, what: what.slice(0, 200), fields: { edit: ed } }, function (err, d) {
+  // Төлбөрийн хэлбэр: борлуулалт аль хэдийн бичигдсэн бол борлуулалтын мөрийг эхлээд солино (авлага, шимтгэл дагана)
+  var sold = /^yes:/.test(o.saleDone || ''), np = ed.payType === undefined ? '' : isLater(ed.payType) ? ed.payType : 'Шилжүүлэг';
+  var rec = !!np && sold && !ordDead(o) && np !== o.saleDone.slice(4);
+  if (ed.payType !== undefined && (o.confirmed || o.paid === 'Орсон')) { alert('Энэ захиалгын мөнгө орсон гэж бүртгэгдсэн тул төлбөрийн хэлбэрийг солихгүй.\nЭхлээд банкны тулгалтыг буцаана уу.'); return; }
+  var fields = { edit: ed }; if (rec) fields.saleDone = 'yes:' + np;
+  var send = function () { post({ type: 'admin_order', id: id, by: ownerName, what: what.slice(0, 200), fields: fields }, function (err, d) {
     if (err) { toast('Алдаа: ' + err); return; }
     if (!d.edited) { alert('Сервер засварыг хадгалсангүй — Apps Script-ийн сүүлийн хувилбарыг deploy хийх шаардлагатай.'); return; }
     var money = ed.fee !== undefined || ed.disc !== undefined; if (!money) Object.assign(o, ed);
-    gClose(); render(); toast('Захиалга засагдлаа' + (d.adj ? ' — борлуулалт, авлага шинэчлэгдлээ' : '')); refresh();
+    gClose(); render(); toast('Захиалга засагдлаа' + (d.adj || rec ? ' — борлуулалт, авлага шинэчлэгдлээ' : '')); refresh();
+  }); };
+  if (!rec) { send(); return; }
+  post({ type: 'admin_record', payId: o.id, pay: np, by: ownerName, note: 'Захиалгын төлбөрийн хэлбэр засав' }, function (err) {
+    if (err) { toast(err === 'ebarimt' ? 'И-баримт гарсан тул дэлгүүрээс «Баримт буцаах»-аар засна' : err === 'locked' ? 'Энэ хугацаа түгжигдсэн' : 'Алдаа: ' + err); return; }
+    send();
   });
 }
 // Сервер цуцлалтыг хэрэгжүүлсэн эсэх (хуучин сервер «ok» гэж хариулаад төлвийг солихгүй байж болно)
