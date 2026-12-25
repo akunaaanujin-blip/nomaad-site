@@ -229,6 +229,14 @@ function ebOwnTag() { return '<br><small style="display:inline-block;margin-top:
 // none — хүргэгдсэн ч Буухиа хураагаагүй, манай дансанд ч ороогүй (хэрэглэгчээс авах). Өөрийн утас (буцаалт) — тооцохгүй.
 // sp/card/cash — борлуулалтын баримтын төлбөрийн хэлбэр (StorePay, пос карт, бэлэн): мөнгө Буухиа, манай данс аль алинаар ороогүй ч төлөгдсөн
 // Дараа төлбөрийн апп: мөнгийг апп нь шимтгэлээ суутгаад дараа шилжүүлнэ
+// Захиалгын мөнгө орсон уу: баталгаа, «Орсон», эсвэл (удирдлагад) утасны дугаар бичигдсэн банкны орлого
+function ordMoneyIn(o) {
+  if (o.confirmed || o.paid === 'Орсон') return 'Энэ захиалгын мөнгө орсон гэж бүртгэгдсэн.';
+  var ph = String(o.phone || '').replace(/\D/g, '').slice(-8); if (ph.length !== 8 || typeof bankLines === 'undefined') return '';
+  var from = String(o.date || '');
+  var l = bankLines.filter(function (b) { return b.biz === o.biz && b.credit > 0 && String(b.date).slice(0, 10) >= from && String(b.desc || '').replace(/\D/g, ' ').split(' ').indexOf(ph) >= 0; })[0];
+  return l ? 'Банкинд ' + ph + ' утгатай ' + Math.round(l.credit) + '₮ орсон (' + String(l.date).slice(0, 10) + ').' : '';
+}
 function isLater(p) { return p === 'StorePay' || p === 'Pocket'; }
 var EB_PAY = { eb: ['g', 'Буухиа хураасан'], bank: ['b', 'Манай дансанд'], paid: ['b', 'Манай дансанд · банкаар шалгаагүй'], sp: ['sp', 'StorePay'], pk: ['sp', 'Pocket'], card: ['card', 'Карт (пос)'], cash: ['n', 'Бэлэн'], none: ['r', 'Төлбөр олдоогүй'] };
 var EB_PAY_REC = { StorePay: 'sp', Pocket: 'pk', 'Карт': 'card', 'Бэлэн': 'cash' };

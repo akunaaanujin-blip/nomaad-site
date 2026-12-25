@@ -657,6 +657,7 @@ function ordCancelOpen(id, ret) {
   var twins = (window.adminOrders || []).filter(function (x) { return x.id !== id && x.biz === o.biz && !ordDead(x) && ph(x.phone) === ph(o.phone); });
   var sold = /^yes:/.test(o.saleDone || ''), eb = o.ebCode && o.ebCode !== 'бусад';
   gOpen('<h2>' + (ret ? 'Буцаалт хийх' : 'Захиалга цуцлах') + '</h2><p class="muted">' + esc(o.customer ? o.customer + ' (' + o.phone + ')' : o.phone) + ' · ' + esc(o.date) + ' · ' + fmt(o.amount) + ' · ' + esc(ordStLabel(o)) + '</p>' +
+    (ordMoneyIn(o) ? '<p class="alert">⚠ ' + esc(ordMoneyIn(o)) + ' Буцаах, цуцлах бол мөнгийг нь буцааж өгөх ёстой. Бараа очсон бол битгий цуцал.</p>' : '') +
     '<label for="ocWhy">Шалтгаан *</label><select id="ocWhy" onchange="$(\'ocTwinW\').style.display=this.value===\'Давхар\'?\'\':\'none\'">' +
       (ret ? ['Хэрэглэгч буцаасан', 'Бараа гэмтэлтэй', 'Бусад'] : ['Давхар', 'Хэрэглэгч татгалзсан', 'Бусад']).map(function (x) { return '<option' + (x === 'Давхар' && dupOf(o) ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
     '<div id="ocTwinW"' + (dupOf(o) ? '' : ' style="display:none"') + '><label for="ocTwin">Аль захиалгын давхар вэ</label><select id="ocTwin">' + (twins.length ? twins.map(function (x) {
