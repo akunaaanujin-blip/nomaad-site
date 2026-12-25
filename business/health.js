@@ -130,8 +130,18 @@ companiesView = function () { return state.view === 'companies' && isOwner() ? h
 
 // Компани бүр өөрийн өнгөтэй (аяллын дэлгүүр ногоон, Cozy хөх)
 var _hlRender = render;
+// Ажилтны «Мөнгө ороогүй» жагсаалт: өмнө нь зөвхөн нүүр нээхэд шинэчлэгддэг байсан — одоо тулгалт г.м. ямар ч өөрчлөлтийн дараа (mgPublish өөрөө давхардлаас хамгаална)
+var _hlMgT = null;
+function hlMgSync() {
+  clearTimeout(_hlMgT);
+  _hlMgT = setTimeout(function () {
+    var B = state.view === 'company' && BUSINESSES[state.biz];
+    if (B && B.orders && typeof mgAdmList === 'function' && typeof mgPublish === 'function') try { mgPublish(state.biz, mgAdmList(state.biz)); } catch (e) {}
+  }, 3000);
+}
 render = function () {
   _hlRender();
+  hlMgSync();
   var co = (state.view === 'company' && state.biz) || '';
   if (co) document.body.setAttribute('data-co', co); else document.body.removeAttribute('data-co');
   document.body.classList.toggle('hl-warm', isOwner());
