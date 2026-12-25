@@ -82,6 +82,7 @@ function saveOrder(o, done) {
       orders = orders.filter(function (x) { return x === saved || x.id !== saved.id; });   // жагсаалт шинэчлэгдэхэд серверээс аль хэдийн ирсэн байж болно
       save(LS_ORD, orders.filter(function (x) { return !x.pending; })); renderOrders();
       if (d.dup) toast('Энэ захиалга аль хэдийн хадгалагдсан байна — давхар бүртгэсэнгүй');
+      if (o._after) o._after(saved.id);
     });
     return;
   }
@@ -193,6 +194,7 @@ function openOrder(id) {
   $('orPaid').disabled = true; $('orPaidHint').textContent = o && o.confirmed ? '(баталгаажсан)' : '(банкны гүйлгээ эсвэл буухиагаар баталгаажна)';
   $('orStatus').value = o ? o.status || 'Шинэ' : 'Шинэ'; $('orNote').value = o ? o.note || '' : '';
   $('orStatusWrap').style.display = o ? 'block' : 'none';
+  if ($('orSendBtn')) $('orSendBtn').style.display = !o || (o.status === 'Шинэ' && !o.ebCode) ? '' : 'none';
   if ($('orPrint')) $('orPrint').checked = typeof lblAuto === 'function' && lblAuto();
   if (typeof lblWarn === 'function') lblWarn();
   $('orChips').innerHTML = products.map(function (p, i) { return '<button class="chip" onclick="ordAdd(' + i + ')">' + esc(p.name) + (p.price ? ' <small>' + fmt(p.price) + '</small>' : '') + '</button>'; }).join('');
@@ -251,6 +253,18 @@ function ordEbWarn(o, toDone, toPaid) {
     (noDlv && Number(x.price) > 0 ? '\n\nХэрэглэгч танд шууд шилжүүлсэн бол Буухиад «мөнгө авахгүй» гэж хэлээрэй.' : noGot ? '\n\nМөнгөө Буухиагаас лавлана уу.' : '') +
     '\n\nҮргэлжлүүлэх үү?';
 }
+// «Хадгалаад Буухиад илгээх» (2026-12-25): сервер захиалгыг хадгалсны ДАРАА ердийн «Илгээх»-ийн шалгалт, баталгаажуулалтаар явна
+var ordSendNow = false;
+function submitOrderSend() {
+  if ($('orCourier') && $('orCourier').value === 'Бусад') { toast('Хүргэлтийн компани «Бусад» байна — Буухиа сонгоно уу'); return; }
+  ordSendNow = true; submitOrder();
+}
+function ordSendOne(id) {
+  var o = orders.filter(function (x) { return x.id === id; })[0];
+  if (!o || o.status !== 'Шинэ' || o.ebCode) return;
+  if (dlvBusy) { toast('Буухиатай холбогдож байна — «Илгээх» табаас дахин илгээнэ үү'); return; }
+  dlvSel = {}; dlvSel[id] = true; dlvSend();
+}
 function submitOrder() {
   if (ordEdit) { var cur = orders.filter(function (x) { return x.id === ordEdit.id; })[0]; withFresh(function () {
     var fresh = orders.filter(function (x) { return x.id === ordEdit.id; })[0];
@@ -261,6 +275,7 @@ function submitOrder() {
   submitOrder2();
 }
 function submitOrder2() {
+  var send = typeof ordSendNow !== 'undefined' && ordSendNow; ordSendNow = false;   // шалгалтад унавал дараагийн «Хадгалах» илгээхгүй
   var phone = $('orPhone').value.replace(/\D/g, '');
   if (!/^\d{8}$/.test(phone)) { toast('Утасны дугаар 8 оронтой байна'); return; }
   if (!ordCart.length) { toast('Бараа сонгоно уу'); return; }
@@ -274,6 +289,7 @@ function submitOrder2() {
     items: ordCart.slice().concat(ordDiscLines(prev)).concat(ordFeeVal() ? [{ name: FEE_ITEM, qty: 1, price: ordFeeVal() }] : []),
     amount: Math.round(ordCartTotal() + ordDiscLines(prev).reduce(function (a, x) { return a + x.qty * x.price; }, 0)), deliverDate: $('orDate').value,
     payType: $('orPayType').value, courier: $('orCourier') ? $('orCourier').value : prev.courier || '', paid: $('orPaid').value, status: ordEdit ? $('orStatus').value : 'Шинэ', note: $('orNote').value.trim() });
+  delete o._after; if (send) o._after = ordSendOne;
   var spChg = prev.id && /^yes:/.test(prev.saleDone || '') && (/^(StorePay|Pocket)$/.test(prev.payType) || /^(StorePay|Pocket)$/.test(o.payType)) && prev.payType !== o.payType;   // илгээгдсэн захиалгын борлуулалт аль хэдийн бичигдсэн
   var __ptK = function () {  var bad = ordBook(o, prev);
   if (bad) { alert('Үлдэгдэл хүрэлцэхгүй — хүргэлтэд гаргах боломжгүй:\n\n' + bad + '\n\nУдирдлагаар орлого бүртгүүлсний дараа дахин оролдоно уу.'); loadStock(); return; }
@@ -282,6 +298,7 @@ function submitOrder2() {
   if ($('orPrint')) save('nb_lbl_auto', doPrint);
   saveOrder(o, function (saved) {
     closeSheet('orderSheet'); toast(prev.id ? 'Хадгалагдлаа' : 'Захиалга бүртгэгдлээ');
+    if (prev.id && o._after) o._after(saved.id);   // шинэ захиалгыг saveOrder серверийн ID ирмэгц илгээнэ
     if (spChg) alert('Энэ захиалга Буухиад өгөгдсөн тул борлуулалт нь өмнөх төлбөрийн хэлбэрээр бичигдсэн хэвээр.\nТөлбөрийн хэлбэрийг удирдлагад хэлж солиулна уу.');
     if (doPrint && typeof lblQuick === 'function') lblQuick([saved.id]);   // «Хадгалаад шошго хэвлэх»
     else if (!prev.id && saved.paid !== 'Орсон') copyPayMsg(saved.id);
