@@ -776,10 +776,9 @@ function dPaySp() {   // товчны тэмдэг + тайлбар (StorePay-э
 function dlvReset() { dPaySet('Ороогүй'); if ($('dFeeFree')) { $('dFeeFree').checked = false; $('dFee').disabled = false; } ['dPhone', 'dName', 'dPhone2', 'dAddr', 'dKhoroo', 'dNote', 'dFee'].forEach(function (k) { if ($(k)) $(k).value = ''; }); if ($('dDist')) $('dDist').value = ''; if ($('dCity')) $('dCity').value = ''; if ($('dHint')) $('dHint').textContent = ''; }
 function dlvAddr() {
   var t = $('dAddr').value;
-  var g = addrGuess(t);   // эхлээд аймаг/сум, олдохгүй бол л УБ-ын дүүрэг
-  if (!$('dCity').value && g.city) $('dCity').value = g.city;
-  if (!$('dDist').value && g.district && ($('dCity').value === g.city)) $('dDist').value = g.district;
-  if (!$('dKhoroo').value && g.khoroo && $('dCity').value === 'Улаанбаатар') $('dKhoroo').value = g.khoroo;
+  // Хот/аймаг, дүүрэг/сумыг хаягаас АВТОМАТААР бөглөхгүй — ажилтан гараар сонгоно (эзэн 2026-12-28: буруу таньж алдаа гарсан)
+  var kh = khorooOf(t);
+  if (!$('dKhoroo').value && kh && $('dCity').value === 'Улаанбаатар') $('dKhoroo').value = kh;
 }
 function dlvHint() {   // өмнөх захиалга (энэ төхөөрөмж дээрх жагсаалтаас)
   var k = String($('dPhone').value).replace(/\D/g, '').slice(-8), el = $('dHint');

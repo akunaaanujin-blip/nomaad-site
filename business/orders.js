@@ -224,10 +224,9 @@ function ordFeeVal() { return Math.max(0, Math.round(Number($('orFee').value) ||
 function ordCartTotal() { return ordCart.reduce(function (a, l) { return a + l.qty * l.price; }, 0) + ordFeeVal(); }
 function ordAddrInput() {
   var t = $('orAddress').value;
-  var g = addrGuess(t);   // эхлээд аймаг/сум, олдохгүй бол л УБ-ын дүүрэг (олдохгүй бол хоосон — ажилтан сонгоно)
-  if (!$('orCity').value && g.city) $('orCity').value = g.city;
-  if (!$('orDistrict').value && g.district && $('orCity').value === g.city) $('orDistrict').value = g.district;
-  if (!$('orKhoroo').value && g.khoroo && $('orCity').value === 'Улаанбаатар') $('orKhoroo').value = g.khoroo;
+  // Хот/аймаг, дүүрэг/сумыг хаягаас АВТОМАТААР бөглөхгүй — ажилтан гараар сонгоно (эзэн 2026-12-28: буруу таньж алдаа гарсан)
+  var kh = khorooOf(t);
+  if (!$('orKhoroo').value && kh && $('orCity').value === 'Улаанбаатар') $('orKhoroo').value = kh;
   $('orProvince').style.display = isProvince(t) ? 'block' : 'none';
 }
 // Ижил утас, ижил бараатай (48 цагийн дотор) өөр захиалга / буухиагийн хүргэлт байвал тайлбар текст, үгүй бол ''

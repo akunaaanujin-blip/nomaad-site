@@ -465,10 +465,8 @@ function addrClean(t) { return String(t || '').replace(/\s*дүүрэг хоос
 // Буухиа руу явах эцсийн хаяг: { city, district, khoroo, address, ok, why, auto }
 function addrFinal(o) {
   var addr = addrClean(o.address), city = String(o.city || '').trim(), dist = String(o.district || '').trim(), kh = khorooNum(o.khoroo) || khorooOf(addr), auto = {};
-  if (!city && UB_DISTRICTS.indexOf(dist) < 0) { var p0 = provinceOf(addr + ' ' + dist); if (p0.city) { city = p0.city; auto.city = 1; if (!dist && p0.sum) { dist = p0.sum; auto.district = 1; } } }   // эхлээд аймаг/сум
-  if (!dist && (!city || city === 'Улаанбаатар') && typeof guessDistrict === 'function') { var g = guessDistrict(addr); if (g) { dist = g; auto.district = 1; } }
+  // хаягийн бичвэрээс хот/дүүргийг таахгүй (2026-12-28); ажилтан УБ-ын дүүрэг сонгосон бол хот нь Улаанбаатар
   if (!city && UB_DISTRICTS.indexOf(dist) >= 0) { city = 'Улаанбаатар'; auto.city = 1; }
-  if (!city || (city !== 'Улаанбаатар' && !dist)) { var p = provinceOf(addr + ' ' + dist + ' ' + city); if (!city && p.city) { city = p.city; auto.city = 1; } if (!dist && p.sum && p.city === city) { dist = p.sum; auto.district = 1; } }
   var why = !city ? 'Хот/аймаг сонгоно уу' : '';   // дүүрэг/сум заавал биш — буухиа хоосон дүүрэгтэй ч хүлээж авдаг (2026-11-02)
   return { city: city, district: dist, khoroo: city === 'Улаанбаатар' ? kh : '', address: addr, ok: !why, why: why, auto: auto };
 }
